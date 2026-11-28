@@ -56,17 +56,18 @@ function records(value: unknown, key: string): unknown[] {
   return items;
 }
 
+/** Forgetful stores empty provenance text, so readback accepts it. */
 function provenance(value: Record<string, unknown>): Provenance {
   return {
     ...(value.source_repo == null ? {} : {
-      source_repo: text(value.source_repo, false, "source_repo"),
+      source_repo: text(value.source_repo, true, "source_repo"),
     }),
     ...(value.source_files == null ? {} : { source_files: strings(value.source_files) }),
     ...(value.source_url == null ? {} : {
-      source_url: text(value.source_url, false, "source_url"),
+      source_url: text(value.source_url, true, "source_url"),
     }),
     ...(value.encoding_version == null ? {} : {
-      encoding_version: text(value.encoding_version, false, "encoding_version"),
+      encoding_version: text(value.encoding_version, true, "encoding_version"),
     }),
   };
 }

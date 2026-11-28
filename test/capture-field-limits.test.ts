@@ -47,6 +47,18 @@ test("capture states a published zero bound", async (t) => {
   assert.match(policy, /memory: tags 0 items\b/);
 });
 
+test("capture states every published field of a record type", async (t) => {
+  // Arrange: more fields than the cap that commit 9d2ab63 removed.
+  const fields = Object.fromEntries(Array.from({ length: 17 }, (_, index) =>
+    [`field_${index + 1}`, { max_length: 100 + index }]));
+
+  // Act.
+  const policy = await extractionPolicy(t, { memory: fields });
+
+  // Assert: the last field is stated too.
+  assert.match(policy, /field_17 116\b/);
+});
+
 test("capture gives no target range for a content limit too small to have one", async (t) => {
   // Arrange / Act.
   const policy = await extractionPolicy(t, { memory: { content: { max_length: 1 } } });

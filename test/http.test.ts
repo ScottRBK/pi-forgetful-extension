@@ -503,4 +503,19 @@ describe("readback of server-sized fields", () => {
       await assert.doesNotReject(read(client));
     });
   }
+
+  it("accepts the empty provenance text that a created document stores", async () => {
+    // Arrange: Forgetful sets no minimum length on these provenance fields.
+    const empty = { source_repo: "", source_url: "", encoding_version: "" };
+    const input = { title: "Doc", description: "About", content: "Body", tags: [], ...empty };
+    const client = new ApiForgetfulClient({ baseUrl: "http://localhost/api/v1",
+      fetchImpl: async () => Response.json({ ...input, id: 5 }, { status: 201 }) });
+
+    // Act.
+    const created = await client.knowledge.createDocument(input);
+
+    // Assert: a stored write is not made uncertain by its own readback.
+    assert.deepEqual({ source_repo: created.source_repo, source_url: created.source_url,
+      encoding_version: created.encoding_version }, empty);
+  });
 });

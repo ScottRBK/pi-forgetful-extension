@@ -1154,7 +1154,9 @@ export class CaptureService {
   private readonly now: () => Date;
   private readonly knowledgeWriter?: KnowledgeWriter;
   private readonly logger?: DiagnosticLogger;
-  private passLimits?: Promise<ForgetfulFieldLimits | undefined>;
+  /** One limits read per checkpoint() call, kept apart when calls overlap. */
+  private readonly passes =
+    new AsyncLocalStorage<{ limits?: Promise<ForgetfulFieldLimits | undefined> }>();
   private stopped = false;
   private readonly cancellation = new AbortController();
   private readonly interruptedModelJobs = new Set<string>();
@@ -1185,6 +1187,7 @@ export class CaptureService {
         const operation = this.operations.getStore();
         if (operation) operation.modelFailure = undefined;
         try {
+          this.assertModelCallAllowedNow();
           return await this.activity("reviewing", () =>
             options.model.complete({ ...request, signal }));
         } catch (error) {
@@ -1202,6 +1205,7 @@ export class CaptureService {
           ? AbortSignal.any([request.signal, this.cancellation.signal])
           : this.cancellation.signal;
         // Preparation has no charged extraction call to refund on interruption.
+        this.assertModelCallAllowedNow();
         return this.activity("reviewing", () =>
           preparingModel.prepareCapture!({ ...request, signal }));
       };
@@ -1400,6 +1404,15 @@ export class CaptureService {
       throw new CaptureProgress();
   }
 
+  /**
+   * Checked synchronously as each model call starts: queue writes after the async check
+   * can take time. An unused charge on a stop is refunded; a permission pause resets it.
+   */
+  private assertModelCallAllowedNow(): void {
+    if (this.stopped || (this.canReadNow && this.canReadNow() !== true))
+      throw new CapturePause("capture is disabled");
+  }
+
   private assertWriteAllowedNow(): void {
     if (this.stopped || (this.canWriteNow && this.canWriteNow() !== true))
       throw new CapturePause("capture writes were synchronously revoked");
@@ -1428,13 +1441,14 @@ export class CaptureService {
 
   /** Read once per pass. Without published limits, capture continues and Forgetful validates. */
   private fieldLimits(): Promise<ForgetfulFieldLimits | undefined> {
-    this.passLimits ??= Promise.resolve()
+    const pass = this.passes.getStore() ?? {};
+    pass.limits ??= Promise.resolve()
       .then(() => this.client.fieldLimits?.())
       .catch((error: unknown) => {
         this.emit("debug", "field_limits_unavailable", { error: scrubError(error) });
         return undefined;
       });
-    return this.passLimits;
+    return pass.limits;
   }
 
   async enqueue(snapshot: CaptureSnapshot): Promise<CaptureEnqueueResult> {
@@ -4060,7 +4074,12 @@ export class CaptureService {
   ): Promise<CaptureCheckpointResult> {
     if (!(await this.enabled()))
       return { processed: 0, processedJobIds: [], paused: true, errors: [] };
-    this.passLimits = undefined;
+    return this.passes.run({}, () => this.checkpointPass(options));
+  }
+
+  private async checkpointPass(
+    options?: CaptureSnapshot | CaptureCheckpointOptions,
+  ): Promise<CaptureCheckpointResult> {
     const excluded = options && "excludeBranches" in options ? options.excludeBranches ?? [] : [];
     const branches = await this.checkpointBranches(options);
     const total: CaptureCheckpointResult = {

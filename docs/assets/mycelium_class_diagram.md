@@ -14,7 +14,7 @@ Mode: exclude.
 Saved detector version: 2.
 Test paths: `scripts/forgetful-test-server.py`, `test`.
 Keep paths: none.
-Calls removed by test filtering: 813. Type relationships removed: 194.
+Calls removed by test filtering: 821. Type relationships removed: 194.
 
 - `scripts/forgetful-test-server.py`: 4 source occurrences (test-path).
 - `test/async-recall-pi-integration.test.ts`: 16 source occurrences (test-path).
@@ -41,6 +41,7 @@ Calls removed by test filtering: 813. Type relationships removed: 194.
 - `test/capture-links.test.ts`: 4 source occurrences (test-path).
 - `test/capture-maintenance-pi.test.ts`: 3 source occurrences (test-path).
 - `test/capture-maintenance.test.ts`: 5 source occurrences (test-path).
+- `test/capture-model-permission.test.ts`: 2 source occurrences (test-path).
 - `test/capture-overlap-context.test.ts`: 3 source occurrences (test-path).
 - `test/capture-pause.test.ts`: 2 source occurrences (test-path).
 - `test/capture-project-warning-pi.test.ts`: 2 source occurrences (test-path).
@@ -791,30 +792,31 @@ classDiagram
         -now: Type77
         -knowledgeWriter: KnowledgeWriter
         -logger: DiagnosticLogger
-        -passLimits: Type78
+        -passes: unknown
         -stopped: unknown
         -cancellation: unknown
         -interruptedModelJobs: unknown
         -operations: unknown
-        -onActivity: Type79
+        -onActivity: Type78
         -activities: unknown
         -activityPhase: CaptureActivityPhase
         constructor(options: CaptureServiceOptions) unknown
         -readSignal(signal: AbortSignal) AbortSignal
         -activity(phase: CaptureActivityPhase, operation: Type3) Promise~T~
         -publishActivity() void
-        -read(operation: Type80, signal: AbortSignal, phase: Type81) Promise~T~
-        -mutate(operation: Type80, signal: AbortSignal) Promise~T~
+        -read(operation: Type79, signal: AbortSignal, phase: Type80) Promise~T~
+        -mutate(operation: Type79, signal: AbortSignal) Promise~T~
         -cancellableClient(client: ForgetfulClient) ForgetfulClient
         -cancellableKnowledge(client: KnowledgeClient) KnowledgeClient
         -correlation(job: QueueJob, candidateId: string) unknown
-        -emit(level: Type82, event: string, data: Type9) void
+        -emit(level: Type81, event: string, data: Type9) void
         -enabled(mode: CaptureMode) Promise~boolean~
         -ensureModelCallAllowed(job: QueueJob) Promise~void~
+        -assertModelCallAllowedNow() void
         -assertWriteAllowedNow() void
         -ensureWriteAllowed(jobMode: CaptureMode) Promise~void~
         -policyFor(Signature22)
-        -fieldLimits() Type78
+        -fieldLimits() Type83
         enqueue(snapshot: CaptureSnapshot) Promise~CaptureEnqueueResult~
         -enqueueSnapshot(snapshot: CaptureSnapshot) Promise~CaptureEnqueueResult~
         -resolveDestination(candidate: CaptureCandidate, context: WorkContext) Type24
@@ -886,6 +888,7 @@ classDiagram
         -checkpointBranches(options: Type107) Promise~CaptureBranch[]~
         -appendCheckpointResult(Signature65)
         checkpoint(options: Type107) Promise~CaptureCheckpointResult~
+        -checkpointPass(options: Type107) Promise~CaptureCheckpointResult~
         processPending(options: CaptureCheckpointOptions) Promise~CaptureCheckpointResult~
         diagnostics(options: Type108) Promise~CaptureDiagnostics~
         pendingConflicts(options: Type109) Promise~CapturePendingConflict[]~
@@ -1261,7 +1264,7 @@ classDiagram
     class c0109["ForgetfulClient"] {
         <<interface>>
         knowledge: KnowledgeClient
-        +fieldLimits(signal: AbortSignal) Type78
+        +fieldLimits(signal: AbortSignal) Type83
         +getMemoryEntityIds(id: number, signal: AbortSignal) Promise~number[]~
         +search(request: SearchRequest, signal: AbortSignal) Promise~Memory[]~
         +queryMemory(request: SearchRequest, signal: AbortSignal) Promise~MemorySearchResult~
@@ -1885,7 +1888,7 @@ classDiagram
         constructor(options: ApiForgetfulClientOptions) unknown
         getJson(path: string, signal: AbortSignal) Promise~unknown~
         getDeployment(path: string, signal: AbortSignal) Promise~unknown~
-        fieldLimits(signal: AbortSignal) Type78
+        fieldLimits(signal: AbortSignal) Type83
         #endpoint(path: string) string
         -responseByteLimit(method: string, url: URL) number
         #request(Signature106)
@@ -2293,7 +2296,7 @@ classDiagram
     }
     class c0218["DiagnosticLogger"] {
         <<interface>>
-        +emit(level: Type82, event: string, data: Type9) void
+        +emit(level: Type81, event: string, data: Type9) void
         +flush() Promise~void~
     }
     class c0219["FileLogLevel"] {
@@ -2319,9 +2322,9 @@ classDiagram
         constructor(options: Type235) unknown
         -options: Type235
         setLevel(level: FileLogLevel) void
-        emit(level: Type82, event: string, data: Type9) void
-        -enqueue(level: Type82, event: string, data: Type9) void
-        -encode(level: Type82, row: Type9) Type236
+        emit(level: Type81, event: string, data: Type9) void
+        -enqueue(level: Type81, event: string, data: Type9) void
+        -encode(level: Type81, row: Type9) Type236
         -fitLine(row: Type9) string
         -write(lines: string[], trace: boolean, generation: number) Promise~void~
         -traceLines(row: Type9, payload: string) Type122
@@ -2433,7 +2436,7 @@ classDiagram
         -selection: ModelSelection
         complete(request: ModelRequest) Promise~unknown~
         prepareCapture(request: ModelRequest) Type144
-        -emit(level: Type82, event: string, request: ModelRequest, data: Type9) void
+        -emit(level: Type81, event: string, request: ModelRequest, data: Type9) void
         -completeRequest(request: ModelRequest, preparationOnly: unknown) Promise~unknown~
         -completeAttempt(Signature161)
         -executeRead(Signature162)
@@ -3269,7 +3272,7 @@ classDiagram
     c0067 --|> c0207 : inherits
     c0068 --> c0244 : field conflict
     c0070 ..> c0004 : activity() calls set()
-    c0070 ..> c0009 : 2 relationships (see list)
+    c0070 ..> c0009 : 3 relationships (see list)
     c0070 ..> c0028 : 9 relationships (see list)
     c0070 ..> c0029 : 13 relationships (see list)
     c0070 ..> c0030 : 3 relationships (see list)
@@ -3282,18 +3285,18 @@ classDiagram
     c0070 ..> c0047 : type in prepareOverlapBatch
     c0070 ..> c0048 : 3 relationships (see list)
     c0070 ..> c0049 : 42 relationships (see list)
-    c0070 ..> c0050 : 3 relationships (see list)
-    c0070 ..> c0051 : 13 relationships (see list)
+    c0070 ..> c0050 : 4 relationships (see list)
+    c0070 ..> c0051 : 14 relationships (see list)
     c0070 ..> c0053 : 13 relationships (see list)
     c0070 ..> c0057 : type in diagnostics
     c0070 ..> c0059 : 2 relationships (see list)
     c0070 ..> c0061 : 3 relationships (see list)
     c0070 ..> c0062 : 2 relationships (see list)
-    c0070 ..> c0064 : 13 relationships (see list)
+    c0070 ..> c0064 : 14 relationships (see list)
     c0070 ..> c0065 : 2 relationships (see list)
     c0070 ..> c0066 : ensureModelCallAllowed() constructs CaptureProgress
     c0070 ..> c0068 : 6 relationships (see list)
-    c0070 ..> c0070 : 219 relationships (see list)
+    c0070 ..> c0070 : 223 relationships (see list)
     c0070 --> c0071 : field onActivity
     c0070 ..> c0071 : type in constructor
     c0070 ..> c0072 : 9 relationships (see list)
@@ -3305,12 +3308,11 @@ classDiagram
     c0070 ..> c0078 : 105 relationships (see list)
     c0070 --> c0093 : field getMode
     c0070 ..> c0093 : 3 relationships (see list)
-    c0070 ..> c0094 : 7 relationships (see list)
+    c0070 ..> c0094 : 8 relationships (see list)
     c0070 ..> c0102 : 4 relationships (see list)
     c0070 ..> c0104 : type in neighborhoodRelationships
     c0070 --> c0109 : field client
     c0070 ..> c0109 : type in cancellableClient
-    c0070 --> c0111 : field passLimits
     c0070 ..> c0111 : 2 relationships (see list)
     c0070 ..> c0112 : type in cancellableKnowledge
     c0070 --> c0114 : field readSavedMemory
@@ -4138,16 +4140,16 @@ classDiagram
 - c0167: `State` — `src/extension.ts`:433
 - c0168: `src/extension.ts` — `src/extension.ts`:1
 - c0169: `src/foreground-tools.ts` — `src/foreground-tools.ts`:1
-- c0170: `ApiKnowledgeClient` — `src/http-knowledge.ts`:197
+- c0170: `ApiKnowledgeClient` — `src/http-knowledge.ts`:198
 - c0171: `KnowledgeRequest` — `src/http-knowledge.ts`:9
 - c0172: `src/http-knowledge.ts` — `src/http-knowledge.ts`:1
-- c0173: `ApiForgetfulClient` — `src/http.ts`:605
+- c0173: `ApiForgetfulClient` — `src/http.ts`:608
 - c0174: `ApiForgetfulClientOptions` — `src/http.ts`:21
-- c0175: `ForgetfulAbortError` — `src/http.ts`:86
-- c0176: `ForgetfulHttpError` — `src/http.ts`:60
-- c0177: `ForgetfulHttpTransport` — `src/http.ts`:389
-- c0178: `ForgetfulSchemaError` — `src/http.ts`:72
-- c0179: `ForgetfulTimeoutError` — `src/http.ts`:79
+- c0175: `ForgetfulAbortError` — `src/http.ts`:89
+- c0176: `ForgetfulHttpError` — `src/http.ts`:63
+- c0177: `ForgetfulHttpTransport` — `src/http.ts`:392
+- c0178: `ForgetfulSchemaError` — `src/http.ts`:75
+- c0179: `ForgetfulTimeoutError` — `src/http.ts`:82
 - c0180: `src/http.ts` — `src/http.ts`:1
 - c0181: `Attachments` — `src/knowledge-read.ts`:51
 - c0182: `ExpansionContext` — `src/knowledge-read.ts`:39
@@ -4781,6 +4783,7 @@ classDiagram
 - c0067 --|> c0207: `inherits`
 - c0068 --> c0244: `field conflict`
 - c0070 ..> c0004: `activity() calls set()`
+- c0070 ..> c0009: `checkpoint() calls run()`
 - c0070 ..> c0009: `resolveConflict() calls run()`
 - c0070 ..> c0009: `runBranchWorker() calls run()`
 - c0070 ..> c0028: `composeMerge() constructs CaptureSelectionError`
@@ -4875,10 +4878,12 @@ classDiagram
 - c0070 ..> c0049: `type in writeKnowledge`
 - c0070 ..> c0050: `type in checkpoint`
 - c0070 ..> c0050: `type in checkpointBranches`
+- c0070 ..> c0050: `type in checkpointPass`
 - c0070 ..> c0050: `type in processPending`
 - c0070 ..> c0051: `type in appendCheckpointResult`
 - c0070 ..> c0051: `type in checkpoint`
 - c0070 ..> c0051: `type in checkpointBranch`
+- c0070 ..> c0051: `type in checkpointPass`
 - c0070 ..> c0051: `type in correctCandidateFailures`
 - c0070 ..> c0051: `type in pauseCandidate`
 - c0070 ..> c0051: `type in processBranchJob`
@@ -4910,6 +4915,7 @@ classDiagram
 - c0070 ..> c0061: `type in finishMerge`
 - c0070 ..> c0062: `type in existingNeighborhood`
 - c0070 ..> c0062: `type in validateDecision`
+- c0070 ..> c0064: `assertModelCallAllowedNow() constructs CapturePause`
 - c0070 ..> c0064: `assertWriteAllowedNow() constructs CapturePause`
 - c0070 ..> c0064: `decideOverlap() constructs CapturePause`
 - c0070 ..> c0064: `ensureModelCallAllowed() constructs CapturePause`
@@ -4955,20 +4961,24 @@ classDiagram
 - c0070 ..> c0070: `applySupersession() calls assertWriteAllowedNow()`
 - c0070 ..> c0070: `applySupersession() calls recordSupersession()`
 - c0070 ..> c0070: `applySupersession() calls supersessionAlreadyApplied()`
+- c0070 ..> c0070: `assertModelCallAllowedNow() calls canReadNow()`
 - c0070 ..> c0070: `assertWriteAllowedNow() calls canWriteNow()`
 - c0070 ..> c0070: `cancellableClient() calls read()`
 - c0070 ..> c0070: `cancellableKnowledge() calls read()`
-- c0070 ..> c0070: `checkpoint() calls appendCheckpointResult()`
-- c0070 ..> c0070: `checkpoint() calls checkpointBranch()`
-- c0070 ..> c0070: `checkpoint() calls checkpointBranches()`
+- c0070 ..> c0070: `checkpoint() calls checkpointPass()`
 - c0070 ..> c0070: `checkpoint() calls enabled()`
 - c0070 ..> c0070: `checkpointBranch() calls runBranchWorker()`
+- c0070 ..> c0070: `checkpointPass() calls appendCheckpointResult()`
+- c0070 ..> c0070: `checkpointPass() calls checkpointBranch()`
+- c0070 ..> c0070: `checkpointPass() calls checkpointBranches()`
+- c0070 ..> c0070: `checkpointPass() calls enabled()`
 - c0070 ..> c0070: `composeMerge() calls checkpointOutcome()`
 - c0070 ..> c0070: `composeMerge() calls ensureModelCallAllowed()`
 - c0070 ..> c0070: `composeMerge() calls ensureWriteAllowed()`
 - c0070 ..> c0070: `composeMerge() calls fieldLimits()`
 - c0070 ..> c0070: `composeMerge() calls readMaintenanceTargets()`
 - c0070 ..> c0070: `constructor() calls activity()`
+- c0070 ..> c0070: `constructor() calls assertModelCallAllowedNow()`
 - c0070 ..> c0070: `constructor() calls assertWriteAllowedNow()`
 - c0070 ..> c0070: `constructor() calls cancellableClient()`
 - c0070 ..> c0070: `constructor() calls read()`
@@ -5291,6 +5301,7 @@ classDiagram
 - c0070 ..> c0094: `type in advanceWatermark`
 - c0070 ..> c0094: `type in checkpoint`
 - c0070 ..> c0094: `type in checkpointBranches`
+- c0070 ..> c0094: `type in checkpointPass`
 - c0070 ..> c0094: `type in enqueue`
 - c0070 ..> c0094: `type in enqueueSnapshot`
 - c0070 ..> c0094: `type in policyFor`
@@ -5301,7 +5312,6 @@ classDiagram
 - c0070 ..> c0104: `type in neighborhoodRelationships`
 - c0070 --> c0109: `field client`
 - c0070 ..> c0109: `type in cancellableClient`
-- c0070 --> c0111: `field passLimits`
 - c0070 ..> c0111: `type in fieldLimits`
 - c0070 ..> c0111: `type in policyFor`
 - c0070 ..> c0112: `type in cancellableKnowledge`
@@ -5470,11 +5480,11 @@ classDiagram
 - c0070 ..> c0240: `applyConflictResolution() calls updateConflict()`
 - c0070 ..> c0240: `cancellableClient() calls mutate()`
 - c0070 ..> c0240: `cancellableKnowledge() calls mutate()`
-- c0070 ..> c0240: `checkpoint() calls hasClaimableWork()`
 - c0070 ..> c0240: `checkpointBranch() calls withWorkerLock()`
 - c0070 ..> c0240: `checkpointBranches() calls listJobMetadata()`
 - c0070 ..> c0240: `checkpointOutcome() calls checkpoint()`
 - c0070 ..> c0240: `checkpointOutcome() calls getJob()`
+- c0070 ..> c0240: `checkpointPass() calls hasClaimableWork()`
 - c0070 ..> c0240: `composeMerge() calls checkpoint()`
 - c0070 ..> c0240: `composeMerge() calls complete()`
 - c0070 ..> c0240: `constructor() calls complete()`
@@ -7932,12 +7942,12 @@ classDiagram
 - Type75: `() => boolean | Promise<boolean>`
 - Type76: `() => CaptureMode | Promise<CaptureMode>`
 - Type77: `() => Date`
-- Type78: `Promise<ForgetfulFieldLimits | undefined>`
-- Type79: `CaptureServiceOptions["onActivity"]`
-- Type80: `(signal: AbortSignal) => Promise<T>`
-- Type81: `"reviewing" | "checking"`
-- Type82: `"info" | "debug"`
-- Type83: `"capture" | "overlap" | "overlapBatch"`
+- Type78: `CaptureServiceOptions["onActivity"]`
+- Type79: `(signal: AbortSignal) => Promise<T>`
+- Type80: `"reviewing" | "checking"`
+- Type81: `"info" | "debug"`
+- Type82: `"capture" | "overlap" | "overlapBatch"`
+- Type83: `Promise<ForgetfulFieldLimits | undefined>`
 - Type84: `"created" | "skipped" | "replacement-created"`
 - Type85: `Promise<"applied" | "already">`
 - Type86: `Promise<{ job: QueueJob; destination?: number }>`

@@ -608,6 +608,40 @@ test("each capture pass states the limits the server publishes at that time", re
     assert.match(policies.get("submit_capture_merge") ?? "", /content 1700\b/);
   });
 
+test("an overlapping capture pass does not reset another pass's limits", realOptions,
+  async (t) => {
+    // Arrange: a second checkpoint starts during the first pass's extraction call.
+    const { baseUrl, client: api, project, queue } = await fixture(t);
+    const old = await api.create({ ...fact, project_ids: [project.id] });
+    let discovery = 0;
+    const client = new ApiForgetfulClient({ baseUrl, fetchImpl: async (url, init) => {
+      if (!new URL(String(url)).pathname.endsWith("/.well-known")) return fetch(url, init);
+      discovery++;
+      return Response.json({ schema_version: 1, limits: { memory: { content: {
+        max_length: 1500 } } } });
+    } });
+    let service: CaptureService | undefined;
+    let overlapping: Promise<unknown> | undefined;
+    const model = mergeModel([old.id]);
+    const complete = model.complete;
+    model.complete = async (request) => {
+      if (request.submission.name === "submit_capture_candidates") {
+        overlapping = service!.checkpoint();
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+      return complete(request);
+    };
+    service = new CaptureService({ client, queue, instanceId: "maintenance", model });
+    // Act.
+    const queued = await service.enqueue(snapshot(project));
+    await service.checkpoint();
+    await overlapping;
+    // Assert: the first pass read the limits once, for extraction and merge.
+    const job = (await queue.getJob(queued.jobId))!;
+    assert.equal(job.status, "complete", job.lastError);
+    assert.equal(discovery, 1);
+  });
+
 for (const { site, trigger, maxModelCalls, offAt } of [
   { site: "submit_capture_candidates", trigger: "turned off", maxModelCalls: undefined, offAt: 1 },
   { site: "submit_capture_candidates", trigger: "stopped", maxModelCalls: undefined, offAt: 1 },

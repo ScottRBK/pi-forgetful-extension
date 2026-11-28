@@ -51,7 +51,10 @@ export function parseFieldLimits(payload: unknown): ForgetfulFieldLimits | undef
         const limit = bound[key];
         return Number.isSafeInteger(limit) && (limit as number) >= 0 ? [[key, limit]] : [];
       }));
-      if (Object.keys(kept).length) (limits[type] ??= Object.create(null))[field] = kept;
+      if (!Object.keys(kept).length) continue;
+      const typeLimits = limits[type] ?? Object.create(null);
+      typeLimits[field] = kept;
+      limits[type] = typeLimits;
     }
   }
   return Object.keys(limits).length ? limits : undefined;
