@@ -14,7 +14,7 @@ Mode: exclude.
 Saved detector version: 2.
 Test paths: `scripts/forgetful-test-server.py`, `test`.
 Keep paths: none.
-Calls removed by test filtering: 821. Type relationships removed: 194.
+Calls removed by test filtering: 831. Type relationships removed: 196.
 
 - `scripts/forgetful-test-server.py`: 4 source occurrences (test-path).
 - `test/async-recall-pi-integration.test.ts`: 16 source occurrences (test-path).
@@ -43,6 +43,7 @@ Calls removed by test filtering: 821. Type relationships removed: 194.
 - `test/capture-maintenance.test.ts`: 5 source occurrences (test-path).
 - `test/capture-model-permission.test.ts`: 2 source occurrences (test-path).
 - `test/capture-overlap-context.test.ts`: 3 source occurrences (test-path).
+- `test/capture-overlap-lengths.test.ts`: 7 source occurrences (test-path).
 - `test/capture-pause.test.ts`: 2 source occurrences (test-path).
 - `test/capture-project-warning-pi.test.ts`: 2 source occurrences (test-path).
 - `test/capture-resolution-context.test.ts`: 2 source occurrences (test-path).
@@ -463,42 +464,43 @@ classDiagram
     class c0030["src/capture-limits.ts"] {
         <<module>>
         fieldLimitGuidance(limits: Type36) string
+        withContentLength(record: T) Type37
     }
     class c0031["CaptureLinkReview"] {
         <<interface>>
-        status: Type37
+        status: Type38
         memory: Memory
         memories: Memory[]
         automaticIds: number[]
-        unreviewed: Type38
+        unreviewed: Type39
         decisions: LinkDecision[]
         verifiedIds: number[]
         reason: string
         previous: PreviousConnections
-        resources: Type39
+        resources: Type40
         preservation: PreservationDecision
         preservationVerified: boolean
         executionResults: ConnectionResult[]
         previousResults: ConnectionResult[]
-        failures: Type40
+        failures: Type41
     }
     class c0032["ConnectionResult"] {
         <<interface>>
-        operation: Type41
+        operation: Type42
         targetId: number
-        status: Type42
+        status: Type43
         error: string
         httpStatus: number
     }
     class c0033["LinkDecision"] {
         <<interface>>
         memoryId: number
-        action: Type43
+        action: Type44
         reason: string
     }
     class c0034["PreservationDecision"] {
         <<interface>>
-        status: Type44
+        status: Type45
         documentIds: number[]
         codeArtifactIds: number[]
         entityIds: number[]
@@ -517,15 +519,15 @@ classDiagram
         <<module>>
         wantsEdge(decision: LinkDecision) boolean
         exclusiveMemory(memory: Memory, destination: number) boolean
-        readSelectedMemory(client: ForgetfulClient, id: number, unreviewed: Type46) Type45
+        readSelectedMemory(client: ForgetfulClient, id: number, unreviewed: Type47) Type46
         prepareLinkReview(Signature9)
         validateLinkDecisions(Signature10)
-        validateLinkReviews(value: unknown, inputs: Type50) Type49
+        validateLinkReviews(value: unknown, inputs: Type51) Type50
         operationError(error: unknown) string
         authorizedMemory(Signature11)
         executeConnection(Signature12)
         applyLinkReview(Signature13)
-        finishLinkExecution(initial: CaptureLinkReview, save: Type53) Promise~CaptureLinkReview~
+        finishLinkExecution(initial: CaptureLinkReview, save: Type54) Promise~CaptureLinkReview~
         readAttachmentRecords(Signature14)
         preparePreviousConnections(Signature15)
         preserveConnections(Signature16)
@@ -534,7 +536,7 @@ classDiagram
         <<interface>>
         destination: number
         scope: Scope
-        beforeRead: Type54
+        beforeRead: Type55
     }
     class c0038["MergeConnections"] {
         <<interface>>
@@ -543,11 +545,11 @@ classDiagram
         documentIds: number[]
         codeArtifactIds: number[]
         fileIds: number[]
-        receipts: Type56
+        receipts: Type57
     }
     class c0039["MergeExecution"] {
         <<interface>>
-        save: Type54
+        save: Type55
         assertCanWrite: Type12
     }
     class c0040["MergeWriteUncertain"] {
@@ -555,7 +557,7 @@ classDiagram
     }
     class c0041["src/capture-merge.ts"] {
         <<module>>
-        union(...lists: Type57) number[]
+        union(...lists: Type58) number[]
         collectMergeConnections(Signature17)
         requireResourceScope(Signature18)
         checkMergeEntity(client: ForgetfulClient, id: number, access: MergeAccess) Promise~void~
@@ -566,11 +568,11 @@ classDiagram
     class c0042["CandidateExtraction"] {
         <<interface>>
         candidates: CaptureCandidate[]
-        skipped: Type60
+        skipped: Type61
     }
     class c0043["CandidateValidation"] {
         <<type_alias>>
-        alias: Type61
+        alias: Type62
         valid: true
         value: T
         reason: string
@@ -578,11 +580,11 @@ classDiagram
     }
     class c0044["CaptureAction"] {
         <<type_alias>>
-        alias: Type62
+        alias: Type63
     }
     class c0045["CaptureActivityPhase"] {
         <<type_alias>>
-        alias: Type63
+        alias: Type64
     }
     class c0046["CaptureAdvanceInput"] {
         <<interface>>
@@ -606,7 +608,7 @@ classDiagram
     }
     class c0049["CaptureCandidate"] {
         <<interface>>
-        kind: Type64
+        kind: Type65
         searchDescription: string
         id: string
         title: string
@@ -616,7 +618,7 @@ classDiagram
         tags: string[]
         importance: number
         sourceEntryIds: string[]
-        evidenceType: Type65
+        evidenceType: Type66
         destinationProjectId: number
         destinationProjectName: string
         destinationRationale: string
@@ -639,11 +641,11 @@ classDiagram
         <<interface>>
         processed: number
         processedJobIds: string[]
-        discardedJobs: Type66
+        discardedJobs: Type67
         paused: boolean
         errors: string[]
         deferredBranches: CaptureBranch[]
-        continuation: Type67
+        continuation: Type68
     }
     class c0052["CaptureCodeArtifactResource"] {
         <<interface>>
@@ -680,12 +682,12 @@ classDiagram
         replacementId: number
         retiredCount: number
         conflictId: string
-        linkReview: Type68
+        linkReview: Type69
     }
     class c0055["CaptureDiagnosticConflict"] {
         <<interface>>
         id: string
-        status: Type69
+        status: Type70
         candidateId: string
         destinationProjectId: number
         sourceEntryIds: string[]
@@ -744,7 +746,7 @@ classDiagram
         conflictId: string
         uncertainWrite: CaptureUncertainWrite
         supersession: SupersessionReceipt
-        modelFailure: Type70
+        modelFailure: Type71
     }
     class c0064["CapturePause"] {
         <<class>>
@@ -752,7 +754,7 @@ classDiagram
     }
     class c0065["CapturePendingConflict"] {
         <<interface>>
-        verifiedOrigin: Type71
+        verifiedOrigin: Type72
     }
     class c0066["CaptureProgress"] {
         <<class>>
@@ -763,33 +765,33 @@ classDiagram
     }
     class c0068["CaptureResolveResult"] {
         <<interface>>
-        status: Type72
+        status: Type73
         conflict: PendingConflict
     }
     class c0069["CaptureResourceReuse"] {
         <<interface>>
-        entities: Type73
-        documents: Type73
-        codeArtifacts: Type73
-        relationships: Type73
+        entities: Type74
+        documents: Type74
+        codeArtifacts: Type74
+        relationships: Type74
     }
     class c0070["CaptureService"] {
         <<class>>
         -queue: DurableQueueStore
         -client: ForgetfulClient
-        -readSavedMemory: Type74
+        -readSavedMemory: Type75
         -model: MemoryModelClient
         -identity: QueueIdentity
         -sessionId: string
         -branchId: string
         -policy: string
-        -isEnabled: Type75
-        -getMode: Type76
+        -isEnabled: Type76
+        -getMode: Type77
         -canWriteNow: Type22
         -canReadNow: Type22
         -maxModelCalls: number
         -maxJobsPerCheckpoint: number
-        -now: Type77
+        -now: Type78
         -knowledgeWriter: KnowledgeWriter
         -logger: DiagnosticLogger
         -passes: unknown
@@ -797,26 +799,26 @@ classDiagram
         -cancellation: unknown
         -interruptedModelJobs: unknown
         -operations: unknown
-        -onActivity: Type78
+        -onActivity: Type79
         -activities: unknown
         -activityPhase: CaptureActivityPhase
         constructor(options: CaptureServiceOptions) unknown
         -readSignal(signal: AbortSignal) AbortSignal
         -activity(phase: CaptureActivityPhase, operation: Type3) Promise~T~
         -publishActivity() void
-        -read(operation: Type79, signal: AbortSignal, phase: Type80) Promise~T~
-        -mutate(operation: Type79, signal: AbortSignal) Promise~T~
+        -read(operation: Type80, signal: AbortSignal, phase: Type81) Promise~T~
+        -mutate(operation: Type80, signal: AbortSignal) Promise~T~
         -cancellableClient(client: ForgetfulClient) ForgetfulClient
         -cancellableKnowledge(client: KnowledgeClient) KnowledgeClient
         -correlation(job: QueueJob, candidateId: string) unknown
-        -emit(level: Type81, event: string, data: Type9) void
+        -emit(level: Type82, event: string, data: Type9) void
         -enabled(mode: CaptureMode) Promise~boolean~
         -ensureModelCallAllowed(job: QueueJob) Promise~void~
         -assertModelCallAllowedNow() void
         -assertWriteAllowedNow() void
         -ensureWriteAllowed(jobMode: CaptureMode) Promise~void~
         -policyFor(Signature22)
-        -fieldLimits() Type83
+        -fieldLimits() Type84
         enqueue(snapshot: CaptureSnapshot) Promise~CaptureEnqueueResult~
         -enqueueSnapshot(snapshot: CaptureSnapshot) Promise~CaptureEnqueueResult~
         -resolveDestination(candidate: CaptureCandidate, context: WorkContext) Type24
@@ -832,14 +834,14 @@ classDiagram
         -finishSupersession(Signature31)
         -processReplacementCheckpoint(Signature32)
         -processKnowledgeCheckpoint(Signature33)
-        -prepareDestination(job: QueueJob, candidate: CaptureCandidate) Type86
+        -prepareDestination(job: QueueJob, candidate: CaptureCandidate) Type87
         -loadOverlaps(Signature34)
-        -neighborhoodEntity(job: QueueJob, id: number, destination: number) Type89
+        -neighborhoodEntity(job: QueueJob, id: number, destination: number) Type90
         -neighborhoodMatches(job: QueueJob, input: unknown) Promise~Entity[]~
         -neighborhoodEntities(Signature35)
-        -neighborhoodRelationships(job: QueueJob, entities: Entity[]) Type91
+        -neighborhoodRelationships(job: QueueJob, entities: Entity[]) Type92
         -existingNeighborhood(Signature36)
-        -prepareOverlapBatch(job: QueueJob, candidates: CaptureCandidate[]) Type92
+        -prepareOverlapBatch(job: QueueJob, candidates: CaptureCandidate[]) Type93
         -decideOverlapBatch(job: QueueJob, candidates: CaptureCandidate[]) Promise~QueueJob~
         -decideOverlap(Signature37)
         -recordEscalation(Signature38)
@@ -858,40 +860,40 @@ classDiagram
         -processCandidate(Signature50)
         -evidenceReadTool(job: QueueJob) ModelReadTool
         -sourceInspectionTool(job: QueueJob) ModelReadTool
-        -loadCandidates(job: QueueJob) Type95
+        -loadCandidates(job: QueueJob) Type96
         -reviewExecutionFailure(job: QueueJob, candidate: CaptureCandidate) Promise~QueueJob~
-        -correctedCaptureOutcome(outcome: Type9, corrected: Type96, rejectedMerge: Type97) Type9
+        -correctedCaptureOutcome(outcome: Type9, corrected: Type97, rejectedMerge: Type98) Type9
         -isModelFailure(error: unknown) boolean
         -saveCorrectableFailure(Signature51)
         -recordCandidateFailure(Signature52)
-        -candidateUncertainty(outcome: Type88, error: unknown) Type99
-        -connectionUncertainty(outcome: Type88) Type99
+        -candidateUncertainty(outcome: Type89, error: unknown) Type100
+        -connectionUncertainty(outcome: Type89) Type100
         -pauseCandidate(Signature53)
         -correctCandidateFailures(Signature54)
         -processCandidates(Signature55)
         -processOrderedCandidates(Signature56)
         -refreshLinkReview(Signature57)
         -migrateLegacyLinkReview(Signature58)
-        -prepareLinkReviews(job: QueueJob, candidates: CaptureCandidate[]) Type102
+        -prepareLinkReviews(job: QueueJob, candidates: CaptureCandidate[]) Type103
         -planLinkReviews(Signature59)
         -executeLinkReview(job: QueueJob, candidate: CaptureCandidate) Promise~QueueJob~
-        -recordLinkReviewFailure(current: QueueJob, failure: Type103) Promise~void~
+        -recordLinkReviewFailure(current: QueueJob, failure: Type104) Promise~void~
         -previousSupersessionCompleted(Signature60)
         -finishReviewedSupersession(Signature61)
-        -executeLinkReviews(job: QueueJob, candidates: CaptureCandidate[]) Type104
+        -executeLinkReviews(job: QueueJob, candidates: CaptureCandidate[]) Type105
         -reviewLinks(job: QueueJob, candidates: CaptureCandidate[]) Promise~QueueJob~
-        -processJob(job: QueueJob, result: CaptureCheckpointResult) Type105
+        -processJob(job: QueueJob, result: CaptureCheckpointResult) Type106
         -runBranchWorker(Signature62)
-        -processBranchJob(job: QueueJob, result: CaptureCheckpointResult) Type106
+        -processBranchJob(job: QueueJob, result: CaptureCheckpointResult) Type107
         -recordBranchFailure(Signature63)
         -checkpointBranch(Signature64)
-        -checkpointBranches(options: Type107) Promise~CaptureBranch[]~
+        -checkpointBranches(options: Type108) Promise~CaptureBranch[]~
         -appendCheckpointResult(Signature65)
-        checkpoint(options: Type107) Promise~CaptureCheckpointResult~
-        -checkpointPass(options: Type107) Promise~CaptureCheckpointResult~
+        checkpoint(options: Type108) Promise~CaptureCheckpointResult~
+        -checkpointPass(options: Type108) Promise~CaptureCheckpointResult~
         processPending(options: CaptureCheckpointOptions) Promise~CaptureCheckpointResult~
-        diagnostics(options: Type108) Promise~CaptureDiagnostics~
-        pendingConflicts(options: Type109) Promise~CapturePendingConflict[]~
+        diagnostics(options: Type109) Promise~CaptureDiagnostics~
+        pendingConflicts(options: Type110) Promise~CapturePendingConflict[]~
         pendingConflicts(sessionId: string, branchId: string) Promise~CapturePendingConflict[]~
         pendingConflicts(Signature66)
         -verifyConflictOrigin(conflict: PendingConflict) Promise~CapturePendingConflict~
@@ -912,15 +914,15 @@ classDiagram
         -resolveConflictOwned(Signature75)
         resolveConflict(Signature76)
         resolve(conflictId: string, input: ResolveConflictInput) Promise~CaptureResolveResult~
-        advance(input: Type112) Promise~void~
-        advanceWatermark(input: Type112) Promise~void~
-        watermark(context: Type113) unknown
+        advance(input: Type113) Promise~void~
+        advanceWatermark(input: Type113) Promise~void~
+        watermark(context: Type114) unknown
         stop(_sessionId: string, _branchId: string) void
     }
     class c0071["CaptureServiceOptions"] {
         <<interface>>
         logger: DiagnosticLogger
-        onActivity: Type114
+        onActivity: Type115
         queue: DurableQueueStore
         client: ForgetfulClient
         model: MemoryModelClient
@@ -930,14 +932,14 @@ classDiagram
         sessionId: string
         branchId: string
         policy: string
-        isEnabled: Type75
-        getMode: Type76
+        isEnabled: Type76
+        getMode: Type77
         canWriteNow: Type22
         canReadNow: Type22
         maxCandidates: number
         maxModelCalls: number
         maxJobsPerCheckpoint: number
-        now: Type77
+        now: Type78
     }
     class c0072["CaptureUncertainWrite"] {
         <<class>>
@@ -961,12 +963,12 @@ classDiagram
     }
     class c0076["MissingCaptureDestination"] {
         <<class>>
-        constructor(candidate: CaptureCandidate, projects: Type115) unknown
-        projects: Type115
+        constructor(candidate: CaptureCandidate, projects: Type116) unknown
+        projects: Type116
     }
     class c0077["ResolveConflictInput"] {
         <<interface>>
-        action: Type116
+        action: Type117
         reason: string
         evidenceEntryIds: string[]
         additionalEvidence: string
@@ -975,12 +977,12 @@ classDiagram
     }
     class c0078["src/capture.ts"] {
         <<module>>
-        reusableMergeComposition(plan: Type97, decision: Type117) boolean
+        reusableMergeComposition(plan: Type98, decision: Type118) boolean
         conflictResolutionEvidence(evidence: ConflictResolutionEvidence) unknown
         blockedSave(diagnostic: string) Error
         clone(value: T) T
-        record(value: unknown) Type88
-        stringValue(value: unknown, max: number) Type118
+        record(value: unknown) Type89
+        stringValue(value: unknown, max: number) Type119
         strings(value: unknown, max: unknown, itemMax: number) string[]
         projectId(value: unknown) Type16
         snapshotForPersistence(snapshot: CaptureSnapshot) CaptureSnapshot
@@ -990,7 +992,7 @@ classDiagram
         invalidCandidate(reason: string) CandidateValidation~T~
         validCandidate(value: T) CandidateValidation~T~
         captureResource(raw: unknown, kind: string, index: number) Type9
-        captureEvidenceError(ids: string[], snapshot: CaptureSnapshot) Type118
+        captureEvidenceError(ids: string[], snapshot: CaptureSnapshot) Type119
         eligibleCandidate(Signature78)
         parseCandidates(Signature79)
         boundedSubmissionRejections(value: readonly string[]) string[]
@@ -998,9 +1000,9 @@ classDiagram
         captureCandidateSubmission(Signature80)
         decisionMemoryId(response: Type9) Type16
         decisionTargetMemoryId(response: Type9) Type16
-        decisionMemoryIds(response: Type9) Type121
-        decisionEvidenceIds(response: Type9) Type122
-        decisionText(response: Type9, field: Type123) Type118
+        decisionMemoryIds(response: Type9) Type122
+        decisionEvidenceIds(response: Type9) Type123
+        decisionText(response: Type9, field: Type124) Type119
         decisionPartial(response: Type9) boolean
         applyEnrichmentDecision(response: Type9, decision: CaptureDecision) void
         applyEquivalentCandidate(response: Type9, decision: CaptureDecision) void
@@ -1020,7 +1022,7 @@ classDiagram
     }
     class c0079["src/concurrency.ts"] {
         <<module>>
-        mapConcurrent(items: readonly T[], concurrency: number, operation: Type125) Promise~R[]~
+        mapConcurrent(items: readonly T[], concurrency: number, operation: Type126) Promise~R[]~
     }
     class c0080["ForgetfulConfig"] {
         <<interface>>
@@ -1040,7 +1042,7 @@ classDiagram
         model: ModelSelection
         prompts: PromptOverlays
         warnings: string[]
-        paths: Type126
+        paths: Type127
     }
     class c0081["ForgetfulInstanceConfig"] {
         <<interface>>
@@ -1096,7 +1098,7 @@ classDiagram
     }
     class c0087["PromptName"] {
         <<type_alias>>
-        alias: Type127
+        alias: Type128
     }
     class c0088["PromptOverlays"] {
         <<interface>>
@@ -1106,11 +1108,11 @@ classDiagram
     }
     class c0089["ScopeSource"] {
         <<type_alias>>
-        alias: Type128
+        alias: Type129
     }
     class c0090["Verbosity"] {
         <<type_alias>>
-        alias: Type129
+        alias: Type130
     }
     class c0091["src/config.ts"] {
         <<module>>
@@ -1121,11 +1123,11 @@ classDiagram
         resolveLogDirectory(value: unknown, agentDir: string, warnings: string[]) string
         isVerbosity(value: unknown) value is Verbosity
         resolveVerbosity(user: PersistedUserSettings, warnings: string[]) Verbosity
-        isRecord(value: unknown) Type130
-        parseModel(value: unknown) Type131
+        isRecord(value: unknown) Type131
+        parseModel(value: unknown) Type132
         asBoolean(value: unknown, fallback: boolean) boolean
         asPositiveInteger(value: unknown, fallback: number) number
-        asString(value: unknown) Type118
+        asString(value: unknown) Type119
         readJson(path: string) Promise~JsonReadResult~
         readPromptDirectory(Signature83)
         mergePrompts(Signature84)
@@ -1137,9 +1139,9 @@ classDiagram
         loadForgetfulConfig(options: LoadConfigOptions) Promise~ForgetfulConfig~
         writeJson(path: string, value: unknown) Promise~void~
         writeProjectScope(cwd: string, scope: Scope) Promise~void~
-        updateUserSettings(path: string, update: Type133) Promise~void~
-        updateForgetfulConnection(path: string, connection: Type134) Promise~void~
-        modelToString(model: Type131) Type118
+        updateUserSettings(path: string, update: Type134) Promise~void~
+        updateForgetfulConnection(path: string, connection: Type135) Promise~void~
+        modelToString(model: Type132) Type119
         readPlanningPanel(path: string) Promise~boolean~
     }
     class c0092["CaptureHistorySummary"] {
@@ -1149,7 +1151,7 @@ classDiagram
     }
     class c0093["CaptureMode"] {
         <<type_alias>>
-        alias: Type135
+        alias: Type136
     }
     class c0094["CaptureSnapshot"] {
         <<interface>>
@@ -1158,7 +1160,7 @@ classDiagram
         instanceId: string
         entries: EvidenceEntry[]
         conversation: readonly unknown[]
-        conversationCoverage: Type136
+        conversationCoverage: Type137
         sourceConversation: readonly unknown[]
         historySummary: CaptureHistorySummary
         processedThroughEntryId: Type10
@@ -1182,11 +1184,11 @@ classDiagram
         code: string
         language: string
         tags: string[]
-        project_id: Type137
+        project_id: Type138
     }
     class c0097["CodeArtifactSummary"] {
         <<type_alias>>
-        alias: Type138
+        alias: Type139
     }
     class c0098["CompactedConversation"] {
         <<interface>>
@@ -1206,11 +1208,11 @@ classDiagram
         content: string
         document_type: string
         tags: string[]
-        project_id: Type137
+        project_id: Type138
     }
     class c0101["DocumentSummary"] {
         <<type_alias>>
-        alias: Type139
+        alias: Type140
     }
     class c0102["Entity"] {
         <<interface>>
@@ -1239,12 +1241,12 @@ classDiagram
     }
     class c0106["EntityType"] {
         <<type_alias>>
-        alias: Type140
+        alias: Type141
     }
     class c0107["EvidenceEntry"] {
         <<interface>>
         id: string
-        role: Type141
+        role: Type142
         text: string
         toolName: string
         toolCallId: string
@@ -1259,12 +1261,12 @@ classDiagram
         mime_type: string
         size_bytes: number
         tags: string[]
-        project_id: Type137
+        project_id: Type138
     }
     class c0109["ForgetfulClient"] {
         <<interface>>
         knowledge: KnowledgeClient
-        +fieldLimits(signal: AbortSignal) Type83
+        +fieldLimits(signal: AbortSignal) Type84
         +getMemoryEntityIds(id: number, signal: AbortSignal) Promise~number[]~
         +search(request: SearchRequest, signal: AbortSignal) Promise~Memory[]~
         +queryMemory(request: SearchRequest, signal: AbortSignal) Promise~MemorySearchResult~
@@ -1284,7 +1286,7 @@ classDiagram
     }
     class c0111["ForgetfulFieldLimits"] {
         <<type_alias>>
-        alias: Type142
+        alias: Type143
     }
     class c0112["KnowledgeClient"] {
         <<interface>>
@@ -1292,7 +1294,7 @@ classDiagram
         +getEntity(id: number, signal: AbortSignal) Promise~Entity~
         +createEntity(input: EntityInput, signal: AbortSignal) Promise~Entity~
         +updateEntity(Signature88)
-        +getEntityMemories(id: number, signal: AbortSignal) Type143
+        +getEntityMemories(id: number, signal: AbortSignal) Type144
         +linkEntityMemory(entityId: number, memoryId: number, signal: AbortSignal) Promise~void~
         +getRelationships(id: number, signal: AbortSignal) Promise~EntityRelationship[]~
         +createRelationship(Signature89)
@@ -1319,7 +1321,7 @@ classDiagram
         <<interface>>
         id: number
         is_obsolete: boolean
-        superseded_by: Type137
+        superseded_by: Type138
         obsolete_reason: Type10
         obsoleted_at: Type10
         linked_memory_ids: number[]
@@ -1351,7 +1353,7 @@ classDiagram
     }
     class c0117["MemoryModelClient"] {
         <<interface>>
-        +prepareCapture(request: ModelRequest) Type144
+        +prepareCapture(request: ModelRequest) Type145
         +complete(request: ModelRequest) Promise~unknown~
     }
     class c0118["MemorySearchResult"] {
@@ -1385,17 +1387,17 @@ classDiagram
     }
     class c0122["ModelRequest"] {
         <<interface>>
-        purpose: Type145
+        purpose: Type146
         policy: string
         input: unknown
         conversation: readonly unknown[]
-        onConversationCompacted: Type146
+        onConversationCompacted: Type147
         signal: AbortSignal
         submission: ModelSubmissionTool
         readTools: ModelReadTool[]
         readConcurrency: number
-        readBatchContext: Type147
-        diagnosticContext: Type148
+        readBatchContext: Type148
+        diagnosticContext: Type149
     }
     class c0123["ModelSubmissionError"] {
         <<class>>
@@ -1435,7 +1437,7 @@ classDiagram
     }
     class c0129["Scope"] {
         <<type_alias>>
-        alias: Type149
+        alias: Type150
     }
     class c0130["SearchRequest"] {
         <<interface>>
@@ -1468,11 +1470,11 @@ classDiagram
     }
     class c0134["PlanStatus"] {
         <<type_alias>>
-        alias: Type150
+        alias: Type151
     }
     class c0135["PlanningCapability"] {
         <<type_alias>>
-        alias: Type151
+        alias: Type152
     }
     class c0136["PlanningCounts"] {
         <<interface>>
@@ -1531,11 +1533,11 @@ classDiagram
     }
     class c0144["TaskPriority"] {
         <<type_alias>>
-        alias: Type152
+        alias: Type153
     }
     class c0145["TaskState"] {
         <<type_alias>>
-        alias: Type153
+        alias: Type154
     }
     class c0146["src/domain/planning.ts"] {
         <<module>>
@@ -1549,8 +1551,8 @@ classDiagram
         ready: boolean
         terminal: boolean
         noCandidates: boolean
-        candidateStages: Type154
-        failure: Type155
+        candidateStages: Type155
+        failure: Type156
     }
     class c0148["AutomaticRecall"] {
         <<type_alias>>
@@ -1558,13 +1560,13 @@ classDiagram
     }
     class c0149["BoundedWaitOutcome"] {
         <<type_alias>>
-        alias: Type156
-        kind: Type157
-        value: T
+        alias: Type157
         kind: Type158
+        value: T
         kind: Type159
-        error: unknown
         kind: Type160
+        error: unknown
+        kind: Type161
     }
     class c0150["CaptureFeedbackItem"] {
         <<interface>>
@@ -1583,11 +1585,11 @@ classDiagram
         <<interface>>
         +enqueue(snapshot: CaptureSnapshot) Promise~unknown~
         +checkpoint(options: CaptureCheckpointOptions) Promise~CaptureCheckpointResult~
-        +advanceWatermark(update: Type161) Promise~unknown~
-        +stop(sessionId: string, branchId: string) Type162
-        +pendingConflicts(options: Type109) Promise~unknown[]~
-        +diagnostics(options: Type108) Promise~unknown~
-        +resolveConflict(conflictId: string, resolution: Type163) Promise~unknown~
+        +advanceWatermark(update: Type162) Promise~unknown~
+        +stop(sessionId: string, branchId: string) Type163
+        +pendingConflicts(options: Type110) Promise~unknown[]~
+        +diagnostics(options: Type109) Promise~unknown~
+        +resolveConflict(conflictId: string, resolution: Type164) Promise~unknown~
     }
     class c0153["DiagnosticCandidate"] {
         <<interface>>
@@ -1605,7 +1607,7 @@ classDiagram
     class c0154["DiagnosticParts"] {
         <<interface>>
         candidates: number
-        stages: Type164
+        stages: Type165
         outcomes: string[]
     }
     class c0155["ExtensionWorkContext"] {
@@ -1615,19 +1617,19 @@ classDiagram
     class c0156["ForgetfulExtensionDependencies"] {
         <<interface>>
         client: ForgetfulClient
-        createClient: Type165
+        createClient: Type166
         recall: RecallServicePort
         capture: CaptureServicePort
-        createRecall: Type166
-        createCapture: Type167
-        resolveWorkContext: Type168
+        createRecall: Type167
+        createCapture: Type168
+        resolveWorkContext: Type169
     }
     class c0157["ForgetfulExtensionOptions"] {
         <<interface>>
         agentDir: string
-        config: Type169
+        config: Type170
         dependencies: ForgetfulExtensionDependencies
-        policies: Type170
+        policies: Type171
     }
     class c0158["PendingQueuedRecall"] {
         <<type_alias>>
@@ -1635,7 +1637,7 @@ classDiagram
     }
     class c0159["PolicyName"] {
         <<type_alias>>
-        alias: Type171
+        alias: Type172
     }
     class c0160["PreparedRuntime"] {
         <<interface>>
@@ -1667,7 +1669,7 @@ classDiagram
         <<interface>>
         key: string
         jobId: string
-        kind: Type172
+        kind: Type173
         runtime: Runtime
         branchId: string
         generation: number
@@ -1675,7 +1677,7 @@ classDiagram
         controller: AbortController
         promise: Promise~RecallResult~
         userEntryId: string
-        phase: Type173
+        phase: Type174
         result: RecallResult
         boundarySeen: boolean
         terminalConsumed: boolean
@@ -1683,7 +1685,7 @@ classDiagram
     }
     class c0164["RecallServicePort"] {
         <<interface>>
-        +recall(request: Type174) Promise~RecallResult~
+        +recall(request: Type175) Promise~RecallResult~
         +deeper(request: DeeperRecallRequest) Promise~RecallResult~
     }
     class c0165["Runtime"] {
@@ -1704,13 +1706,13 @@ classDiagram
         branchId: string
         baselineEntryId: Type10
         lastCaptureEntryId: string
-        pendingCaptureJobs: Type175
+        pendingCaptureJobs: Type176
         recoveryResult: CaptureCheckpointResult
         captureFeedbackFlush: Promise~void~
         captureCheckpointTail: Promise~void~
         captureRetryScheduled: boolean
         captureTriggerId: number
-        captureDeferrals: Type176
+        captureDeferrals: Type177
         settledCaptureTail: Promise~void~
         lifecycleController: AbortController
         initialization: Promise~void~
@@ -1727,9 +1729,9 @@ classDiagram
     class c0167["State"] {
         <<interface>>
         runtime: Runtime
-        pendingQueuedRecall: Type177
-        automaticRecalls: Type178
-        recallJobs: Type179
+        pendingQueuedRecall: Type178
+        automaticRecalls: Type179
+        recallJobs: Type180
         skipNextCapture: boolean
         shownWarnings: Set~string~
         generation: number
@@ -1739,52 +1741,52 @@ classDiagram
         <<module>>
         boundedWait(Signature94)
         setupEndpointSuggestion(value: string) string
-        promptSetupEndpoint(ctx: ExtensionContext, config: ForgetfulConfig) Type181
-        promptSetupAuthentication(ctx: ExtensionContext) Type182
+        promptSetupEndpoint(ctx: ExtensionContext, config: ForgetfulConfig) Type182
+        promptSetupAuthentication(ctx: ExtensionContext) Type183
         makeInstanceId(config: ForgetfulConfig) string
-        policyText(config: ForgetfulConfig, policies: Type170, name: PolicyName) string
+        policyText(config: ForgetfulConfig, policies: Type171, name: PolicyName) string
         sessionKey(ctx: ExtensionContext, branchId: string) string
         boundedErrorDiagnostic(error: unknown) string
         textMessage(text: string) UserMessage
         snapshotWorkContext(context: ExtensionWorkContext) ExtensionWorkContext
         messageContentText(content: unknown) string
         usefulRecallText(result: RecallResult) string
-        savedRecallResultText(result: RecallResult, kind: Type172) string
+        savedRecallResultText(result: RecallResult, kind: Type173) string
         automaticRecallTerminalText(Signature95)
-        automaticRecallResultStatus(result: RecallResult) Type183
+        automaticRecallResultStatus(result: RecallResult) Type184
         recallActivitySummary(activity: RecallActivity) string
         recordRecallActivity(Signature96)
         recallContextEntries(ctx: ExtensionContext) EvidenceEntry[]
-        latestBranchUserEntry(ctx: ExtensionContext) Type184
-        latestContextUserPrompt(messages: Type185) Type118
+        latestBranchUserEntry(ctx: ExtensionContext) Type185
+        latestContextUserPrompt(messages: Type186) Type119
         conflictBelongsToActiveBranch(Signature97)
         defaultWorkContext(ctx: ExtensionContext, branchId: string) ExtensionWorkContext
-        canonicalRepository(remote: string) Type118
-        qualifiedRepository(host: string, path: string) Type118
+        canonicalRepository(remote: string) Type119
+        qualifiedRepository(host: string, path: string) Type119
         discoverWorkContext(Signature98)
-        parseSelection(value: string) Type131
-        pickMemoryModel(ctx: ExtensionContext, currentModel: Type187) Type186
-        notify(ctx: ExtensionContext, message: string, type: Type188) void
+        parseSelection(value: string) Type132
+        pickMemoryModel(ctx: ExtensionContext, currentModel: Type188) Type187
+        notify(ctx: ExtensionContext, message: string, type: Type189) void
         log(Signature99)
         logFailure(Signature100)
         diagnosticSourceIds(value: unknown) string
         claimText(value: unknown) string
-        diagnosticCandidateDetail(value: unknown, stages: Type164) Type118
+        diagnosticCandidateDetail(value: unknown, stages: Type165) Type119
         collectDiagnosticParts(jobs: unknown[]) DiagnosticParts
         diagnosticSummary(value: unknown) string
-        captureJobId(value: unknown) Type118
+        captureJobId(value: unknown) Type119
         captureWasQueued(value: unknown) boolean
-        captureProcessedJobIds(value: Type190) string[]
-        captureFeedbackReason(value: unknown) Type118
-        automaticCaptureJobOutcome(value: unknown, jobId: string) Type191
+        captureProcessedJobIds(value: Type191) string[]
+        captureFeedbackReason(value: unknown) Type119
+        automaticCaptureJobOutcome(value: unknown, jobId: string) Type192
         readCaptureOutcome(Signature101)
-        recordCaptureRetry(#123; state#44; outcome #125;: CaptureFeedbackItem) Type193
+        recordCaptureRetry(#123; state#44; outcome #125;: CaptureFeedbackItem) Type194
         collectCaptureFeedback(items: CaptureFeedbackItem[]) unknown
         captureCount(count: number, singular: string, plural: string) string
-        skippedReasonBreakdown(reasons: Type164) string
-        captureFailurePart(summary: Type194, noOtherParts: boolean) Type118
-        captureFeedbackParts(summary: Type194) string[]
-        automaticCaptureFeedback(items: CaptureFeedbackItem[], unavailable: number) Type195
+        skippedReasonBreakdown(reasons: Type165) string
+        captureFailurePart(summary: Type195, noOtherParts: boolean) Type119
+        captureFeedbackParts(summary: Type195) string[]
+        automaticCaptureFeedback(items: CaptureFeedbackItem[], unavailable: number) Type196
         createForgetfulExtension(options: ForgetfulExtensionOptions) ExtensionFactory
     }
     class c0169["src/foreground-tools.ts"] {
@@ -1793,9 +1795,9 @@ classDiagram
     }
     class c0170["ApiKnowledgeClient"] {
         <<class>>
-        constructor(request: KnowledgeRequest, parseMemory: Type196) unknown
+        constructor(request: KnowledgeRequest, parseMemory: Type197) unknown
         -request: KnowledgeRequest
-        -parseMemory: Type196
+        -parseMemory: Type197
         searchEntities(query: string, limit: unknown, signal: AbortSignal) Promise~Entity[]~
         getEntity(entityId: number, signal: AbortSignal) Promise~Entity~
         createEntity(input: EntityInput, signal: AbortSignal) Promise~Entity~
@@ -1820,7 +1822,7 @@ classDiagram
     }
     class c0171["KnowledgeRequest"] {
         <<type_alias>>
-        alias: Type197
+        alias: Type198
     }
     class c0172["src/http-knowledge.ts"] {
         <<module>>
@@ -1836,10 +1838,10 @@ classDiagram
         relationshipBody(input: EntityRelationshipInput) Type9
         relationship(value: unknown) EntityRelationship
         memoryMetadata(value: Type9) Type9
-        resourceBody(input: Type198, code: boolean, partial: unknown) Type9
+        resourceBody(input: Type199, code: boolean, partial: unknown) Type9
         document(value: unknown) Document
         artifact(value: unknown) CodeArtifact
-        summary(value: unknown, code: boolean) Type199
+        summary(value: unknown, code: boolean) Type200
         requestSegment(value: unknown) string
         projectPath(path: string, projectId: number) string
         fileSummary(value: unknown) FileSummary
@@ -1888,7 +1890,7 @@ classDiagram
         constructor(options: ApiForgetfulClientOptions) unknown
         getJson(path: string, signal: AbortSignal) Promise~unknown~
         getDeployment(path: string, signal: AbortSignal) Promise~unknown~
-        fieldLimits(signal: AbortSignal) Type83
+        fieldLimits(signal: AbortSignal) Type84
         #endpoint(path: string) string
         -responseByteLimit(method: string, url: URL) number
         #request(Signature106)
@@ -1905,13 +1907,13 @@ classDiagram
     }
     class c0180["src/http.ts"] {
         <<module>>
-        plainObject(value: unknown) Type88
+        plainObject(value: unknown) Type89
         parseFieldLimits(payload: unknown) Type36
-        isObject(value: unknown) Type130
+        isObject(value: unknown) Type131
         directEntityId(edge: unknown, memoryId: number) Type16
         requiredString(value: unknown, field: string, allowEmpty: unknown) string
         projectText(value: string, field: string, max: number) string
-        optionalString(value: unknown, field: string) Type118
+        optionalString(value: unknown, field: string) Type119
         requiredInteger(value: unknown, field: string) number
         nonNegativeInteger(value: unknown, field: string) number
         integerArray(value: unknown, field: string) number[]
@@ -1922,7 +1924,7 @@ classDiagram
         localHost(hostname: string) boolean
         trimTrailingSlashes(pathname: string) string
         makeAbortError() ForgetfulAbortError
-        defaultWhenOmitted(value: Type202, fallback: T) T
+        defaultWhenOmitted(value: Type203, fallback: T) T
         searchBody(request: SearchRequest) Type9
         uniqueMemories(memories: Memory[]) Memory[]
         parseLinkedMemories(value: unknown) LinkedMemory[]
@@ -1938,7 +1940,7 @@ classDiagram
     }
     class c0182["ExpansionContext"] {
         <<interface>>
-        failures: Type203
+        failures: Type204
     }
     class c0183["KnowledgeExpansionRequest"] {
         <<interface>>
@@ -1957,12 +1959,12 @@ classDiagram
         documentIds: number[]
         codeArtifactIds: number[]
         fileIds: number[]
-        failures: Type204
+        failures: Type205
     }
     class c0185["KnowledgeReadService"] {
         <<class>>
         -readMemory: MemoryReader
-        constructor(client: KnowledgeClient, options: Type205) unknown
+        constructor(client: KnowledgeClient, options: Type206) unknown
         -client: KnowledgeClient
         expand(request: KnowledgeExpansionRequest) Promise~KnowledgeExpansionResult~
         -findEntities(request: ExpansionContext) Promise~Entity[]~
@@ -1995,7 +1997,7 @@ classDiagram
     }
     class c0188["MemoryReader"] {
         <<type_alias>>
-        alias: Type209
+        alias: Type210
     }
     class c0189["RelationshipExpansion"] {
         <<type_alias>>
@@ -2010,9 +2012,9 @@ classDiagram
         validRelationship(value: unknown) value is EntityRelationship
         validMemory(value: unknown) value is Memory
         inEntityScope(entity: Entity, scope: Scope, projectId: number) boolean
-        inProjectScope(resourceProjectId: Type58, scope: Scope, projectId: number) boolean
+        inProjectScope(resourceProjectId: Type59, scope: Scope, projectId: number) boolean
         clean(value: string) string
-        safeCall(operation: Type3, request: ExpansionContext, operationName: string) Type210
+        safeCall(operation: Type3, request: ExpansionContext, operationName: string) Type211
     }
     class c0191["KnowledgeReadContext"] {
         <<interface>>
@@ -2025,7 +2027,7 @@ classDiagram
     }
     class c0192["KnowledgeReadRequest"] {
         <<type_alias>>
-        alias: Type211
+        alias: Type212
         operation: string
     }
     class c0193["KnowledgeToolContext"] {
@@ -2033,12 +2035,12 @@ classDiagram
         cwd: string
         repoName: string
         commit: string
-        project: Type212
+        project: Type213
         scope: Scope
     }
     class c0194["KnowledgeToolResult"] {
         <<interface>>
-        content: Type213
+        content: Type214
         details: Type9
         file: StoredFile
     }
@@ -2050,12 +2052,12 @@ classDiagram
         context: KnowledgeToolContext
         projectId: number
         signal: AbortSignal
-        beforeWrite: Type54
+        beforeWrite: Type55
         checkWriteState: Type12
     }
     class c0196["KnowledgeWriteRequest"] {
         <<type_alias>>
-        alias: Type211
+        alias: Type212
         operation: string
     }
     class c0197["ResolvedWriteProject"] {
@@ -2067,12 +2069,12 @@ classDiagram
         <<type_alias>>
         data: string
         mimeType: string
-        type: Type214
+        type: Type215
     }
     class c0199["ToolText"] {
         <<type_alias>>
         text: string
-        type: Type215
+        type: Type216
     }
     class c0200["src/knowledge-tools.ts"] {
         <<module>>
@@ -2080,20 +2082,20 @@ classDiagram
         isEntityType(value: unknown) value is EntityType
         record(value: unknown, label: string) Type9
         requiredText(value: unknown, field: string, max: number) string
-        optionalText(value: unknown, field: string, max: number) Type118
+        optionalText(value: unknown, field: string, max: number) Type119
         requiredId(value: unknown, field: string) number
         optionalId(value: unknown, field: string) Type16
         boundedId(value: unknown, field: string, maximum: number) Type16
         requiredIds(value: unknown, field: string) number[]
-        optionalIds(value: unknown, field: string) Type121
+        optionalIds(value: unknown, field: string) Type122
         requiredStrings(value: unknown, field: string, maxItems: unknown) string[]
-        optionalStrings(value: unknown, field: string, maxItems: unknown) Type122
+        optionalStrings(value: unknown, field: string, maxItems: unknown) Type123
         optionalImportance(value: unknown) Type16
-        commit(value: unknown) Type118
+        commit(value: unknown) Type119
         checkOperation(value: unknown, choices: Set~string~) string
         containsSensitiveData(value: unknown) boolean
         rejectSensitiveInput(value: unknown) void
-        need(input: Type9, fields: Type216) void
+        need(input: Type9, fields: Type217) void
         validateReadSearch(input: Type9, op: string) void
         validateReadPagination(input: Type9, op: string) void
         validateKnowledgeReadRequest(value: unknown) KnowledgeReadRequest
@@ -2105,10 +2107,10 @@ classDiagram
         inMemoryProject(memory: Memory, projectId: number) boolean
         inEntityProject(entity: Entity, projectId: number) boolean
         json(value: unknown) string
-        page(value: Type217, field: Type218, offset: number, limit: number) unknown
-        listPage(values: T[], offset: number, limit: number) Type219
-        boundedListPage(values: T[], offset: number, limit: number) Type220
-        fileContent(file: StoredFile, offset: number, limit: number) Type221
+        page(value: Type218, field: Type219, offset: number, limit: number) unknown
+        listPage(values: T[], offset: number, limit: number) Type220
+        boundedListPage(values: T[], offset: number, limit: number) Type221
+        fileContent(file: StoredFile, offset: number, limit: number) Type222
         readResult(value: unknown, details: Type9) KnowledgeToolResult
         assertReadMemory(Signature117)
         assertReadEntity(Signature118)
@@ -2128,10 +2130,10 @@ classDiagram
         readFiles(read: KnowledgeReadContext) Promise~KnowledgeToolResult~
         readFile(read: KnowledgeReadContext) Promise~KnowledgeToolResult~
         executeKnowledgeRead(Signature119)
-        provenance(context: KnowledgeToolContext, request: Type9) Type222
-        effectiveCommit(context: KnowledgeToolContext, request: Type9) Type118
+        provenance(context: KnowledgeToolContext, request: Type9) Type223
+        effectiveCommit(context: KnowledgeToolContext, request: Type9) Type119
         updateProvenance(Signature120)
-        beforeMutation(beforeWrite: Type223, signal: AbortSignal) Promise~void~
+        beforeMutation(beforeWrite: Type224, signal: AbortSignal) Promise~void~
         memoryInProject(Signature121)
         entityInProject(Signature122)
         hydrateEntities(Signature123)
@@ -2184,7 +2186,7 @@ classDiagram
     }
     class c0206["KnowledgeMemoryReader"] {
         <<type_alias>>
-        alias: Type209
+        alias: Type210
     }
     class c0207["KnowledgeRelationshipPlan"] {
         <<interface>>
@@ -2196,18 +2198,18 @@ classDiagram
     }
     class c0208["KnowledgeWriteCheckpoint"] {
         <<type_alias>>
-        alias: Type224
+        alias: Type225
     }
     class c0209["KnowledgeWriteGuard"] {
         <<type_alias>>
-        alias: Type54
+        alias: Type55
     }
     class c0210["KnowledgeWritePlan"] {
         <<interface>>
         operationId: string
         projectId: number
         memoryId: number
-        expectedClaim: Type225
+        expectedClaim: Type226
         attachResources: boolean
         existingDocumentIds: number[]
         existingCodeArtifactIds: number[]
@@ -2226,11 +2228,11 @@ classDiagram
     }
     class c0212["KnowledgeWriteSave"] {
         <<type_alias>>
-        alias: Type54
+        alias: Type55
     }
     class c0213["KnowledgeWriteState"] {
         <<interface>>
-        failure: Type226
+        failure: Type227
         instructionId: string
         entities: KnowledgeWriteReceipt[]
         documents: KnowledgeWriteReceipt[]
@@ -2259,7 +2261,7 @@ classDiagram
         -requestedAttachmentIds(Signature139)
         -attachmentIds(memory: Memory, requested: KnowledgeAttachmentIds) KnowledgeAttachmentIds
         -attachmentsDiffer(memory: Memory, ids: KnowledgeAttachmentIds) boolean
-        -attachmentPatch(ids: KnowledgeAttachmentIds) Type229
+        -attachmentPatch(ids: KnowledgeAttachmentIds) Type230
         -writeConnection(Signature140)
         -writeAttachments(Signature141)
         -writeRelationship(Signature142)
@@ -2272,12 +2274,12 @@ classDiagram
     }
     class c0215["ResourceSlot"] {
         <<type_alias>>
-        alias: Type231
+        alias: Type232
         occurrence: number
     }
     class c0216["WriteClient"] {
         <<type_alias>>
-        alias: Type232
+        alias: Type233
     }
     class c0217["src/knowledge-write.ts"] {
         <<module>>
@@ -2286,9 +2288,9 @@ classDiagram
         positiveId(value: unknown) value is number
         stateWithNumber(Signature149)
         stateId(values: KnowledgeWriteReceipt[], key: string, occurrence: unknown) Type16
-        selectedIds(values: KnowledgeWriteReceipt[], resources: Type233) number[]
+        selectedIds(values: KnowledgeWriteReceipt[], resources: Type234) number[]
         uniqueIds(values: number[]) number[]
-        sameIds(left: Type121, right: number[]) boolean
+        sameIds(left: Type122, right: number[]) boolean
         receipts(value: unknown) KnowledgeWriteReceipt[]
         normalizedState(previous: Partial~KnowledgeWriteState~) KnowledgeWriteState
         hasValue(values: string[], value: string) boolean
@@ -2296,12 +2298,12 @@ classDiagram
     }
     class c0218["DiagnosticLogger"] {
         <<interface>>
-        +emit(level: Type81, event: string, data: Type9) void
+        +emit(level: Type82, event: string, data: Type9) void
         +flush() Promise~void~
     }
     class c0219["FileLogLevel"] {
         <<type_alias>>
-        alias: Type234
+        alias: Type235
     }
     class c0220["FileLogger"] {
         <<class>>
@@ -2319,15 +2321,15 @@ classDiagram
         -fileCount: unknown
         -pendingBytes: unknown
         -debugPendingBytes: unknown
-        constructor(options: Type235) unknown
-        -options: Type235
+        constructor(options: Type236) unknown
+        -options: Type236
         setLevel(level: FileLogLevel) void
-        emit(level: Type81, event: string, data: Type9) void
-        -enqueue(level: Type81, event: string, data: Type9) void
-        -encode(level: Type81, row: Type9) Type236
+        emit(level: Type82, event: string, data: Type9) void
+        -enqueue(level: Type82, event: string, data: Type9) void
+        -encode(level: Type82, row: Type9) Type237
         -fitLine(row: Type9) string
         -write(lines: string[], trace: boolean, generation: number) Promise~void~
-        -traceLines(row: Type9, payload: string) Type122
+        -traceLines(row: Type9, payload: string) Type123
         -traceFileCount(lines: string[], used: unknown) number
         -rotate() Promise~void~
         -warn(error: unknown) void
@@ -2376,7 +2378,7 @@ classDiagram
         constructor(Signature150)
         -model: Model~any~
         -task: Message
-        getCompactedHistory() Type238
+        getCompactedHistory() Type239
         prepare(Signature151)
         prepareCapture(Signature152)
         -prepareContext(Signature153)
@@ -2385,14 +2387,14 @@ classDiagram
     }
     class c0227["SummaryCompletion"] {
         <<type_alias>>
-        alias: Type241
+        alias: Type242
     }
     class c0228["src/model-context.ts"] {
         <<module>>
-        objectRecord(value: unknown) Type130
+        objectRecord(value: unknown) Type131
         modelEvidence(record: unknown) unknown
         evidenceMessage(record: unknown, label: string, timestamp: number) UserMessage
-        evidencePageContent(page: ModelEvidencePage) Type242
+        evidencePageContent(page: ModelEvidencePage) Type243
         textTokens(text: string) number
         contextTokens(context: Context) number
         assertFits(Signature155)
@@ -2410,16 +2412,16 @@ classDiagram
     }
     class c0229["MemoryModelHeaderTransform"] {
         <<type_alias>>
-        alias: Type244
+        alias: Type245
     }
     class c0230["ModelPickerContext"] {
         <<interface>>
-        modelRegistry: Type245
-        scopedModels: Type246
+        modelRegistry: Type246
+        scopedModels: Type247
     }
     class c0231["ModelRegistryPort"] {
         <<interface>>
-        +find(provider: string, modelId: string) Type187
+        +find(provider: string, modelId: string) Type188
         +complete(Signature159)
     }
     class c0232["PiMemoryModel"] {
@@ -2435,8 +2437,8 @@ classDiagram
         -registry: ModelRegistryPort
         -selection: ModelSelection
         complete(request: ModelRequest) Promise~unknown~
-        prepareCapture(request: ModelRequest) Type144
-        -emit(level: Type81, event: string, request: ModelRequest, data: Type9) void
+        prepareCapture(request: ModelRequest) Type145
+        -emit(level: Type82, event: string, request: ModelRequest, data: Type9) void
         -completeRequest(request: ModelRequest, preparationOnly: unknown) Promise~unknown~
         -completeAttempt(Signature161)
         -executeRead(Signature162)
@@ -2469,11 +2471,11 @@ classDiagram
         ensureCompletionFinished(Signature164)
         modelLabel(model: ModelSelection) string
         isOpenCodeModel(model: Model~any~) boolean
-        openCodeSessionHeaders(model: Model~any~, sessionId: Type118) Type249
+        openCodeSessionHeaders(model: Model~any~, sessionId: Type119) Type250
         requestTimeout(request: ModelRequest, classificationTimeoutMs: number) number
         requestOptions(Signature165)
         textBlock(text: string) TextContent
-        submissionTool(submission: Type251) Tool
+        submissionTool(submission: Type252) Tool
         toolCalls(message: AssistantMessage) ToolCall[]
         rejectionText(error: unknown) string
         sanitizedAssistantForHistory(message: AssistantMessage) AssistantMessage
@@ -2505,9 +2507,9 @@ classDiagram
     }
     class c0239["src/project-init.ts"] {
         <<module>>
-        existingMapping(projects: Project[], repoName: string) Type253
+        existingMapping(projects: Project[], repoName: string) Type254
         validateAgentProjectDetails(repoName: string, input: AgentProjectInitInput) ProjectInput
-        promptNewProject(ctx: ExtensionContext, repoName: string) Type254
+        promptNewProject(ctx: ExtensionContext, repoName: string) Type255
         promptExistingProject(Signature169)
         initialiseProject(Signature170)
         initialiseProjectForAgent(Signature171)
@@ -2524,9 +2526,9 @@ classDiagram
         -staleJobMs: number
         -maxAttempts: number
         -retentionMs: number
-        -now: Type77
+        -now: Type78
         -snapshotPrefix: string
-        constructor(options: Type256) unknown
+        constructor(options: Type257) unknown
         -defaultIdentity() QueueIdentity
         -ensureDirectory() Promise~void~
         -snapshotPath(digest: string) string
@@ -2546,44 +2548,44 @@ classDiagram
         -removeAbandonedLock(path: string) Promise~void~
         -withFileLock(path: string, operation: Type3) Promise~T~
         -withMutationFileLock(operation: Type3) Promise~T~
-        -mutate(operation: Type257) Promise~T~
+        -mutate(operation: Type258) Promise~T~
         -pruneFailedJobs(state: QueueState) boolean
         -prune(state: QueueState) void
         -updateWatermark(state: QueueState, update: WatermarkAdvance) QueueWatermark
         enqueue(snapshot: CaptureSnapshot) Promise~QueueEnqueueResult~
         enqueueSnapshot(snapshot: CaptureSnapshot) Promise~QueueEnqueueResult~
-        advanceWatermark(update: Type258) Promise~QueueWatermark~
+        advanceWatermark(update: Type259) Promise~QueueWatermark~
         getWatermark(sessionId: string, branchId: string) Promise~QueueWatermark~
         resolveBranchId(Signature172)
-        currentWatermark(context: Type113) Promise~QueueWatermark~
-        completeProjectDiscovery(context: Type259) Promise~void~
+        currentWatermark(context: Type114) Promise~QueueWatermark~
+        completeProjectDiscovery(context: Type260) Promise~void~
         listPending(identity: QueueIdentity) Promise~QueueJob[]~
         listJobs(identity: QueueIdentity) Promise~QueueJob[]~
         listJobMetadata(identity: QueueIdentity) Promise~QueueJobMetadata[]~
-        getJob(jobId: string) Type98
-        refreshCaptureHistory(jobId: string) Type260
-        -reusableHistory(snapshot: CaptureSnapshot, watermark: QueueWatermark) Type261
-        hasClaimableWork(identity: QueueIdentity, excludeBranches: Type262) Promise~boolean~
-        claimNext(identity: QueueIdentity, branch: Type263, onDiscarded: Type264) Type98
-        -matchesBranch(job: QueueJob, branch: Type265) boolean
+        getJob(jobId: string) Type99
+        refreshCaptureHistory(jobId: string) Type261
+        -reusableHistory(snapshot: CaptureSnapshot, watermark: QueueWatermark) Type262
+        hasClaimableWork(identity: QueueIdentity, excludeBranches: Type263) Promise~boolean~
+        claimNext(identity: QueueIdentity, branch: Type264, onDiscarded: Type265) Type99
+        -matchesBranch(job: QueueJob, branch: Type266) boolean
         -runningJobCanBeRecovered(job: QueueJob, currentTime: number) boolean
         -claimJob(job: QueueJob) void
         releaseProgress(jobId: string, replenishModelCalls: unknown) Promise~void~
         cancel(Signature173)
         checkpoint(jobId: string, patch: QueueCheckpoint) Promise~QueueJob~
         checkpoint(jobId: string, candidateId: string, outcome: unknown) Promise~QueueJob~
-        checkpoint(jobId: string, patchOrCandidate: Type266, outcome: unknown) Promise~QueueJob~
+        checkpoint(jobId: string, patchOrCandidate: Type267, outcome: unknown) Promise~QueueJob~
         -compactJobSnapshot(Signature174)
         -recordCompletedCapture(state: QueueState, job: StoredQueueJob) Promise~void~
         -applyCheckpointPatch(job: StoredQueueJob, patch: QueueCheckpoint) void
         complete(jobId: string) Promise~QueueJob~
         addConflict(conflict: PendingConflict) Promise~PendingConflict~
-        getConflict(conflictId: string) Type267
+        getConflict(conflictId: string) Type268
         pendingConflicts(Signature175)
         listPendingConflicts(Signature176)
         markConflictHandedOff(conflictId: string, entryId: string) Promise~void~
         updateConflict(Signature177)
-        withWorkerLock(identity: QueueIdentity, branch: Type263, operation: Type3) Type210
+        withWorkerLock(identity: QueueIdentity, branch: Type264, operation: Type3) Type211
         close() Promise~void~
     }
     class c0241["DurableQueueStoreOptions"] {
@@ -2598,7 +2600,7 @@ classDiagram
         staleJobMs: number
         maxAttempts: number
         retentionMs: number
-        now: Type77
+        now: Type78
     }
     class c0242["FileLock"] {
         <<interface>>
@@ -2631,12 +2633,12 @@ classDiagram
         evidence: string[]
         partial: boolean
         reason: string
-        status: Type268
+        status: Type269
         handoffEntryId: string
         replacementId: number
         uncertainWrite: string
         supersession: SupersessionReceipt
-        replacement: Type269
+        replacement: Type270
         resolution: unknown
         createdAt: string
         updatedAt: string
@@ -2694,18 +2696,18 @@ classDiagram
     }
     class c0250["QueueJobMetadata"] {
         <<interface>>
-        snapshot: Type270
+        snapshot: Type271
     }
     class c0251["QueueJobStatus"] {
         <<type_alias>>
-        alias: Type271
+        alias: Type272
     }
     class c0252["QueueState"] {
         <<interface>>
-        version: Type272
+        version: Type273
         jobs: StoredQueueJob[]
         conflicts: PendingConflict[]
-        watermarks: Type273
+        watermarks: Type274
     }
     class c0253["QueueWatermark"] {
         <<interface>>
@@ -2724,7 +2726,7 @@ classDiagram
     }
     class c0254["SnapshotPayload"] {
         <<type_alias>>
-        alias: Type274
+        alias: Type275
         historyEntryIds: string[]
     }
     class c0255["StoredQueueJob"] {
@@ -2736,8 +2738,8 @@ classDiagram
         <<interface>>
         oldMemoryId: number
         replacementId: number
-        operation: Type275
-        status: Type42
+        operation: Type276
+        status: Type43
     }
     class c0257["WatermarkAdvance"] {
         <<interface>>
@@ -2751,7 +2753,7 @@ classDiagram
     class c0258["src/queue.ts"] {
         <<module>>
         jsonSnapshot(value: T) T
-        nowIso(now: Type77) string
+        nowIso(now: Type78) string
         contextKey(sessionId: string, branchId: string) string
         dedupeKey(snapshot: CaptureSnapshot) string
         jobIdFor(key: string) string
@@ -2766,10 +2768,10 @@ classDiagram
         conflictIdentityMatches(conflict: PendingConflict, identity: QueueIdentity) boolean
         shouldRetain(timestamp: string, now: number, retentionMs: number) boolean
         diagnosticError(error: unknown) string
-        recordId(value: unknown) Type118
-        orderedSourceEntryIds(snapshot: CaptureSnapshot) Type122
-        summaryCursor(snapshot: CaptureSnapshot) Type276
-        cursorComparison(candidate: Type277, current: Type278) Type16
+        recordId(value: unknown) Type119
+        orderedSourceEntryIds(snapshot: CaptureSnapshot) Type123
+        summaryCursor(snapshot: CaptureSnapshot) Type277
+        cursorComparison(candidate: Type278, current: Type279) Type16
         clearHistoryCache(watermark: QueueWatermark) void
         historyCaches(watermark: QueueWatermark) HistoryCache[]
         setHistoryCaches(watermark: QueueWatermark, caches: HistoryCache[]) void
@@ -2781,7 +2783,7 @@ classDiagram
         pause: Type12
         resume: Type12
         expired: Type22
-        diagnostic: Type279
+        diagnostic: Type280
     }
     class c0260["DeeperRecallRequest"] {
         <<interface>>
@@ -2803,7 +2805,7 @@ classDiagram
     }
     class c0262["RecallRequest"] {
         <<interface>>
-        diagnosticContext: Type280
+        diagnosticContext: Type281
         prompt: string
         context: WorkContext
         scope: Scope
@@ -2811,10 +2813,10 @@ classDiagram
         recallPolicy: string
         signal: AbortSignal
         deadlineMs: number
-        authorizeProject: Type281
+        authorizeProject: Type282
         projects: Project[]
         sessionContext: EvidenceEntry[]
-        onPlan: Type282
+        onPlan: Type283
     }
     class c0263["RecallResult"] {
         <<interface>>
@@ -2840,7 +2842,7 @@ classDiagram
         -defaultDeadlineMs: number
         -failureThreshold: number
         -cooldownMs: number
-        -now: Type283
+        -now: Type284
         -knowledge: KnowledgeReadService
         -concurrency: number
         -failures: unknown
@@ -2878,7 +2880,7 @@ classDiagram
         deadlineMs: number
         circuitFailureThreshold: number
         circuitCooldownMs: number
-        now: Type283
+        now: Type284
     }
     class c0266["ReviewValidationError"] {
         <<class>>
@@ -2900,8 +2902,8 @@ classDiagram
     }
     class c0269["src/recall.ts"] {
         <<module>>
-        isForgetfulResponseError(error: unknown) Type288
-        isObject(value: unknown) Type130
+        isForgetfulResponseError(error: unknown) Type289
+        isObject(value: unknown) Type131
         plannerString(value: unknown, field: string, required: unknown) string
         positiveInteger(value: unknown, field: string) number
         abortError() Error
@@ -2909,24 +2911,24 @@ classDiagram
         failureReason(deadline: DeadlineSignal, callerSignal: AbortSignal) string
         exceptionDiagnostic(stage: string, error: unknown) string
         trim(value: string, max: number) string
-        repositoryIdentity(context: WorkContext) Type118
+        repositoryIdentity(context: WorkContext) Type119
         repoAwareQuery(query: string, context: WorkContext, repositorySpecific: boolean) string
         availableProjects(context: WorkContext, supplied: Project[]) Project[]
-        createDeadlineSignal(callerSignal: Type201, deadlineMs: number) DeadlineSignal
+        createDeadlineSignal(callerSignal: Type202, deadlineMs: number) DeadlineSignal
         raceAbort(promise: Promise~T~, signal: AbortSignal) Promise~T~
         parseQueries(value: unknown, search: boolean) string[]
         parseEntities(value: unknown) string[]
         parsePlan(value: unknown) RecallPlan
-        validateMemory(value: unknown) Type289
+        validateMemory(value: unknown) Type290
         formatRecall(Signature189)
-        reviewSources(result: Partial~RecallResult~) Type291
+        reviewSources(result: Partial~RecallResult~) Type292
         sourceLabels(sources: ReturnType~typeof reviewSources~) string[]
         boundDebugText(value: string, max: number, marker: string) string
         reviewerOutputText(value: unknown) string
-        reviewMismatchDirection(value: unknown) Type118
+        reviewMismatchDirection(value: unknown) Type119
         reviewValidationDebug(Signature190)
-        submissionAttemptTrace(rejections: string[], exhausted: unknown, label: Type292) string
-        parseReview(value: unknown, candidates: RecallResult) Type293
+        submissionAttemptTrace(rejections: string[], exhausted: unknown, label: Type293) string
+        parseReview(value: unknown, candidates: RecallResult) Type294
         recallReviewSubmission(Signature191)
         sanitizePolicy(value: string) string
     }
@@ -2937,11 +2939,11 @@ classDiagram
     class c0271["SetupHelp"] {
         <<interface>>
         newInstance: boolean
-        route: Type295
+        route: Type296
     }
     class c0272["src/setup.ts"] {
         <<module>>
-        promptSetupHelp(ctx: ExtensionContext) Type296
+        promptSetupHelp(ctx: ExtensionContext) Type297
         buildSetupPrompt(help: SetupHelp, agentDir: string, settingsPath: string) string
     }
     class c0273["CaptureSnapshotWithStatus"] {
@@ -2973,16 +2975,16 @@ classDiagram
         createdAt: string
         leafEntryId: string
         excludedEvidenceEntryIds: readonly string[]
-        includeToolEvidence: Type297
+        includeToolEvidence: Type298
     }
     class c0276["SnapshotResult"] {
         <<type_alias>>
-        alias: Type298
+        alias: Type299
         snapshot: CaptureSnapshotWithStatus
-        status: Type299
+        status: Type300
         finalEntryId: string
         reason: string
-        status: Type300
+        status: Type301
     }
     class c0277["SnapshotSessionReader"] {
         <<interface>>
@@ -2992,8 +2994,8 @@ classDiagram
     }
     class c0278["src/snapshot.ts"] {
         <<module>>
-        isRecord(value: unknown) Type130
-        asMessage(entry: SessionEntry) Type301
+        isRecord(value: unknown) Type131
+        asMessage(entry: SessionEntry) Type302
         contentText(content: unknown) string
         safeText(text: string) string
         sanitizeConversation(value: unknown) unknown
@@ -3003,14 +3005,14 @@ classDiagram
         rootId(branch: SessionEntry[], fallback: string) string
         snapshotId(sessionId: string, branchId: string, finalEntryId: string) string
         deltaStartIndex(Signature192)
-        toolEvidence(id: string, message: MessageRecord, includeToolEvidence: Type303) Type302
-        evidenceForEntry(entry: SessionEntry, includeToolEvidence: Type304) Type302
-        lastAssistantEntry(entries: SessionEntry[]) Type305
-        collectEvidence(entries: SessionEntry[], includeToolEvidence: Type303) EvidenceEntry[]
+        toolEvidence(id: string, message: MessageRecord, includeToolEvidence: Type304) Type303
+        evidenceForEntry(entry: SessionEntry, includeToolEvidence: Type305) Type303
+        lastAssistantEntry(entries: SessionEntry[]) Type306
+        collectEvidence(entries: SessionEntry[], includeToolEvidence: Type304) EvidenceEntry[]
         captureSummaryRecord(history: CaptureHistorySummary) unknown
         captureConversation(snapshot: CaptureSnapshot) readonly unknown[]
         compactCaptureSnapshot(Signature193)
-        reuseCaptureHistory(snapshot: CaptureSnapshot, history: Type306) CaptureSnapshot
+        reuseCaptureHistory(snapshot: CaptureSnapshot, history: Type307) CaptureSnapshot
         buildCaptureSnapshot(options: SnapshotOptions) SnapshotResult
     }
     class c0279["SourceInspectionError"] {
@@ -3021,7 +3023,7 @@ classDiagram
     }
     class c0280["SourceInspectionRequest"] {
         <<type_alias>>
-        alias: Type307
+        alias: Type308
         path: string
         path: never
         url: never
@@ -3029,22 +3031,22 @@ classDiagram
     }
     class c0281["SourceInspectionResult"] {
         <<type_alias>>
-        alias: Type308
-        status: Type309
+        alias: Type309
+        status: Type310
         identifier: string
         content: string
         observedAt: string
         contentHash: string
         sanitized: boolean
-        page: Type310
+        page: Type311
         source_repo: string
         source_files: string[]
         source_url: string
         encoding_version: string
-        fileState: Type311
+        fileState: Type312
         provenanceError: SourceInspectionError
         httpStatus: number
-        status: Type312
+        status: Type313
         observedAt: string
         error: SourceInspectionError
         source_url: string
@@ -3054,12 +3056,12 @@ classDiagram
     }
     class c0282["SourceInspector"] {
         <<class>>
-        -root: Type313
+        -root: Type314
         constructor(options: SourceInspectorOptions) unknown
         -options: SourceInspectorOptions
         inspect(input: unknown, signal: AbortSignal) Promise~SourceInspectionResult~
-        -inspectUrl(request: Type314, signal: AbortSignal) Promise~SourceInspectionResult~
-        -getUrl(url: URL, allowLoopback: boolean, signal: AbortSignal) Type315
+        -inspectUrl(request: Type315, signal: AbortSignal) Promise~SourceInspectionResult~
+        -getUrl(url: URL, allowLoopback: boolean, signal: AbortSignal) Type316
         -check(signal: AbortSignal) void
         -readFile(cwd: string, path: string, signal: AbortSignal) Promise~Buffer~
         -provenance(cwd: string, path: string, bytes: Buffer, signal: AbortSignal) unknown
@@ -3275,7 +3277,7 @@ classDiagram
     c0070 ..> c0009 : 3 relationships (see list)
     c0070 ..> c0028 : 9 relationships (see list)
     c0070 ..> c0029 : 13 relationships (see list)
-    c0070 ..> c0030 : 3 relationships (see list)
+    c0070 ..> c0030 : 4 relationships (see list)
     c0070 ..> c0031 : 5 relationships (see list)
     c0070 ..> c0036 : 4 relationships (see list)
     c0070 ..> c0041 : 6 relationships (see list)
@@ -3296,7 +3298,7 @@ classDiagram
     c0070 ..> c0065 : 2 relationships (see list)
     c0070 ..> c0066 : ensureModelCallAllowed() constructs CaptureProgress
     c0070 ..> c0068 : 6 relationships (see list)
-    c0070 ..> c0070 : 223 relationships (see list)
+    c0070 ..> c0070 : 225 relationships (see list)
     c0070 --> c0071 : field onActivity
     c0070 ..> c0071 : type in constructor
     c0070 ..> c0072 : 9 relationships (see list)
@@ -3358,6 +3360,7 @@ classDiagram
     c0076 --|> c0028 : inherits
     c0076 ..> c0049 : type in constructor
     c0077 --> c0107 : field additionalEntries
+    c0078 ..> c0030 : overlapCandidate() calls withContentLength()
     c0078 ..> c0042 : type in parseCandidates
     c0078 ..> c0043 : 3 relationships (see list)
     c0078 ..> c0049 : 7 relationships (see list)
@@ -4012,8 +4015,8 @@ classDiagram
 - c0039: `MergeExecution` — `src/capture-merge.ts`:49
 - c0040: `MergeWriteUncertain` — `src/capture-merge.ts`:18
 - c0041: `src/capture-merge.ts` — `src/capture-merge.ts`:1
-- c0042: `CandidateExtraction` — `src/capture.ts`:740
-- c0043: `CandidateValidation` — `src/capture.ts`:666
+- c0042: `CandidateExtraction` — `src/capture.ts`:742
+- c0043: `CandidateValidation` — `src/capture.ts`:668
 - c0044: `CaptureAction` — `src/capture.ts`:79
 - c0045: `CaptureActivityPhase` — `src/capture.ts`:177
 - c0046: `CaptureAdvanceInput` — `src/capture.ts`:323
@@ -4040,7 +4043,7 @@ classDiagram
 - c0067: `CaptureRelationshipResource` — `src/capture.ts`:119
 - c0068: `CaptureResolveResult` — `src/capture.ts`:312
 - c0069: `CaptureResourceReuse` — `src/capture.ts`:123
-- c0070: `CaptureService` — `src/capture.ts`:1139
+- c0070: `CaptureService` — `src/capture.ts`:1141
 - c0071: `CaptureServiceOptions` — `src/capture.ts`:179
 - c0072: `CaptureUncertainWrite` — `src/capture.ts`:353
 - c0073: `ConflictResolutionEvidence` — `src/capture.ts`:278
@@ -4809,6 +4812,7 @@ classDiagram
 - c0070 ..> c0029: `saveCorrectableFailure() calls correctableCaptureError()`
 - c0070 ..> c0029: `saveCorrectableFailure() calls initialCorrectionCycle()`
 - c0070 ..> c0030: `composeMerge() calls fieldLimitGuidance()`
+- c0070 ..> c0030: `composeMerge() calls withContentLength()`
 - c0070 ..> c0030: `policyFor() calls fieldLimitGuidance()`
 - c0070 ..> c0030: `reviewExecutionFailure() calls fieldLimitGuidance()`
 - c0070 ..> c0031: `type in planLinkReviews`
@@ -4993,9 +4997,11 @@ classDiagram
 - c0070 ..> c0070: `decideOverlap() calls enabled()`
 - c0070 ..> c0070: `decideOverlap() calls ensureModelCallAllowed()`
 - c0070 ..> c0070: `decideOverlap() calls existingNeighborhood()`
+- c0070 ..> c0070: `decideOverlap() calls fieldLimits()`
 - c0070 ..> c0070: `decideOverlap() calls policyFor()`
 - c0070 ..> c0070: `decideOverlap() calls validateDecision()`
 - c0070 ..> c0070: `decideOverlapBatch() calls ensureModelCallAllowed()`
+- c0070 ..> c0070: `decideOverlapBatch() calls fieldLimits()`
 - c0070 ..> c0070: `decideOverlapBatch() calls policyFor()`
 - c0070 ..> c0070: `decideOverlapBatch() calls prepareOverlapBatch()`
 - c0070 ..> c0070: `destinationProjects() calls resolveDestination()`
@@ -5643,6 +5649,7 @@ classDiagram
 - c0076 --|> c0028: `inherits`
 - c0076 ..> c0049: `type in constructor`
 - c0077 --> c0107: `field additionalEntries`
+- c0078 ..> c0030: `overlapCandidate() calls withContentLength()`
 - c0078 ..> c0042: `type in parseCandidates`
 - c0078 ..> c0043: `type in eligibleCandidate`
 - c0078 ..> c0043: `type in invalidCandidate`
@@ -7899,264 +7906,265 @@ classDiagram
 - Type34: `"correctable" | "retry"`
 - Type35: `{ tool: ModelReadTool; requireObserved: () => void; }`
 - Type36: `ForgetfulFieldLimits | undefined`
-- Type37: `"pending" | "planned" | "complete" | "partial" | "unsupported"`
-- Type38: `Array<{ memoryId: number; reason: string }>`
-- Type39: `{ documents: Document[]; codeArtifacts: CodeArtifact[] }`
-- Type40: `Array<{ operation: string; error: string }>`
-- Type41: `"link" | "unlink" | "attachments" | "entity"`
-- Type42: `"started" | "completed" | "failed"`
-- Type43: `"keep" | "reject" | "add" | "ignore" | "unresolved"`
-- Type44: `"complete" | "unresolved"`
-- Type45: `Promise<Memory | undefined>`
-- Type46: `NonNullable<CaptureLinkReview["unreviewed"]>`
-- Type47: `{ automaticIds?: number[]; beforeRead: () => Promise<void>; includeAttachments?: boolean
+- Type37: `T & { content_length?: number }`
+- Type38: `"pending" | "planned" | "complete" | "partial" | "unsupported"`
+- Type39: `Array<{ memoryId: number; reason: string }>`
+- Type40: `{ documents: Document[]; codeArtifacts: CodeArtifact[] }`
+- Type41: `Array<{ operation: string; error: string }>`
+- Type42: `"link" | "unlink" | "attachments" | "entity"`
+- Type43: `"started" | "completed" | "failed"`
+- Type44: `"keep" | "reject" | "add" | "ignore" | "unresolved"`
+- Type45: `"complete" | "unresolved"`
+- Type46: `Promise<Memory | undefined>`
+- Type47: `NonNullable<CaptureLinkReview["unreviewed"]>`
+- Type48: `{ automaticIds?: number[]; beforeRead: () => Promise<void>; includeAttachments?: boolean
   }`
-- Type48: `Map<string, boolean>`
-- Type49: `Map<string, { decisions: LinkDecision[]; preservation?: PreservationDecision }>`
-- Type50: `Array<{ candidateId: string; review: CaptureLinkReview }>`
-- Type51: `ConnectionResult["operation"]`
-- Type52: `(markDispatched: () => void) => Promise<unknown>`
-- Type53: `(review: CaptureLinkReview) => Promise<void>`
-- Type54: `() => Promise<void>`
-- Type55: `Promise<{ documents: Document[]; codeArtifacts: CodeArtifact[] }>`
-- Type56: `Record<string, { status: "started" | "completed" | "rejected"; error?: string; input?:
+- Type49: `Map<string, boolean>`
+- Type50: `Map<string, { decisions: LinkDecision[]; preservation?: PreservationDecision }>`
+- Type51: `Array<{ candidateId: string; review: CaptureLinkReview }>`
+- Type52: `ConnectionResult["operation"]`
+- Type53: `(markDispatched: () => void) => Promise<unknown>`
+- Type54: `(review: CaptureLinkReview) => Promise<void>`
+- Type55: `() => Promise<void>`
+- Type56: `Promise<{ documents: Document[]; codeArtifacts: CodeArtifact[] }>`
+- Type57: `Record<string, { status: "started" | "completed" | "rejected"; error?: string; input?:
   unknown; }>`
-- Type57: `(number[] | undefined)[]`
-- Type58: `number | null | undefined`
-- Type59: `Pick<MergeConnections, "documentIds" | "codeArtifactIds" | "fileIds">`
-- Type60: `Array<{ id: string; reason: string }>`
-- Type61: `| { valid: true; value: T } | { valid: false; reason: string }`
-- Type62: `"create" | "skip" | "supersede" | "escalate" | "retire" | "merge"`
-- Type63: `"reviewing" | "saving" | "checking"`
-- Type64: `"memory" | "maintenance"`
-- Type65: `"userDecision" | "verifiedToolChange" | "observation"`
-- Type66: `Array<{ jobId: string; error: string }>`
-- Type67: `"ready" | "busy"`
-- Type68: `{ status: CaptureLinkReview["status"]; unreviewedCount: number; reason?: string }`
-- Type69: `PendingConflict["status"]`
-- Type70: `{ error: unknown }`
-- Type71: `{ entryId: string; inspectionEntryIds: string[] } | null`
-- Type72: `"resolved" | "deferred" | "rejected"`
-- Type73: `Array<{ key: string; id: number }>`
-- Type74: `(id: number) => Promise<Memory>`
-- Type75: `() => boolean | Promise<boolean>`
-- Type76: `() => CaptureMode | Promise<CaptureMode>`
-- Type77: `() => Date`
-- Type78: `CaptureServiceOptions["onActivity"]`
-- Type79: `(signal: AbortSignal) => Promise<T>`
-- Type80: `"reviewing" | "checking"`
-- Type81: `"info" | "debug"`
-- Type82: `"capture" | "overlap" | "overlapBatch"`
-- Type83: `Promise<ForgetfulFieldLimits | undefined>`
-- Type84: `"created" | "skipped" | "replacement-created"`
-- Type85: `Promise<"applied" | "already">`
-- Type86: `Promise<{ job: QueueJob; destination?: number }>`
-- Type87: `Promise< | { status: "ready"; job: QueueJob; outcome: Record<string, unknown> |
+- Type58: `(number[] | undefined)[]`
+- Type59: `number | null | undefined`
+- Type60: `Pick<MergeConnections, "documentIds" | "codeArtifactIds" | "fileIds">`
+- Type61: `Array<{ id: string; reason: string }>`
+- Type62: `| { valid: true; value: T } | { valid: false; reason: string }`
+- Type63: `"create" | "skip" | "supersede" | "escalate" | "retire" | "merge"`
+- Type64: `"reviewing" | "saving" | "checking"`
+- Type65: `"memory" | "maintenance"`
+- Type66: `"userDecision" | "verifiedToolChange" | "observation"`
+- Type67: `Array<{ jobId: string; error: string }>`
+- Type68: `"ready" | "busy"`
+- Type69: `{ status: CaptureLinkReview["status"]; unreviewedCount: number; reason?: string }`
+- Type70: `PendingConflict["status"]`
+- Type71: `{ error: unknown }`
+- Type72: `{ entryId: string; inspectionEntryIds: string[] } | null`
+- Type73: `"resolved" | "deferred" | "rejected"`
+- Type74: `Array<{ key: string; id: number }>`
+- Type75: `(id: number) => Promise<Memory>`
+- Type76: `() => boolean | Promise<boolean>`
+- Type77: `() => CaptureMode | Promise<CaptureMode>`
+- Type78: `() => Date`
+- Type79: `CaptureServiceOptions["onActivity"]`
+- Type80: `(signal: AbortSignal) => Promise<T>`
+- Type81: `"reviewing" | "checking"`
+- Type82: `"info" | "debug"`
+- Type83: `"capture" | "overlap" | "overlapBatch"`
+- Type84: `Promise<ForgetfulFieldLimits | undefined>`
+- Type85: `"created" | "skipped" | "replacement-created"`
+- Type86: `Promise<"applied" | "already">`
+- Type87: `Promise<{ job: QueueJob; destination?: number }>`
+- Type88: `Promise< | { status: "ready"; job: QueueJob; outcome: Record<string, unknown> |
   undefined; overlaps: Memory[]; } | { status: "skipped"; job: QueueJob } >`
-- Type88: `Record<string, unknown> | undefined`
-- Type89: `Promise<Entity | undefined>`
-- Type90: `Promise<{ entities: Entity[]; truncated: boolean }>`
-- Type91: `Promise<{ relationships: EntityRelationship[]; truncated: boolean }>`
-- Type92: `Promise<{ job: QueueJob; inputs: CaptureBatchInput[] }>`
-- Type93: `Promise< | { status: "ready"; job: QueueJob; decision: CaptureDecision } | { status:
+- Type89: `Record<string, unknown> | undefined`
+- Type90: `Promise<Entity | undefined>`
+- Type91: `Promise<{ entities: Entity[]; truncated: boolean }>`
+- Type92: `Promise<{ relationships: EntityRelationship[]; truncated: boolean }>`
+- Type93: `Promise<{ job: QueueJob; inputs: CaptureBatchInput[] }>`
+- Type94: `Promise< | { status: "ready"; job: QueueJob; decision: CaptureDecision } | { status:
   "skipped"; job: QueueJob } >`
-- Type94: `Promise<{ job: QueueJob; plan: CaptureMergePlan }>`
-- Type95: `Promise<{ job: QueueJob; candidates: CaptureCandidate[]; progress?: boolean }>`
-- Type96: `{ candidate: CaptureCandidate; decision?: CaptureDecision }`
-- Type97: `CaptureMergePlan | undefined`
-- Type98: `Promise<QueueJob | undefined>`
-- Type99: `CaptureUncertainWrite | undefined`
-- Type100: `Promise<{ job: QueueJob; stopped: boolean }>`
-- Type101: `CaptureLinkReview | undefined`
-- Type102: `Promise<{ job: QueueJob; inputs: Array<{ candidateId: string; review: CaptureLinkReview
+- Type95: `Promise<{ job: QueueJob; plan: CaptureMergePlan }>`
+- Type96: `Promise<{ job: QueueJob; candidates: CaptureCandidate[]; progress?: boolean }>`
+- Type97: `{ candidate: CaptureCandidate; decision?: CaptureDecision }`
+- Type98: `CaptureMergePlan | undefined`
+- Type99: `Promise<QueueJob | undefined>`
+- Type100: `CaptureUncertainWrite | undefined`
+- Type101: `Promise<{ job: QueueJob; stopped: boolean }>`
+- Type102: `CaptureLinkReview | undefined`
+- Type103: `Promise<{ job: QueueJob; inputs: Array<{ candidateId: string; review: CaptureLinkReview
   }> }>`
-- Type103: `{ candidate: CaptureCandidate; outcome: Record<string, unknown>; review:
+- Type104: `{ candidate: CaptureCandidate; outcome: Record<string, unknown>; review:
   CaptureLinkReview; operation: string; error: unknown; }`
-- Type104: `Promise<{ job: QueueJob; needsCorrection: boolean }>`
-- Type105: `Promise<"progress" | void>`
-- Type106: `Promise<"advance" | "progress" | "deferred">`
-- Type107: `CaptureSnapshot | CaptureCheckpointOptions`
-- Type108: `{ sessionId?: string; branchId?: string; jobId?: string; limit?: number; }`
-- Type109: `{ sessionId?: string; branchId?: string; }`
-- Type110: `{ sessionId?: string; branchId?: string } | string`
-- Type111: `Promise<NonNullable<PendingConflict["replacement"]>>`
-- Type112: `CaptureAdvanceInput | CaptureSnapshot`
-- Type113: `Pick<WorkContext, "sessionId" | "branchId">`
-- Type114: `(phase: CaptureActivityPhase | undefined) => void`
-- Type115: `{ id: number; name: string }[]`
-- Type116: `"supersede" | "skip" | "defer"`
-- Type117: `CaptureDecision | undefined`
-- Type118: `string | undefined`
-- Type119: `(id: string, raw: unknown, reason?: string) => void`
-- Type120: `(reason: string) => void`
-- Type121: `number[] | undefined`
-- Type122: `string[] | undefined`
-- Type123: `"reason" | "oldClaim" | "newClaim"`
-- Type124: `KnowledgeWritePlan | undefined`
-- Type125: `(item: T, index: number) => Promise<R>`
-- Type126: `{ userSettings: string; projectSettings: string; }`
-- Type127: `"classification" | "recall" | "capture"`
-- Type128: `"default" | "project" | "invalid"`
-- Type129: `"debug" | "info" | "warning" | "error"`
-- Type130: `value is Record<string, unknown>`
-- Type131: `ModelSelection | undefined`
-- Type132: `{ scope: Scope; scopeSource: ScopeSource }`
-- Type133: `Partial< Pick< PersistedUserSettings, | "base_url" | "token_env" | "timeout_ms" |
+- Type105: `Promise<{ job: QueueJob; needsCorrection: boolean }>`
+- Type106: `Promise<"progress" | void>`
+- Type107: `Promise<"advance" | "progress" | "deferred">`
+- Type108: `CaptureSnapshot | CaptureCheckpointOptions`
+- Type109: `{ sessionId?: string; branchId?: string; jobId?: string; limit?: number; }`
+- Type110: `{ sessionId?: string; branchId?: string; }`
+- Type111: `{ sessionId?: string; branchId?: string } | string`
+- Type112: `Promise<NonNullable<PendingConflict["replacement"]>>`
+- Type113: `CaptureAdvanceInput | CaptureSnapshot`
+- Type114: `Pick<WorkContext, "sessionId" | "branchId">`
+- Type115: `(phase: CaptureActivityPhase | undefined) => void`
+- Type116: `{ id: number; name: string }[]`
+- Type117: `"supersede" | "skip" | "defer"`
+- Type118: `CaptureDecision | undefined`
+- Type119: `string | undefined`
+- Type120: `(id: string, raw: unknown, reason?: string) => void`
+- Type121: `(reason: string) => void`
+- Type122: `number[] | undefined`
+- Type123: `string[] | undefined`
+- Type124: `"reason" | "oldClaim" | "newClaim"`
+- Type125: `KnowledgeWritePlan | undefined`
+- Type126: `(item: T, index: number) => Promise<R>`
+- Type127: `{ userSettings: string; projectSettings: string; }`
+- Type128: `"classification" | "recall" | "capture"`
+- Type129: `"default" | "project" | "invalid"`
+- Type130: `"debug" | "info" | "warning" | "error"`
+- Type131: `value is Record<string, unknown>`
+- Type132: `ModelSelection | undefined`
+- Type133: `{ scope: Scope; scopeSource: ScopeSource }`
+- Type134: `Partial< Pick< PersistedUserSettings, | "base_url" | "token_env" | "timeout_ms" |
   "enabled" | "planning_panel" | "capture_mode" | "debug" | "verbosity" | "logging" |
   "log_directory" | "recall_model_timeout_ms" | "recall_concurrency" | "context_limit_tokens" |
   "model" > >`
-- Type134: `{ baseUrl: string; tokenEnv?: string }`
-- Type135: `"auto" | "observe" | "off"`
-- Type136: `"complete" | "legacy-partial" | "summarized"`
-- Type137: `number | null`
-- Type138: `Omit<CodeArtifact, "code">`
-- Type139: `Omit<Document, "content">`
-- Type140: `"Organization" | "Individual" | "Team" | "Device" | "System" | "Other"`
-- Type141: `"user" | "assistant" | "toolResult"`
-- Type142: `Record<string, Record<string, ForgetfulFieldBound>>`
-- Type143: `Promise<{ id: number; title: string }[]>`
-- Type144: `Promise<"ready" | "progress">`
-- Type145: `"classification" | "recall-review" | "capture" | "overlap"`
-- Type146: `(view: CompactedConversation) => Promise<void>`
-- Type147: `() => unknown`
-- Type148: `{ jobId?: string; sessionId?: string; branchId?: string; candidateId?: string; }`
-- Type149: `"global" | "project"`
-- Type150: `"draft" | "active" | "completed" | "archived"`
-- Type151: `"unknown" | "enabled" | "disabled"`
-- Type152: `"P0" | "P1" | "P2" | "P3"`
-- Type153: `"todo" | "doing" | "waiting" | "done" | "cancelled"`
-- Type154: `Array<{ key: string; stage: string; reason?: string; count?: number }>`
-- Type155: `{ detail: string; retryPending: boolean; key: string }`
-- Type156: `| { kind: "completed"; value: T } | { kind: "aborted" } | { kind: "timed-out" } | {
+- Type135: `{ baseUrl: string; tokenEnv?: string }`
+- Type136: `"auto" | "observe" | "off"`
+- Type137: `"complete" | "legacy-partial" | "summarized"`
+- Type138: `number | null`
+- Type139: `Omit<CodeArtifact, "code">`
+- Type140: `Omit<Document, "content">`
+- Type141: `"Organization" | "Individual" | "Team" | "Device" | "System" | "Other"`
+- Type142: `"user" | "assistant" | "toolResult"`
+- Type143: `Record<string, Record<string, ForgetfulFieldBound>>`
+- Type144: `Promise<{ id: number; title: string }[]>`
+- Type145: `Promise<"ready" | "progress">`
+- Type146: `"classification" | "recall-review" | "capture" | "overlap"`
+- Type147: `(view: CompactedConversation) => Promise<void>`
+- Type148: `() => unknown`
+- Type149: `{ jobId?: string; sessionId?: string; branchId?: string; candidateId?: string; }`
+- Type150: `"global" | "project"`
+- Type151: `"draft" | "active" | "completed" | "archived"`
+- Type152: `"unknown" | "enabled" | "disabled"`
+- Type153: `"P0" | "P1" | "P2" | "P3"`
+- Type154: `"todo" | "doing" | "waiting" | "done" | "cancelled"`
+- Type155: `Array<{ key: string; stage: string; reason?: string; count?: number }>`
+- Type156: `{ detail: string; retryPending: boolean; key: string }`
+- Type157: `| { kind: "completed"; value: T } | { kind: "aborted" } | { kind: "timed-out" } | {
   kind: "failed"; error: unknown }`
-- Type157: `"completed"`
-- Type158: `"aborted"`
-- Type159: `"timed-out"`
-- Type160: `"failed"`
-- Type161: `{ sessionId: string; branchId: string; entryIds: string[]; finalEntryId?: string;
+- Type158: `"completed"`
+- Type159: `"aborted"`
+- Type160: `"timed-out"`
+- Type161: `"failed"`
+- Type162: `{ sessionId: string; branchId: string; entryIds: string[]; finalEntryId?: string;
   snapshotId?: string; }`
-- Type162: `void | Promise<void>`
-- Type163: `{ action: "supersede" | "skip" | "defer"; reason?: string; evidenceEntryIds?: string[];
+- Type163: `void | Promise<void>`
+- Type164: `{ action: "supersede" | "skip" | "defer"; reason?: string; evidenceEntryIds?: string[];
   additionalEvidence?: string; additionalEntries?: EvidenceEntry[]; conversation?: readonly
   unknown[]; }`
-- Type164: `Map<string, number>`
-- Type165: `(options: { baseUrl: string; token?: string; timeoutMs: number; }) => ForgetfulClient`
-- Type166: `( client: ForgetfulClient, model: PiMemoryModel, config: ForgetfulConfig, ) =>
+- Type165: `Map<string, number>`
+- Type166: `(options: { baseUrl: string; token?: string; timeoutMs: number; }) => ForgetfulClient`
+- Type167: `( client: ForgetfulClient, model: PiMemoryModel, config: ForgetfulConfig, ) =>
   RecallServicePort`
-- Type167: `( config: ForgetfulConfig, client: ForgetfulClient | undefined, model: PiMemoryModel |
+- Type168: `( config: ForgetfulConfig, client: ForgetfulClient | undefined, model: PiMemoryModel |
   undefined, ) => CaptureServicePort | undefined`
-- Type168: `( ctx: ExtensionContext, branchId: string, ) => Promise<ExtensionWorkContext> |
+- Type169: `( ctx: ExtensionContext, branchId: string, ) => Promise<ExtensionWorkContext> |
   ExtensionWorkContext`
-- Type169: `Partial< Pick< LoadConfigOptions, | "userSettingsPath" | "projectSettingsPath" |
+- Type170: `Partial< Pick< LoadConfigOptions, | "userSettingsPath" | "projectSettingsPath" |
   "userPromptDir" | "projectPromptDir" > >`
-- Type170: `Partial<Record<PolicyName, string>>`
-- Type171: `keyof typeof DEFAULT_MEMORY_POLICIES | "capture" | "overlap"`
-- Type172: `"automatic" | "queued"`
-- Type173: `"pending" | "retrieval" | "terminal"`
-- Type174: `RecallRequest & { sessionContext?: EvidenceEntry[] }`
-- Type175: `Map<string, CaptureFeedbackState>`
-- Type176: `{ throughTriggerId: number; branches: CaptureBranch[] }`
-- Type177: `Map<string, PendingQueuedRecall[]>`
-- Type178: `Map<string, AutomaticRecall>`
-- Type179: `Map<string, RecallJob>`
-- Type180: `readonly (AbortSignal | undefined)[]`
-- Type181: `Promise<string | undefined>`
-- Type182: `Promise<SetupAuthentication | undefined>`
-- Type183: `"context" | "failure" | "no-context"`
-- Type184: `{ id: string; prompt: string } | undefined`
-- Type185: `Array<{ role: string; content?: unknown }>`
-- Type186: `Promise<Model<any> | undefined>`
-- Type187: `Model<any> | undefined`
-- Type188: `"info" | "warning" | "error"`
-- Type189: `"warning" | "error"`
-- Type190: `CaptureCheckpointResult | undefined`
-- Type191: `AutomaticCaptureJobOutcome | undefined`
-- Type192: `Promise<AutomaticCaptureJobOutcome | undefined>`
-- Type193: `{ failure?: NonNullable<AutomaticCaptureJobOutcome["failure"]>; recovered: boolean; }`
-- Type194: `ReturnType<typeof collectCaptureFeedback>`
-- Type195: `{ message?: string; terminalJobIds: string[] }`
-- Type196: `(value: unknown) => Memory`
-- Type197: `( path: string, method: string, body: unknown, signal: AbortSignal | undefined,
+- Type171: `Partial<Record<PolicyName, string>>`
+- Type172: `keyof typeof DEFAULT_MEMORY_POLICIES | "capture" | "overlap"`
+- Type173: `"automatic" | "queued"`
+- Type174: `"pending" | "retrieval" | "terminal"`
+- Type175: `RecallRequest & { sessionContext?: EvidenceEntry[] }`
+- Type176: `Map<string, CaptureFeedbackState>`
+- Type177: `{ throughTriggerId: number; branches: CaptureBranch[] }`
+- Type178: `Map<string, PendingQueuedRecall[]>`
+- Type179: `Map<string, AutomaticRecall>`
+- Type180: `Map<string, RecallJob>`
+- Type181: `readonly (AbortSignal | undefined)[]`
+- Type182: `Promise<string | undefined>`
+- Type183: `Promise<SetupAuthentication | undefined>`
+- Type184: `"context" | "failure" | "no-context"`
+- Type185: `{ id: string; prompt: string } | undefined`
+- Type186: `Array<{ role: string; content?: unknown }>`
+- Type187: `Promise<Model<any> | undefined>`
+- Type188: `Model<any> | undefined`
+- Type189: `"info" | "warning" | "error"`
+- Type190: `"warning" | "error"`
+- Type191: `CaptureCheckpointResult | undefined`
+- Type192: `AutomaticCaptureJobOutcome | undefined`
+- Type193: `Promise<AutomaticCaptureJobOutcome | undefined>`
+- Type194: `{ failure?: NonNullable<AutomaticCaptureJobOutcome["failure"]>; recovered: boolean; }`
+- Type195: `ReturnType<typeof collectCaptureFeedback>`
+- Type196: `{ message?: string; terminalJobIds: string[] }`
+- Type197: `(value: unknown) => Memory`
+- Type198: `( path: string, method: string, body: unknown, signal: AbortSignal | undefined,
   statuses: number[], ) => Promise<unknown>`
-- Type198: `Partial<DocumentInput | CodeArtifactInput>`
-- Type199: `DocumentSummary | CodeArtifactSummary`
-- Type200: `string | URL`
-- Type201: `AbortSignal | undefined`
-- Type202: `T | undefined`
-- Type203: `NonNullable<KnowledgeExpansionResult["failures"]>`
-- Type204: `{ operation: string; message: string }[]`
-- Type205: `KnowledgeReadServiceOptions | MemoryReader`
-- Type206: `Promise<Map<number, Entity>>`
-- Type207: `Map<number, Entity>`
-- Type208: `({ id: number; title: string }[] | undefined)[]`
-- Type209: `( id: number, signal?: AbortSignal, ) => Promise<Memory>`
-- Type210: `Promise<T | undefined>`
-- Type211: `Record<string, unknown> & { operation: string }`
-- Type212: `{ id: number; name: string }`
-- Type213: `Array<ToolText | ToolImage>`
-- Type214: `"image"`
-- Type215: `"text"`
-- Type216: `Array<[string, number]>`
-- Type217: `Document | CodeArtifact`
-- Type218: `"content" | "code"`
-- Type219: `{ items: T[]; offset: number; limit: number; total: number; truncated: boolean }`
-- Type220: `{ items: unknown[]; offset: number; limit: number; total: number; truncated: boolean;
+- Type199: `Partial<DocumentInput | CodeArtifactInput>`
+- Type200: `DocumentSummary | CodeArtifactSummary`
+- Type201: `string | URL`
+- Type202: `AbortSignal | undefined`
+- Type203: `T | undefined`
+- Type204: `NonNullable<KnowledgeExpansionResult["failures"]>`
+- Type205: `{ operation: string; message: string }[]`
+- Type206: `KnowledgeReadServiceOptions | MemoryReader`
+- Type207: `Promise<Map<number, Entity>>`
+- Type208: `Map<number, Entity>`
+- Type209: `({ id: number; title: string }[] | undefined)[]`
+- Type210: `( id: number, signal?: AbortSignal, ) => Promise<Memory>`
+- Type211: `Promise<T | undefined>`
+- Type212: `Record<string, unknown> & { operation: string }`
+- Type213: `{ id: number; name: string }`
+- Type214: `Array<ToolText | ToolImage>`
+- Type215: `"image"`
+- Type216: `"text"`
+- Type217: `Array<[string, number]>`
+- Type218: `Document | CodeArtifact`
+- Type219: `"content" | "code"`
+- Type220: `{ items: T[]; offset: number; limit: number; total: number; truncated: boolean }`
+- Type221: `{ items: unknown[]; offset: number; limit: number; total: number; truncated: boolean;
   next_offset: number }`
-- Type221: `{ content: Array<ToolText | ToolImage>; kind: string }`
-- Type222: `{ source_repo?: string; source_files?: string[]; encoding_version?: string; }`
-- Type223: `(() => Promise<void>) | undefined`
-- Type224: `( state: KnowledgeWriteState, ) => Promise<void>`
-- Type225: `{ title: string; content: string }`
-- Type226: `{ kind: string; key: string; occurrence: number; input: unknown; error: string }`
-- Type227: `{ kind: string; key: string; occurrence: number; input: unknown; create: () =>
+- Type222: `{ content: Array<ToolText | ToolImage>; kind: string }`
+- Type223: `{ source_repo?: string; source_files?: string[]; encoding_version?: string; }`
+- Type224: `(() => Promise<void>) | undefined`
+- Type225: `( state: KnowledgeWriteState, ) => Promise<void>`
+- Type226: `{ title: string; content: string }`
+- Type227: `{ kind: string; key: string; occurrence: number; input: unknown; error: string }`
+- Type228: `{ kind: string; key: string; occurrence: number; input: unknown; create: () =>
   Promise<T>; }`
-- Type228: `KnowledgeWriteGuard | undefined`
-- Type229: `{ document_ids?: number[]; code_artifact_ids?: number[]; }`
-- Type230: `{ kind: string; key: string; input: unknown; execute: () => Promise<unknown> }`
-- Type231: `T & { occurrence: number }`
-- Type232: `Pick< KnowledgeClient, | "getEntity" | "createEntity" | "getDocument" | "createDocument"
+- Type229: `KnowledgeWriteGuard | undefined`
+- Type230: `{ document_ids?: number[]; code_artifact_ids?: number[]; }`
+- Type231: `{ kind: string; key: string; input: unknown; execute: () => Promise<unknown> }`
+- Type232: `T & { occurrence: number }`
+- Type233: `Pick< KnowledgeClient, | "getEntity" | "createEntity" | "getDocument" | "createDocument"
   | "getCodeArtifact" | "createCodeArtifact" | "createRelationship" | "linkEntityMemory" |
   "linkMemories" | "updateMemory" >`
-- Type233: `{ key: string }[]`
-- Type234: `"off" | "info" | "debug"`
-- Type235: `{ directory: string; sessionId: string; level: FileLogLevel; onError?: (error: unknown)
+- Type234: `{ key: string }[]`
+- Type235: `"off" | "info" | "debug"`
+- Type236: `{ directory: string; sessionId: string; level: FileLogLevel; onError?: (error: unknown)
   => void; maxFileBytes?: number; maxFiles?: number; maxEventBytes?: number; }`
-- Type236: `{ lines: string[]; trace: boolean }`
-- Type237: `CompactedMemoryHistory & { summaryMessage: Message }`
-- Type238: `CompactedMemoryHistory | undefined`
-- Type239: `(history: CompactedMemoryHistory) => Promise<void>`
-- Type240: `Promise<number | "progress">`
-- Type241: `( context: Context, options: SimpleStreamOptions, ) => Promise<AssistantMessage>`
-- Type242: `ToolResultMessage["content"]`
-- Type243: `Promise<{ summary: string; count: number }>`
-- Type244: `( headers: ProviderHeaders, ) => ProviderHeaders | Promise<ProviderHeaders>`
-- Type245: `ModelRegistryPort & { getAvailable?: () => Model<any>[]; }`
-- Type246: `readonly { model: Model<any> }[]`
-- Type247: `"task" | "compaction"`
-- Type248: `() => Promise<number>`
-- Type249: `ProviderHeaders | undefined`
-- Type250: `MemoryModelHeaderTransform | undefined`
-- Type251: `ModelSubmissionTool | ModelReadTool`
-- Type252: `PiMemoryModel | undefined`
-- Type253: `Project | undefined`
-- Type254: `Promise<ProjectInput | undefined>`
-- Type255: `Promise<Project | undefined>`
-- Type256: `DurableQueueStoreOptions | string`
-- Type257: `( state: QueueState, ) => | Promise<{ value: T; changed?: boolean }> | { value: T;
+- Type237: `{ lines: string[]; trace: boolean }`
+- Type238: `CompactedMemoryHistory & { summaryMessage: Message }`
+- Type239: `CompactedMemoryHistory | undefined`
+- Type240: `(history: CompactedMemoryHistory) => Promise<void>`
+- Type241: `Promise<number | "progress">`
+- Type242: `( context: Context, options: SimpleStreamOptions, ) => Promise<AssistantMessage>`
+- Type243: `ToolResultMessage["content"]`
+- Type244: `Promise<{ summary: string; count: number }>`
+- Type245: `( headers: ProviderHeaders, ) => ProviderHeaders | Promise<ProviderHeaders>`
+- Type246: `ModelRegistryPort & { getAvailable?: () => Model<any>[]; }`
+- Type247: `readonly { model: Model<any> }[]`
+- Type248: `"task" | "compaction"`
+- Type249: `() => Promise<number>`
+- Type250: `ProviderHeaders | undefined`
+- Type251: `MemoryModelHeaderTransform | undefined`
+- Type252: `ModelSubmissionTool | ModelReadTool`
+- Type253: `PiMemoryModel | undefined`
+- Type254: `Project | undefined`
+- Type255: `Promise<ProjectInput | undefined>`
+- Type256: `Promise<Project | undefined>`
+- Type257: `DurableQueueStoreOptions | string`
+- Type258: `( state: QueueState, ) => | Promise<{ value: T; changed?: boolean }> | { value: T;
   changed?: boolean }`
-- Type258: `WatermarkAdvance | CaptureSnapshot`
-- Type259: `WorkContext & { projects?: Project[] }`
-- Type260: `Promise<{ job: QueueJob; historyError?: string }>`
-- Type261: `Promise<{ history?: NonNullable<SnapshotPayload["historySummary"]>; historyError?:
+- Type259: `WatermarkAdvance | CaptureSnapshot`
+- Type260: `WorkContext & { projects?: Project[] }`
+- Type261: `Promise<{ job: QueueJob; historyError?: string }>`
+- Type262: `Promise<{ history?: NonNullable<SnapshotPayload["historySummary"]>; historyError?:
   string; }>`
-- Type262: `Array<{ sessionId: string; branchId: string }>`
-- Type263: `{ sessionId: string; branchId: string }`
-- Type264: `(outcomes: Array<{ jobId: string; error: string }>) => void`
-- Type265: `{ sessionId: string; branchId: string } | undefined`
-- Type266: `QueueCheckpoint | string`
-- Type267: `Promise<PendingConflict | undefined>`
-- Type268: `"pending" | "handed_off" | "resolved" | "rejected"`
-- Type269: `{ // Missing version identifies legacy implicit preservation plans; never execute as
+- Type263: `Array<{ sessionId: string; branchId: string }>`
+- Type264: `{ sessionId: string; branchId: string }`
+- Type265: `(outcomes: Array<{ jobId: string; error: string }>) => void`
+- Type266: `{ sessionId: string; branchId: string } | undefined`
+- Type267: `QueueCheckpoint | string`
+- Type268: `Promise<PendingConflict | undefined>`
+- Type269: `"pending" | "handed_off" | "resolved" | "rejected"`
+- Type270: `{ // Missing version identifies legacy implicit preservation plans; never execute as
   explicit. planVersion?: 1; requestKey?: string; requestPayload?: string; request?: {
   evidenceEntryIds: string[]; selectedAdditionalEntries: EvidenceEntry[]; reason?: string;
   additionalEvidence?: string; }; // The model's update selection and this plan's actual target are
@@ -8166,50 +8174,50 @@ classDiagram
   number[]; completedMemoryIds?: number[]; creationError?: string; input: MemoryInput; candidate:
   unknown; entityIds: number[]; memoryIds: number[]; linksComplete?: boolean; creationAttempted?:
   boolean; knowledgeState?: unknown; }`
-- Type270: `Omit<CaptureSnapshot, "entries" | "conversation" | "sourceConversation">`
-- Type271: `| "pending" | "running" | "paused" | "complete" | "failed"`
-- Type272: `1 | 2`
-- Type273: `Record<string, QueueWatermark>`
-- Type274: `Pick<CaptureSnapshot, "entries" | "conversation" | "sourceConversation" |
+- Type271: `Omit<CaptureSnapshot, "entries" | "conversation" | "sourceConversation">`
+- Type272: `| "pending" | "running" | "paused" | "complete" | "failed"`
+- Type273: `1 | 2`
+- Type274: `Record<string, QueueWatermark>`
+- Type275: `Pick<CaptureSnapshot, "entries" | "conversation" | "sourceConversation" |
   "historySummary"> & { /** Full source ordering for completed caches; kept outside the bounded
   queue index. */ historyEntryIds?: string[]; }`
-- Type275: `"retire"`
-- Type276: `{ throughEntryId: string; entryIds: string[]; } | undefined`
-- Type277: `{ throughEntryId: string; entryIds: string[] }`
-- Type278: `{ throughEntryId?: string; entryIds?: string[] }`
-- Type279: `(stage: string, error: unknown) => string`
-- Type280: `NonNullable<ModelRequest["diagnosticContext"]>`
-- Type281: `(projectId: number, reason: string) => Promise<boolean>`
-- Type282: `(plan: RecallPlan) => void`
-- Type283: `() => number`
-- Type284: `{ stage: string; debugTrace: string; plannerRejections: string[]; reviewRejections:
+- Type276: `"retire"`
+- Type277: `{ throughEntryId: string; entryIds: string[]; } | undefined`
+- Type278: `{ throughEntryId: string; entryIds: string[] }`
+- Type279: `{ throughEntryId?: string; entryIds?: string[] }`
+- Type280: `(stage: string, error: unknown) => string`
+- Type281: `NonNullable<ModelRequest["diagnosticContext"]>`
+- Type282: `(projectId: number, reason: string) => Promise<boolean>`
+- Type283: `(plan: RecallPlan) => void`
+- Type284: `() => number`
+- Type285: `{ stage: string; debugTrace: string; plannerRejections: string[]; reviewRejections:
   string[]; failedReviewDebug: string | undefined; }`
-- Type285: `Promise<KnowledgeExpansionResult | undefined>`
-- Type286: `KnowledgeExpansionResult | undefined`
-- Type287: `Project[] | undefined`
-- Type288: `error is Error & { responseBody: string }`
-- Type289: `Memory | undefined`
-- Type290: `{ text: string; ids: number[]; knowledgeText: string }`
-- Type291: `Record<keyof typeof SOURCE_FIELDS, number[]>`
-- Type292: `"Review" | "Planner"`
-- Type293: `{ summary: string; reason: string; sources: ReturnType<typeof reviewSources>; }`
-- Type294: `(debug: string) => void`
-- Type295: `"CLI" | "MCP"`
-- Type296: `Promise<SetupHelp | "manual" | undefined>`
-- Type297: `(toolName: string, text: string) => boolean`
-- Type298: `| { status: "ready"; snapshot: CaptureSnapshotWithStatus } | { status: "skipped";
+- Type286: `Promise<KnowledgeExpansionResult | undefined>`
+- Type287: `KnowledgeExpansionResult | undefined`
+- Type288: `Project[] | undefined`
+- Type289: `error is Error & { responseBody: string }`
+- Type290: `Memory | undefined`
+- Type291: `{ text: string; ids: number[]; knowledgeText: string }`
+- Type292: `Record<keyof typeof SOURCE_FIELDS, number[]>`
+- Type293: `"Review" | "Planner"`
+- Type294: `{ summary: string; reason: string; sources: ReturnType<typeof reviewSources>; }`
+- Type295: `(debug: string) => void`
+- Type296: `"CLI" | "MCP"`
+- Type297: `Promise<SetupHelp | "manual" | undefined>`
+- Type298: `(toolName: string, text: string) => boolean`
+- Type299: `| { status: "ready"; snapshot: CaptureSnapshotWithStatus } | { status: "skipped";
   reason: string; finalEntryId?: string }`
-- Type299: `"ready"`
-- Type300: `"skipped"`
-- Type301: `MessageRecord | undefined`
-- Type302: `EvidenceEntry | undefined`
-- Type303: `SnapshotOptions["includeToolEvidence"]`
-- Type304: `| ((toolName: string, text: string) => boolean) | undefined`
-- Type305: `{ entry: SessionEntry; message: MessageRecord } | undefined`
-- Type306: `CaptureHistorySummary | undefined`
-- Type307: `Pick< Static<typeof SOURCE_INSPECTION_PARAMETERS>, "offset" | "limit" > & ({ path:
+- Type300: `"ready"`
+- Type301: `"skipped"`
+- Type302: `MessageRecord | undefined`
+- Type303: `EvidenceEntry | undefined`
+- Type304: `SnapshotOptions["includeToolEvidence"]`
+- Type305: `| ((toolName: string, text: string) => boolean) | undefined`
+- Type306: `{ entry: SessionEntry; message: MessageRecord } | undefined`
+- Type307: `CaptureHistorySummary | undefined`
+- Type308: `Pick< Static<typeof SOURCE_INSPECTION_PARAMETERS>, "offset" | "limit" > & ({ path:
   string; url?: never } | { url: string; path?: never })`
-- Type308: `{ status: "ok"; identifier: string; content: string; observedAt: string; /** SHA-256 of
+- Type309: `{ status: "ok"; identifier: string; content: string; observedAt: string; /** SHA-256 of
   the complete observed source bytes, before sanitizing or paging. */ contentHash: string;
   sanitized: boolean; page: { offset: number; totalCharacters: number; nextOffset?: number };
   source_repo?: string; source_files?: string[]; source_url?: string; encoding_version?: string; /**
@@ -8217,13 +8225,13 @@ classDiagram
   | "modified" | "uncommitted" | "unknown"; provenanceError?: SourceInspectionError; httpStatus?:
   number; } | { status: "error"; observedAt: string; error: SourceInspectionError; source_url?:
   string; httpStatus?: number; httpStatusText?: string; body?: string; }`
-- Type309: `"ok"`
-- Type310: `{ offset: number; totalCharacters: number; nextOffset?: number }`
-- Type311: `"committed" | "modified" | "uncommitted" | "unknown"`
-- Type312: `"error"`
-- Type313: `{ path: string; dev: number; ino: number }`
-- Type314: `SourceInspectionRequest & { url: string }`
-- Type315: `Promise<{ bytes: Buffer; status: number; statusText: string; location?: string; }>`
+- Type310: `"ok"`
+- Type311: `{ offset: number; totalCharacters: number; nextOffset?: number }`
+- Type312: `"committed" | "modified" | "uncommitted" | "unknown"`
+- Type313: `"error"`
+- Type314: `{ path: string; dev: number; ino: number }`
+- Type315: `SourceInspectionRequest & { url: string }`
+- Type316: `Promise<{ bytes: Buffer; status: number; statusText: string; location?: string; }>`
 
 ## Signature key
 

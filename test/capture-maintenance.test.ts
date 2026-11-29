@@ -575,6 +575,26 @@ test("capture prompts give no limits when the server does not publish them", rea
     }
   });
 
+test("merge composition states each selected memory's content length", realOptions,
+  async (t) => {
+    // Arrange.
+    const { client, project, queue } = await fixture(t);
+    const old = await client.create({ ...fact, project_ids: [project.id] });
+    let composition: ModelRequest | undefined;
+    const model = mergeModel([old.id], (request) => { composition = request; });
+    const service = new CaptureService({ client, queue, instanceId: "maintenance", model });
+    // Act.
+    const queued = await service.enqueue(snapshot(project));
+    await service.checkpoint();
+    // Assert: the model cannot count characters, so it gets each length to plan its cuts.
+    const job = (await queue.getJob(queued.jobId))!;
+    assert.equal(job.status, "complete", job.lastError);
+    const input = composition?.input as any;
+    assert.equal(input.memories[0].content_length, 36);
+    assert.equal(input.candidate.content_length, 35);
+    assert.match(composition!.policy, /content_length is the content length/);
+  });
+
 test("each capture pass states the limits the server publishes at that time", realOptions,
   async (t) => {
     // Arrange: the call budget ends pass 1 after extraction and the merge decision.
@@ -645,6 +665,7 @@ test("an overlapping capture pass does not reset another pass's limits", realOpt
 for (const { site, trigger, maxModelCalls, offAt } of [
   { site: "submit_capture_candidates", trigger: "turned off", maxModelCalls: undefined, offAt: 1 },
   { site: "submit_capture_candidates", trigger: "stopped", maxModelCalls: undefined, offAt: 1 },
+  { site: "submit_capture_decision", trigger: "turned off", maxModelCalls: 1, offAt: 2 },
   { site: "submit_capture_merge", trigger: "turned off", maxModelCalls: 2, offAt: 2 },
   { site: "submit_capture_correction", trigger: "turned off", maxModelCalls: 3, offAt: 2 },
 ] as const) {

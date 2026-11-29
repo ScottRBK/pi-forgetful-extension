@@ -25,3 +25,12 @@ export function fieldLimitGuidance(limits: ForgetfulFieldLimits | undefined): st
   return ` Forgetful field limits, in characters unless items: ${groups.join("; ")}. ` +
     `Forgetful rejects the whole write when any field is over its limit.${target}`;
 }
+
+/**
+ * Adds `content_length` to a memory or candidate the model reads. The model cannot count
+ * characters; it needs each length to judge whether a merge fits. Forgetful counts code points.
+ */
+export function withContentLength<T extends object>(record: T): T & { content_length?: number } {
+  const content = (record as { content?: unknown }).content;
+  return typeof content === "string" ? { ...record, content_length: [...content].length } : record;
+}
