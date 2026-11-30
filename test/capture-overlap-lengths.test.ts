@@ -88,8 +88,10 @@ test("an overlap decision states each content length and the limit to fit", asyn
   assert.equal(input.overlaps[0].content_length, EXISTING_LENGTH);
   assert.equal(input.candidate.content_length, CANDIDATE_LENGTH);
   assert.match(policy, /content_length is the content length/);
-  assert.match(policy, /memory: content 2000\b/);
-  assert.match(policy, /can fit 2000 content characters/);
+  assert.match(policy, /Length check before every merge[^.]*\. A sum of at most 2000 can fit/);
+  // The check comes before the merge guidance; a decision gets no full field-limit list.
+  assert.ok(policy.indexOf("Length check") < policy.indexOf("Maintain useful knowledge"));
+  assert.doesNotMatch(policy, /field limits/i);
 });
 
 test("a batched overlap decision states each content length and the limit to fit",
@@ -105,7 +107,7 @@ test("a batched overlap decision states each content length and the limit to fit
       assert.equal(input.siblings[index].content_length, CANDIDATE_LENGTH);
     }
     assert.match(policy, /content_length is the content length/);
-    assert.match(policy, /can fit 2000 content characters/);
+    assert.match(policy, /A sum of at most 2000 can fit/);
   });
 
 test("a resumed overlap decision states the stored length, not the redacted length",
@@ -128,5 +130,5 @@ test("an overlap decision has no fit rule when the server publishes no content l
 
     // Assert: the lengths remain; the prompt states no number of its own.
     assert.equal(input.overlaps[0].content_length, EXISTING_LENGTH);
-    assert.doesNotMatch(policy, /can fit/);
+    assert.doesNotMatch(policy, /Length check/);
   });

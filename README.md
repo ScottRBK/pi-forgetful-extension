@@ -733,8 +733,10 @@ image-capable memory model; unsupported images are not silently omitted.
 
 The reviewed recall summary still has a 3,000-character limit. Stored records retain Forgetful's
 field limits. Capture prompts tell the model the limits that Forgetful publishes at `/.well-known`,
-read at most once per capture pass when a prompt needs them. The model can still exceed them; an
-older Forgetful without published limits gets no numbers. Background capture applies no field
+read at most once per capture pass when a prompt needs them. Overlap decisions write no stored
+field: they get only the memory content limit, as a length check before a merge. A merge that
+cannot fit becomes a separate create. The model can still exceed the limits; an older Forgetful
+without published limits gets no numbers. Background capture applies no field
 limits of its own to requests or responses; project setup still checks name and description
 lengths before it creates a project. Oversized submitted fields are validation errors returned
 to the model for correction, not silently shortened. Increasing a model's allowance does not

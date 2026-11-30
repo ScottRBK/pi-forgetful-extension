@@ -540,6 +540,10 @@ test("capture prompts state the field limits configured on the server", realOpti
       assert.match(policy, /memory: [^;]*content 1000\b/, name);
       assert.doesNotMatch(policy, /\b2000\b/, name);
     }
+    // A decision writes no stored field: it gets the content limit only, in its length check.
+    const decision = policies.get("submit_capture_decision") ?? "";
+    assert.match(decision, /\b1000\b/);
+    assert.doesNotMatch(decision, /\b2000\b|field limits/i);
   });
 
 test("capture prompts give no limits when the server does not publish them", realOptions,
@@ -1196,6 +1200,58 @@ test("a rejected composed merge is corrected from the original server error with
     const replacement = await api.get((job.candidateOutcomes.policy as any).replacementId);
     assert.equal(replacement.content, combined.content);
     assert.equal((await api.get(old.id)).superseded_by, replacement.id);
+  });
+
+test("a correction can change a rejected merge into a separate create", realOptions,
+  async (t) => {
+    // Arrange: the composition is over Forgetful's limit; the correction chooses create.
+    const { client, project, queue } = await fixture(t);
+    const old = await client.create({ ...fact, project_ids: [project.id] });
+    let compositions = 0, corrections = 0;
+    const initial = mergeModel([old.id]);
+    const model = { async complete(request: ModelRequest): Promise<unknown> {
+      await request.readTools?.find(tool => tool.name === "report_capture_execution_failure")
+        ?.execute({}, new AbortController().signal);
+      if (request.submission.name === "submit_capture_merge") {
+        compositions++;
+        return { ...combined, content: "x".repeat(2500) };
+      }
+      if (request.submission.name === "submit_capture_correction") {
+        corrections++;
+        // The top-level candidate is the rejected composition; the new knowledge is saved.
+        const response = { candidate: (request.input as any).outcome.candidate,
+          decision: { action: "create", reason: "The merge cannot fit the content limit." } };
+        request.submission.validate(response);
+        return response;
+      }
+      if (request.submission.name === "submit_capture_links") {
+        // The created memory's connections are reviewed like any other create.
+        const input = request.input as { candidates: Array<{ candidateId: string;
+          memories: Array<{ id: number }> }> };
+        const response = { reviews: input.candidates.map((item) => ({
+          candidateId: item.candidateId, decisions: item.memories.map((memory) =>
+            ({ memoryId: memory.id, action: "keep", reason: "Leave as stored." })) })) };
+        request.submission.validate(response);
+        return response;
+      }
+      return initial.complete(request);
+    } };
+    const service = new CaptureService({ client, queue, instanceId: "maintenance", model });
+    // Act.
+    const queued = await service.enqueue(snapshot(project));
+    await service.checkpoint();
+    await service.checkpoint();
+    // Assert: one new memory; the selected memory stays active and unchanged.
+    const job = (await queue.getJob(queued.jobId))!;
+    assert.equal(job.status, "complete", job.lastError);
+    assert.equal(compositions, 1);
+    assert.equal(corrections, 1);
+    const outcome = job.candidateOutcomes.policy as any;
+    assert.equal(outcome.replacementId, undefined);
+    assert.equal((await client.get(outcome.memoryId)).content, addition.content);
+    const kept = await client.get(old.id);
+    assert.equal(kept.is_obsolete, false);
+    assert.equal(kept.content, fact.content);
   });
 
 test("batched merges defer composition budgets as progress across cancellation and restart",

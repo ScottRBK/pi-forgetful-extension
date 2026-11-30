@@ -74,4 +74,13 @@ test("capture gives a target range below a normal content limit", async (t) => {
 
   // Assert.
   assert.match(policy, /at most 2000 characters; aim for 1600-1800\b/);
+  assert.match(policy, /Each candidate must fit the memory content limit by itself/);
+});
+
+test("capture gives no split rule when the server publishes no content limit", async (t) => {
+  // Arrange / Act.
+  const policy = await extractionPolicy(t, { memory: { title: { max_length: 200 } } });
+
+  // Assert.
+  assert.doesNotMatch(policy, /must fit the memory content limit/);
 });
