@@ -778,9 +778,12 @@ Initial capture history has a separate bounded preparation phase before extracti
 One slice makes at most one successful summary request under the three-minute timeout and durably
 checkpoints accepted progress. Extraction and its private investigation/read continuations retain
 one shared task deadline; recall deadlines are unchanged. Empty, nonreducing, nonadvancing or
-indivisible oversized input is a real failure, never an endless progress yield. Recognised native
-provider replay fields are excluded from model-facing historical records while readable content,
-source identity, arbitrary tool payloads and original session/evidence files remain intact.
+indivisible oversized input is a real failure, never an endless progress yield. Recognised native provider replay fields and assistant thinking blocks are excluded from automatic
+model-facing history and private compaction summaries while other readable content, source identity,
+arbitrary tool payloads, explicit `read_capture_evidence` reads and original session/evidence files
+remain intact. Downstream merge composition, execution correction and link review receive cited
+evidence (including cited resource and decision entries) plus cited image records rather than the
+full pinned conversation.
 
 Selected evidence, policies, rich records and private correction history are not character-clipped.
 The model adapter does not reject complete responses merely for exceeding an extension byte cap.

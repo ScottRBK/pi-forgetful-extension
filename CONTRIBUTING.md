@@ -126,6 +126,15 @@ FORGETFUL_LIVE_CAPTURE=1 \
   node --import tsx --test test/live-capture-submission.test.ts
 ```
 
+For end-to-end verification of assistant thinking-trace exclusion and downstream conversation
+scoping against the configured memory model and an isolated Forgetful server:
+
+```bash
+FORGETFUL_LIVE_CAPTURE_E2E=1 \
+  FORGETFUL_TEST_SOURCE=/path/to/forgetful \
+  node --import tsx --test test/live-capture-context-efficiency.test.ts
+```
+
 The test verifies writes and supersession through the public capture and REST boundaries. Results,
 provider call counts, sanitized tool responses, and rejection feedback are written to the ignored
 `test-results/capture-submission-live.json`. It never writes production memories.

@@ -505,7 +505,9 @@ using the actual Forgetful error.
 
 Batched overlap checks and link reviews supply each cited source record once in a shared evidence
 list. Each candidate keeps its own `sourceEntryIds`, so shared storage does not mix their evidence.
-Full source records and the private context limit remain unchanged.
+Merge composition, execution correction and link review receive cited evidence (including cited
+resource and decision entries) plus any cited native image records rather than the full pinned
+conversation. Full source records and the private context limit remain unchanged.
 
 The extraction model can investigate a missing fact with the read-only `inspect_source` tool:
 repository text files and HTTP(S) URLs, without shell execution, editing or uploads. Actual reads
@@ -528,8 +530,9 @@ at most one summary request and saves the accepted summary with its exact source
 unchanged tail. A later slice or restart resumes from that checkpoint instead of repeating the
 completed chunks. Partial summaries stay with their job; only successful capture publishes reusable
 branch history. Original native records, including images and tool arguments, remain separately
-available until capture finishes. Recognised provider replay/signature fields are omitted only from
-the model-facing view, not from the original Pi conversation or durable evidence.
+available until capture finishes. Recognised provider replay/signature fields and assistant thinking
+blocks are omitted from automatic model-facing history and private compaction summaries, not from
+the original Pi conversation, explicit `read_capture_evidence` reads or durable evidence.
 Before preparing a queued task that has not extracted candidates, the worker refreshes its history
 from a compatible completed summary on the same session and branch. Reuse advances beyond the
 task's own summary without passing its pinned history, and preserves unfinished evidence, original

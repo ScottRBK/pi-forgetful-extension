@@ -34,27 +34,31 @@ function objectRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Project only known native replay locations; source/tool payloads remain opaque evidence. */
-function modelEvidence(record: unknown): unknown {
+function modelEvidence(
+  record: unknown,
+  options: { omitThinking?: boolean } = {},
+): unknown {
   if (!objectRecord(record)) return record;
   const message = record.type === "message" ? record.message : record;
   if (objectRecord(message) && message.role === "assistant" &&
       Array.isArray(message.content)) {
-    const projected = { ...message, content: message.content.map((part: unknown) => {
-      if (!objectRecord(part)) return part;
-      if (part.type === "thinking" && typeof part.thinking === "string") {
+    const projected = { ...message, content: message.content.flatMap((part: unknown) => {
+      if (!objectRecord(part)) return [part];
+      if (part.type === "thinking") {
+        if (options.omitThinking) return [];
         const { thinkingSignature: _replay, ...readable } = part;
-        return readable;
+        return [readable];
       }
       if (part.type === "text" && typeof part.text === "string") {
         const { textSignature: _replay, ...readable } = part;
-        return readable;
+        return [readable];
       }
       if (part.type === "toolCall" && typeof part.id === "string" &&
           typeof part.name === "string" && objectRecord(part.arguments)) {
         const { thoughtSignature: _replay, ...readable } = part;
-        return readable;
+        return [readable];
       }
-      return part;
+      return [part];
     }) };
     return record.type === "message" ? { ...record, message: projected } : projected;
   }
@@ -73,11 +77,16 @@ function modelEvidence(record: unknown): unknown {
 }
 
 /** Keep native image bytes out of text while retaining their position in the source record. */
-export function evidenceMessage(record: unknown, label: string, timestamp: number): UserMessage {
+export function evidenceMessage(
+  record: unknown,
+  label: string,
+  timestamp: number,
+  options?: { omitThinking?: boolean },
+): UserMessage {
   const images: ImageContent[] = [];
   let text: string;
   try {
-    const json = JSON.stringify(modelEvidence(record), (_key, value) => {
+    const json = JSON.stringify(modelEvidence(record, options), (_key, value) => {
       if (value?.type !== "image" || typeof value.data !== "string" ||
           typeof value.mimeType !== "string") return value;
       images.push({ type: "image", data: value.data, mimeType: value.mimeType });
@@ -183,7 +192,8 @@ function summaryEvidence(message: Message, index: number): UserMessage {
   // Wrap private assistant/tool turns too: Pi's tool-result serializer clips at 2,000 chars
   // and drops isError/toolCallId. A labelled user record preserves those fields as data.
   return message.role === "user" ? message :
-    evidenceMessage(message, `Private task record ${index + 1}`, message.timestamp);
+    evidenceMessage(message, `Private task record ${index + 1}`, message.timestamp,
+      { omitThinking: true });
 }
 
 function privateContextWindow(

@@ -23,7 +23,7 @@ type WireRequest = {
   max_tokens?: number;
   max_completion_tokens?: number;
 };
-type ToolReply = { name: string; arguments: unknown };
+type ToolReply = { name: string; arguments: unknown; reasoning?: string };
 type Reply = string | ToolReply | ToolReply[] | { status: number; body: string };
 
 function messageText(message: WireRequest["messages"][number]): string {
@@ -54,8 +54,11 @@ async function fixture(
     }
     const base = { id: `completion-${index}`, object: "chat.completion.chunk",
       created: 1, model: selection };
+    const calls = typeof reply === "string" ? undefined : (Array.isArray(reply) ? reply : [reply]);
+    const reasoning = calls?.map((call) => call.reasoning).filter(Boolean).join("\n");
     const delta = typeof reply === "string" ? { content: reply } : {
-      tool_calls: (Array.isArray(reply) ? reply : [reply]).map((call, callIndex) => ({
+      ...(reasoning ? { reasoning_content: reasoning } : {}),
+      tool_calls: calls!.map((call, callIndex) => ({
         index: callIndex, id: Array.isArray(reply) ? `call-${index}-${callIndex}` : `call-${index}`,
         type: "function", function: { name: call.name, arguments: JSON.stringify(call.arguments) },
       })),
@@ -345,7 +348,10 @@ test("read continuations compact complete outcomes and keep the task and correct
   const { model, requests } = await fixture(t, (request) => {
     if (!request.tools?.length) return "Prior investigations, including a failed read.";
     taskCalls++;
-    if (taskCalls <= 6) return { name: "inspect_source", arguments: { id: taskCalls } };
+    if (taskCalls <= 6) return {
+      name: "inspect_source", arguments: { id: taskCalls },
+      reasoning: `PRIVATE_TASK_COT_${taskCalls}`,
+    };
     if (taskCalls === 7) return { name: "submit_result", arguments: { answer: 5 } };
     if (taskCalls === 8) return { name: "submit_result", arguments: {} };
     return accepted;
@@ -376,6 +382,7 @@ test("read continuations compact complete outcomes and keep the task and correct
   const summaries = requests.filter((request) => !request.tools?.length);
   assert.ok(summaries.length > 0);
   const firstSummary = summaries[0]!.messages.map(messageText).join("\n");
+  assert.doesNotMatch(firstSummary, /PRIVATE_TASK_COT_/);
   assert.match(firstSummary, /"toolCallId":"call-1"/);
   assert.match(firstSummary, /"isError":true/);
   assert.match(firstSummary, /READ_BODY_END_1/);
@@ -772,7 +779,9 @@ test("model evidence omits native provider replay without altering arbitrary pay
   // Assert: only fields at known SDK/plugin locations are projected out.
   const wire = JSON.stringify(requests[0]);
   assert.doesNotMatch(wire, /NATIVE_THINKING|NATIVE_TEXT|NATIVE_ENCRYPTED|NATIVE_TOOL_THOUGHT/);
-  assert.match(wire, /Readable reasoning\.|Readable answer\.|Readable native summary\./);
+  assert.doesNotMatch(wire, /Readable reasoning\./);
+  assert.match(wire, /Readable answer\./);
+  assert.match(wire, /Readable native summary\./);
   assert.match(wire, /Keep this metadata\./);
   for (const marker of ["PAYLOAD_THINKING", "PAYLOAD_TEXT", "PAYLOAD_ENCRYPTED",
     "PAYLOAD_TOOL_THOUGHT"]) {
@@ -1211,8 +1220,8 @@ test("large native replay cannot force compaction of small readable evidence", a
   // Assert: the task receives readable context and its image, with no summary provider calls.
   assert.equal(requests.length, 1);
   const wire = JSON.stringify(requests[0]);
-  assert.doesNotMatch(wire, /OPAQUE_/);
-  assert.match(wire, /Readable source reasoning\.|Readable source outcome\./);
+  assert.doesNotMatch(wire, /OPAQUE_|Readable source reasoning\./);
+  assert.match(wire, /Readable source outcome\./);
   assert.match(wire, /Readable checkpoint metadata\./);
   assert.match(wire, new RegExp(`data:${image.mimeType};base64,`));
   assert.deepEqual(conversation, original);

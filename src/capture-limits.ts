@@ -16,16 +16,11 @@ export function fieldLimitGuidance(limits: ForgetfulFieldLimits | undefined): st
     return fields.length ? [`${type}: ${fields.join(", ")}`] : [];
   });
   if (!groups.length) return "";
-  const content = limits?.memory?.content?.max_length;
-  const { low, high } = targetRange(content ?? 0);
-  // A target is useful only when it is a real range below the limit.
-  const target = low < high ? ` Write memory content of at most ${content} characters; ` +
-    `aim for ${low}-${high}, or shorter when sufficient.` : "";
   return ` Forgetful field limits, in characters unless items: ${groups.join("; ")}. ` +
-    `Forgetful rejects the whole write when any field is over its limit.${target}`;
+    "Forgetful rejects the whole write when any field is over its limit.";
 }
 
-function targetRange(content: number): { low: number; high: number } {
+function exampleLengths(content: number): { low: number; high: number } {
   return { low: Math.floor(content * 0.8), high: Math.floor(content * 0.9) };
 }
 
@@ -36,9 +31,9 @@ function targetRange(content: number): { low: number; high: number } {
 export function mergeFitRule(limits: ForgetfulFieldLimits | undefined): string {
   const content = limits?.memory?.content?.max_length;
   if (content === undefined) return "";
-  const { low, high } = targetRange(content);
+  const { low, high } = exampleLengths(content);
   const add = content - low;
-  // The example is over the limit only when the target range is real.
+  // The example is over the limit only when the rounded values produce a real overflow.
   const example = low < high ? ` Example: the uv dependency policy has content_length ${high} ` +
     `and its minimum-version guard has ${add}; ${high} + ${add} = ${high + add} is over ` +
     `${content} and the guard repeats nothing, so create.` : "";

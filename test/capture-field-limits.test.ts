@@ -59,22 +59,12 @@ test("capture states every published field of a record type", async (t) => {
   assert.match(policy, /field_17 116\b/);
 });
 
-test("capture gives no target range for a content limit too small to have one", async (t) => {
-  // Arrange / Act.
-  const policy = await extractionPolicy(t, { memory: { content: { max_length: 1 } } });
-
-  // Assert: the limit is stated; no "aim for 0-0" target.
-  assert.match(policy, /memory: content 1\b/);
-  assert.doesNotMatch(policy, /aim for/);
-});
-
-test("capture gives a target range below a normal content limit", async (t) => {
+test("capture states a published content limit", async (t) => {
   // Arrange / Act.
   const policy = await extractionPolicy(t, { memory: { content: { max_length: 2000 } } });
 
   // Assert.
-  assert.match(policy, /at most 2000 characters; aim for 1600-1800\b/);
-  assert.match(policy, /Each candidate must fit the memory content limit by itself/);
+  assert.match(policy, /memory: content 2000\b/);
 });
 
 test("capture gives no split rule when the server publishes no content limit", async (t) => {

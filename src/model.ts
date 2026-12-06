@@ -452,7 +452,8 @@ export class PiMemoryModel implements MemoryModelClient {
     );
     try {
       const historyMessages = (request.conversation ?? []).map((record, index) =>
-        evidenceMessage(record, `Historical record ${index + 1}`, Date.now()));
+        evidenceMessage(record, `Historical record ${index + 1}`, Date.now(),
+          { omitThinking: true }));
       const context: Context = {
         systemPrompt: sanitizeText(request.policy),
         messages: [

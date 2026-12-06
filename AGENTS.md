@@ -22,7 +22,10 @@ The intended experience requires no memory commands during normal work:
 - settled capture pins session/branch history, reusing a successful historical summary plus
   recent messages; initial preparation checkpoints each summary chunk with its exact source
   boundary before yielding, separately from extraction's call allowance; partial summaries stay
-  job-local, and provider replay fields are omitted only from the model-facing view;
+  job-local, provider replay fields and assistant thinking blocks are omitted from automatic
+  model-facing history while pinned originals and explicit evidence reads remain intact, and
+  downstream merge composition, execution correction and link review receive cited evidence and
+  cited image records rather than the full pinned conversation;
 - eight-claim capture passes automatically continue eligible work while Pi remains open; failed
   branches are deferred for the drain cycle and busy worker locks get cancellable delayed checks;
   source evidence remains durable until success or three failed/permission-paused attempts;
