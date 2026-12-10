@@ -48,9 +48,25 @@ for (const enabled of [true, false]) {
       });
       const plan = await create("/plans", {
         title: "Release viewer", project_id: project.id, status: "active", goal: "Read safely",
+        external_ref: "github:test/planning#12",
+      });
+      const draft = await create("/plans", {
+        title: "Draft roadmap", project_id: project.id, status: "draft", goal: "Later",
       });
       const task = await create("/tasks", { title: "Verify routes", plan_id: plan.id,
         criteria: [{ description: "Read-only requests" }] });
+      const activeOnly = await reader.plans(project.id);
+      assert.equal(activeOnly.ok, true);
+      if (activeOnly.ok) {
+        assert.deepEqual(activeOnly.value.map((p) => p.id), [plan.id]);
+        assert.equal(activeOnly.value[0].external_ref, "github:test/planning#12");
+      }
+      const allPlans = await reader.plans(project.id, undefined, "all");
+      assert.equal(allPlans.ok, true);
+      if (allPlans.ok) {
+        assert.equal(allPlans.value.length, 2);
+        assert.ok(allPlans.value.some((p) => p.id === draft.id && p.status === "draft"));
+      }
       const controller = new PlanningController({ reader, repoName: "test/planning",
         enabled: true, ready: true, initialPreference: false,
         preferences: { read: async () => false, write: async () => {} },

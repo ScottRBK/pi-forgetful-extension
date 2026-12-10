@@ -1,5 +1,5 @@
 import type {
-  PlanningCapability, PlanningCounts, PlanningPlan, PlanningPlanSummary,
+  PlanFilter, PlanningCapability, PlanningCounts, PlanningPlan, PlanningPlanSummary,
   PlanningProject, PlanningTask, PlanningTaskSummary,
 } from "../../domain/planning.ts";
 
@@ -16,7 +16,9 @@ export type PlanningResult<T> = { ok: true; value: T } | { ok: false; error: Pla
 export interface PlanningReader {
   capabilities(signal?: AbortSignal): Promise<PlanningResult<PlanningCapability>>;
   projects(signal?: AbortSignal): Promise<PlanningResult<PlanningProject[]>>;
-  plans(projectId: number, signal?: AbortSignal): Promise<PlanningResult<PlanningPlanSummary[]>>;
+  plans(
+    projectId: number, signal?: AbortSignal, filter?: PlanFilter,
+  ): Promise<PlanningResult<PlanningPlanSummary[]>>;
   plan(
     planId: number, projectId: number, signal?: AbortSignal,
   ): Promise<PlanningResult<PlanningPlan>>;
@@ -59,6 +61,7 @@ export interface PlanningState {
   mappedProjectId?: number;
   selectedPlanId?: number;
   selectedTaskId?: number;
+  planFilter?: PlanFilter;
   plans: PlanningPlanSummary[];
   planTasks: Record<number, PlanningPlanTasks>;
   planDetail?: PlanningPlan;
@@ -80,6 +83,8 @@ export interface PlanningWorkflow {
   selectProject(id: number): Promise<void>;
   selectPlan(id: number): Promise<void>;
   selectTask(id: number): Promise<void>;
+  setPlanFilter?(filter: PlanFilter): Promise<void>;
+  togglePlanFilter?(): Promise<void>;
   inspectTask(): Promise<void>;
   closeTask(): Promise<void>;
   refresh(): Promise<void>;

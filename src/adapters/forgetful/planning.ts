@@ -7,9 +7,12 @@ import {
 import type { PlanningError, PlanningReader, PlanningResult } from
   "../../application/ports/planning.ts";
 import type {
-  PlanningCapability, PlanningPlan, PlanningPlanSummary, PlanningProject, PlanningTask,
-  PlanningTaskRecord, PlanningTaskSummary,
+  PlanFilter, PlanStatus, PlanningCapability, PlanningPlan, PlanningPlanSummary, PlanningProject,
+  PlanningTask, PlanningTaskRecord, PlanningTaskSummary,
 } from "../../domain/planning.ts";
+
+const ALL_PLAN_STATUSES: readonly PlanStatus[] = ["draft", "active", "completed", "archived"];
+const ACTIVE_PLAN_STATUSES: readonly PlanStatus[] = ["active"];
 
 function object(value: unknown, field: string): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) invalid(field, "an object");
@@ -29,6 +32,10 @@ function string(value: unknown, field: string): string {
 }
 function nullableString(value: unknown, field: string): string | null {
   return value === null ? null : string(value, field);
+}
+function optionalExternalRef(data: Record<string, unknown>): { external_ref?: string | null } {
+  if (data.external_ref === undefined) return {};
+  return { external_ref: nullableString(data.external_ref, "plan.external_ref") };
 }
 function boolean(value: unknown, field: string): boolean {
   if (typeof value !== "boolean") invalid(field, "a boolean");
@@ -64,6 +71,9 @@ function taskRecord(data: Record<string, unknown>, planId: number): PlanningTask
   };
 }
 
+const CONTROL_OR_BIDI =
+  /[\x00-\x08\x0b-\x1f\x7f-\x9f\u061c\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g;
+
 export class ApiPlanningReader implements PlanningReader {
   private readonly transport: ForgetfulHttpTransport;
   constructor(private readonly options: ApiForgetfulClientOptions & { secrets?: string[] }) {
@@ -76,7 +86,7 @@ export class ApiPlanningReader implements PlanningReader {
     for (const secret of [this.options.token, ...(this.options.secrets ?? [])]) {
       if (secret) value = value.split(secret).join("[redacted]");
     }
-    value = stripVTControlCharacters(value).replace(/[\x00-\x08\x0b-\x1f\x7f-\x9f]/g, "");
+    value = stripVTControlCharacters(value).replace(CONTROL_OR_BIDI, "");
     for (const secret of [this.options.token, ...(this.options.secrets ?? [])]) {
       if (secret) value = value.split(secret).join("[redacted]");
     }
@@ -142,16 +152,21 @@ export class ApiPlanningReader implements PlanningReader {
       }));
   }
 
-  plans(projectId: number, signal?: AbortSignal): Promise<PlanningResult<PlanningPlanSummary[]>> {
+  plans(
+    projectId: number, signal?: AbortSignal, filter: PlanFilter = "active",
+  ): Promise<PlanningResult<PlanningPlanSummary[]>> {
+    const statusQuery = filter === "all" ? "" : "&status=active";
+    const allowedStatuses = filter === "all" ? ALL_PLAN_STATUSES : ACTIVE_PLAN_STATUSES;
     return this.read(async () => list(await this.transport.getJson(
-      `/plans?project_id=${integer(projectId, "projectId")}&status=active`, signal,
+      `/plans?project_id=${integer(projectId, "projectId")}${statusQuery}`, signal,
     ), "plans", (value) => {
       const data = object(value, "plan");
       return {
         id: integer(data.id, "plan.id"), title: string(data.title, "plan.title"),
         project_id: parent(data.project_id, "plan.project_id", projectId),
-        status: choice(data.status, "plan.status", ["active"]),
+        status: choice(data.status, "plan.status", allowedStatuses),
         task_count: integer(data.task_count, "plan.task_count", 0),
+        ...optionalExternalRef(data),
       };
     }));
   }
@@ -181,8 +196,9 @@ export class ApiPlanningReader implements PlanningReader {
       return {
         id: parent(data.id, "plan.id", planId), title: string(data.title, "plan.title"),
         project_id: parent(data.project_id, "plan.project_id", projectId),
-        status: choice(data.status, "plan.status", ["draft", "active", "completed", "archived"]),
+        status: choice(data.status, "plan.status", ALL_PLAN_STATUSES),
         task_count: integer(data.task_count, "plan.task_count", 0),
+        ...optionalExternalRef(data),
         goal: nullableString(data.goal, "plan.goal"),
         context: nullableString(data.context, "plan.context"),
       };

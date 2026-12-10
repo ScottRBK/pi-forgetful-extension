@@ -223,10 +223,14 @@ Git origin. It shows up to two plans and two doing/blocked tasks per plan, with 
 Done and cancelled counts are separate. “Doing” is a saved task state, not proof an agent is running.
 Missing or ambiguous project links are shown explicitly; the panel never substitutes global tasks.
 
-`/forgetful plans` opens details even when the panel is off. Use left/right (h/l) for plans,
-up/down (k/j) for tasks, Enter to inspect, Tab to choose a project, `g` for plan goal/context,
-`r` to refresh, and Escape to return/close. Task inspection shows description, criteria and
-dependencies; long details scroll with arrows or Page Up/Down.
+`/forgetful plans` opens details even when the panel is off. Wide terminals show a two-column
+plans and task-inspector layout; narrower terminals use a single-column view. Use left/right
+(h/l) for plans, up/down (k/j) for grouped tasks (`Now`, `Next`, collapsible `Done`), Enter to
+inspect, `a` to toggle active/all plans, `z` to show/hide done tasks, `m` to expand additional
+next tasks, Tab to choose a project, `g` for plan goal/context, `r` to refresh, and Escape to
+return/close. Mouse clicks and wheel scrolling are supported inside the browser. Task inspection
+shows description, criteria and dependencies; long details scroll with arrows, Page Up/Down or
+mouse wheel.
 Browsing another project does not change the compact panel's project, recall scope or capture
 settings. The viewer cannot create, edit, claim or complete work.
 

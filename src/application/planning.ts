@@ -1,10 +1,12 @@
-import { activeTasks, mappedProject, sortPlans, taskCounts } from "../domain/planning.ts";
-import type {
-  PlanningPlan, PlanningPlanSummary, PlanningTask, PlanningTaskSummary,
+import {
+  activeTasks, groupedTaskOrder, mappedProject, sortPlans, taskCounts,
 } from "../domain/planning.ts";
 import type {
-  PlanningClock, PlanningError, PlanningPreferences, PlanningReader, PlanningResult, PlanningState,
-  PlanningWorkflow,
+  PlanFilter, PlanningPlan, PlanningPlanSummary, PlanningTask, PlanningTaskSummary,
+} from "../domain/planning.ts";
+import type {
+  PlanningClock, PlanningError, PlanningPlanTasks, PlanningPreferences, PlanningReader,
+  PlanningResult, PlanningState, PlanningWorkflow,
 } from "./ports/planning.ts";
 
 /** Carries a read failure to `readOverview()` as a real Error. */
@@ -48,12 +50,41 @@ interface Overview {
   detailError: PlanningError | undefined;
 }
 
-/** Drops a plan that is no longer active, with its selection and details. */
+interface PlanDetailsInput {
+  overview: Overview;
+  planId: number;
+  tasks: PlanningTaskSummary[];
+  planResult: PlanningResult<PlanningPlan>;
+  signal: AbortSignal;
+  filter: PlanFilter;
+}
+
+/** Drops a plan that is no longer available under the active view filter. */
 function removePlan(overview: Overview, planId: number): void {
   overview.plans = overview.plans.filter((plan) => plan.id !== planId);
   delete overview.planTasks[planId];
   Object.assign(overview, { selectedPlanId: undefined, selectedTaskId: undefined,
     inspectingTask: false, planDetail: undefined, taskDetail: undefined });
+}
+
+function healthyPlanTasks(
+  planTasks: PlanningState["planTasks"],
+): PlanningState["planTasks"] {
+  const retained: PlanningState["planTasks"] = {};
+  for (const [planId, group] of Object.entries(planTasks)) {
+    if (!group.error) retained[Number(planId)] = group;
+  }
+  return retained;
+}
+
+function defaultTaskId(tasks: PlanningTaskSummary[]): number | undefined {
+  return groupedTaskOrder(tasks)[0]?.id;
+}
+
+function selectTaskId(
+  tasks: PlanningTaskSummary[], currentId: number | undefined,
+): number | undefined {
+  return tasks.find((task) => task.id === currentId)?.id ?? defaultTaskId(tasks);
 }
 
 export interface PlanningControllerOptions {
@@ -85,7 +116,7 @@ export class PlanningController implements PlanningWorkflow {
     this.current = {
       panelEnabled: options.initialPreference, panelVisible: false, detailsOpen: false,
       inspectingTask: false, enabled: options.enabled, ready: options.ready,
-      capability: "unknown",
+      capability: "unknown", planFilter: "active",
       availability: connectionAvailability(options.enabled, options.ready), loading: false,
       projects: [], plans: [], planTasks: {}, stale: false,
     };
@@ -114,26 +145,27 @@ export class PlanningController implements PlanningWorkflow {
     this.cancelTimer?.();
     this.cancelTimer = undefined;
     this.pending?.abort();
-    this.publish({ loading: false,
-      availability: this.current.availability === "loading" ? "idle" : this.current.availability });
+    const availability = this.current.availability === "loading" ?
+      "idle" : this.current.availability;
+    this.publish({ loading: false, availability });
   }
 
   async openDetails(): Promise<void> {
     if (this.disposed || !this.current.enabled) return;
-    if (this.current.detailsOpen) return this.startRefresh(false);
+    if (this.current.detailsOpen) return this.startRefresh(false, true);
     this.invalidate();
     this.browserProjectId = undefined;
     this.publish({ detailsOpen: true });
-    await this.startRefresh(false);
+    await this.startRefresh(false, true);
   }
 
   async closeDetails(): Promise<void> {
     this.invalidate();
     this.browserProjectId = undefined;
-    this.publish({ detailsOpen: false, inspectingTask: false, taskDetail: undefined,
-      planDetail: undefined, detailError: undefined, selectedPlanId: undefined,
-      selectedTaskId: undefined, selectedProjectId: undefined, plans: [], planTasks: {},
-      lastRefresh: undefined, stale: false });
+    this.publish({ detailsOpen: false, inspectingTask: false, planFilter: "active",
+      taskDetail: undefined, planDetail: undefined, detailError: undefined,
+      selectedPlanId: undefined, selectedTaskId: undefined, selectedProjectId: undefined,
+      plans: [], planTasks: {}, lastRefresh: undefined, stale: false });
     await this.startRefresh(false);
   }
 
@@ -172,7 +204,7 @@ export class PlanningController implements PlanningWorkflow {
     this.browserProjectId = undefined;
     this.capabilityChecked = false;
     this.publish({ enabled: input.enabled, ready: input.ready, capability: "unknown",
-      projects: [], plans: [], planTasks: {}, selectedProjectId: undefined,
+      planFilter: "active", projects: [], plans: [], planTasks: {}, selectedProjectId: undefined,
       mappedProjectId: undefined,
       selectedPlanId: undefined, selectedTaskId: undefined, taskDetail: undefined,
       planDetail: undefined, detailError: undefined, lastRefresh: undefined,
@@ -191,17 +223,56 @@ export class PlanningController implements PlanningWorkflow {
       plans: [], planTasks: {}, planDetail: undefined, taskDetail: undefined,
       detailError: undefined,
       inspectingTask: false, stale: false, lastRefresh: undefined });
-    await this.startRefresh(false);
+    await this.startRefresh(false, true);
   }
 
   async selectPlan(id: number): Promise<void> {
     if (!this.current.detailsOpen || !this.current.plans.some((plan) => plan.id === id)) return;
     if (id === this.current.selectedPlanId) return;
     this.invalidate();
-    this.publish({ selectedPlanId: id, selectedTaskId: undefined, planTasks: {},
-      planDetail: undefined, taskDetail: undefined, detailError: undefined,
-      inspectingTask: false });
-    await this.startRefresh(false);
+    const retainedTasks = healthyPlanTasks(this.current.planTasks);
+    const cachedTasks = retainedTasks[id]?.tasks ?? [];
+    this.publish({ selectedPlanId: id, selectedTaskId: defaultTaskId(cachedTasks),
+      planTasks: retainedTasks, planDetail: undefined, taskDetail: undefined,
+      detailError: undefined, inspectingTask: false });
+    await this.startRefresh(false, true);
+  }
+
+  private filterUpdateForActive(): Partial<PlanningState> {
+    const activePlans = this.current.plans.filter((plan) => plan.status === "active");
+    const activeIds = new Set(activePlans.map((plan) => plan.id));
+    const planTasks: PlanningState["planTasks"] = {};
+    for (const [id, group] of Object.entries(this.current.planTasks)) {
+      if (activeIds.has(Number(id)) && !group.error) planTasks[Number(id)] = group;
+    }
+    const keptPlan = activePlans.find((plan) => plan.id === this.current.selectedPlanId);
+    const selectedPlanId = keptPlan?.id ?? activePlans[0]?.id;
+    if (selectedPlanId === this.current.selectedPlanId) {
+      return { planFilter: "active", plans: activePlans, planTasks };
+    }
+    const tasks = selectedPlanId === undefined ? [] : planTasks[selectedPlanId]?.tasks ?? [];
+    return {
+      planFilter: "active", plans: activePlans, planTasks, selectedPlanId,
+      selectedTaskId: defaultTaskId(tasks), planDetail: undefined, taskDetail: undefined,
+      detailError: undefined, inspectingTask: false,
+    };
+  }
+
+  async setPlanFilter(filter: PlanFilter): Promise<void> {
+    if (this.disposed || !this.current.detailsOpen) return;
+    if ((this.current.planFilter ?? "active") === filter) return;
+    this.invalidate();
+    if (filter === "active") {
+      this.publish(this.filterUpdateForActive());
+    } else {
+      this.publish({ planFilter: "all", detailError: undefined });
+    }
+    await this.startRefresh(false, true);
+  }
+
+  togglePlanFilter(): Promise<void> {
+    const next: PlanFilter = (this.current.planFilter ?? "active") === "active" ? "all" : "active";
+    return this.setPlanFilter(next);
   }
 
   async selectTask(id: number): Promise<void> {
@@ -214,20 +285,20 @@ export class PlanningController implements PlanningWorkflow {
     }
     this.invalidate();
     this.publish({ selectedTaskId: id, taskDetail: undefined, detailError: undefined });
-    await this.startRefresh(false);
+    await this.startRefresh(false, true);
   }
 
   async inspectTask(): Promise<void> {
     if (!this.current.detailsOpen || this.current.selectedTaskId === undefined) return;
     this.invalidate();
     this.publish({ inspectingTask: true, taskDetail: undefined, detailError: undefined });
-    await this.startRefresh(false);
+    await this.startRefresh(false, true);
   }
 
   async closeTask(): Promise<void> {
     this.invalidate();
     this.publish({ inspectingTask: false, taskDetail: undefined, detailError: undefined });
-    await this.startRefresh(false);
+    await this.startRefresh(false, true);
   }
 
   /** Returns a required read's value. Any throw after abort is ignored by `readOverview()`. */
@@ -246,9 +317,10 @@ export class PlanningController implements PlanningWorkflow {
 
   refresh(): Promise<void> { return this.startRefresh(true); }
 
-  private startRefresh(recheck: boolean): Promise<void> {
+  private startRefresh(recheck: boolean, userInitiated = false): Promise<void> {
     // Keep explicit retry intent even when a resize/prompt currently hides the view.
     if (recheck) { this.capabilityChecked = false; this.retryBlocked = false; }
+    else if (userInitiated && this.current.capability !== "disabled") { this.retryBlocked = false; }
     if (!this.visible() || this.retryBlocked) return Promise.resolve();
     if (this.active?.generation === this.generation) return this.active.promise;
     const previous = this.active?.promise;
@@ -276,7 +348,10 @@ export class PlanningController implements PlanningWorkflow {
         if (projectId !== undefined) await this.readPlans(projectId, signal);
       }
     } catch (error) {
-      if (!signal.aborted) this.publishFailure(error);
+      if (!signal.aborted) {
+        this.publishFailure(error);
+        pending.abort();
+      }
     } finally {
       if (generation === this.generation) this.settle();
     }
@@ -309,32 +384,82 @@ export class PlanningController implements PlanningWorkflow {
     return selectedProjectId;
   }
 
+  private effectiveFilter(): PlanFilter {
+    return this.current.detailsOpen ? (this.current.planFilter ?? "active") : "active";
+  }
+
+  private mergePlanTasks(
+    plans: PlanningPlanSummary[], fetched: PlanningState["planTasks"],
+  ): PlanningState["planTasks"] {
+    if (!this.current.detailsOpen) return fetched;
+    const merged: PlanningState["planTasks"] = {};
+    for (const plan of plans) {
+      const retained = this.current.planTasks[plan.id];
+      const staleCount = retained?.counts !== undefined &&
+        retained.counts.total !== plan.task_count;
+      if (retained && !retained.error && !staleCount) merged[plan.id] = retained;
+    }
+    return Object.assign(merged, fetched);
+  }
+
+  private buildOverview(
+    plans: PlanningPlanSummary[], planTasks: PlanningState["planTasks"],
+    selectedPlanId: number | undefined, tasks: PlanningTaskSummary[],
+  ): Overview {
+    const oldTaskId = this.current.selectedTaskId;
+    const selectedTaskId = selectTaskId(tasks, oldTaskId);
+    const inspectingTask = this.current.inspectingTask && selectedTaskId === oldTaskId &&
+      selectedTaskId !== undefined;
+    const planDetail = this.current.planDetail?.id === selectedPlanId ?
+      this.current.planDetail : undefined;
+    return {
+      plans, planTasks, selectedPlanId, selectedTaskId, inspectingTask,
+      detailError: undefined, planDetail,
+      taskDetail: inspectingTask ? this.current.taskDetail : undefined,
+    };
+  }
+
   private async readPlans(projectId: number, signal: AbortSignal): Promise<void> {
-    const plans = sortPlans(this.accept(await this.options.reader.plans(projectId, signal),
-      signal));
+    const filter = this.effectiveFilter();
+    const rawPlans = filter === "all" ?
+      await this.options.reader.plans(projectId, signal, "all") :
+      await this.options.reader.plans(projectId, signal);
+    const plans = sortPlans(this.accept(rawPlans, signal), filter);
     const selectedPlanId = plans.find((plan) => plan.id === this.current.selectedPlanId)?.id ??
       plans[0]?.id;
     const displayed = this.current.detailsOpen ?
       plans.filter((plan) => plan.id === selectedPlanId) : plans.slice(0, 2);
-    const planTasks = await this.readPlanTasks(displayed, signal);
+    const tasksRead = this.readPlanTasks(displayed, signal);
+    const detailRead = this.current.detailsOpen && selectedPlanId !== undefined ?
+      this.options.reader.plan(selectedPlanId, projectId, signal) : Promise.resolve(undefined);
+    const [fetchedTasks, planResult] = await Promise.all([tasksRead, detailRead]);
+    throwIfCancelled(signal);
+    const planTasks = this.mergePlanTasks(plans, fetchedTasks);
     const tasks = selectedPlanId === undefined ? [] : planTasks[selectedPlanId]?.tasks ?? [];
-    const oldTaskId = this.current.selectedTaskId;
-    const selectedTaskId = tasks.find((task) => task.id === oldTaskId)?.id ?? tasks[0]?.id;
-    const inspectingTask = this.current.inspectingTask && selectedTaskId === oldTaskId &&
-      selectedTaskId !== undefined;
-    const overview: Overview = { plans, planTasks, selectedPlanId, selectedTaskId,
-      inspectingTask, detailError: undefined,
-      planDetail: this.current.planDetail?.id === selectedPlanId ?
-        this.current.planDetail : undefined,
-      taskDetail: inspectingTask ? this.current.taskDetail : undefined };
-    if (this.current.detailsOpen && selectedPlanId !== undefined) {
-      await this.readDetails(overview, selectedPlanId, projectId, tasks, signal);
+    const overview = this.buildOverview(plans, planTasks, selectedPlanId, tasks);
+    if (planResult && selectedPlanId !== undefined) {
+      await this.applyDetails({
+        overview, planId: selectedPlanId, tasks, planResult, signal, filter,
+      });
     }
     const partial = !!overview.detailError ||
-      Object.values(planTasks).some((item) => item.error);
+      Object.values(overview.planTasks).some((item) => item.error);
     this.publish({ ...overview, capability: "enabled", availability: "ready",
       lastRefresh: partial ? this.current.lastRefresh : this.options.clock.now(),
       stale: partial });
+  }
+
+  private buildPlanTasksEntry(
+    planId: number, result: PlanningResult<PlanningTaskSummary[]>,
+  ): PlanningPlanTasks {
+    if (result.ok) {
+      const tasks = result.value;
+      return { tasks, counts: taskCounts(tasks),
+        activeTasks: activeTasks(tasks), lastRefresh: this.options.clock.now() };
+    }
+    const previous = this.current.planTasks[planId];
+    return { ...previous, tasks: previous?.tasks ?? [],
+      activeTasks: previous?.activeTasks ?? [], error: result.error };
   }
 
   /** A failed plan keeps its previous tasks and marks them partial; denial stops the read. */
@@ -342,36 +467,37 @@ export class PlanningController implements PlanningWorkflow {
     plans: PlanningPlanSummary[], signal: AbortSignal,
   ): Promise<PlanningState["planTasks"]> {
     const planTasks: PlanningState["planTasks"] = {};
-    for (const plan of plans) {
-      const result = this.partial(await this.options.reader.tasks(plan.id, signal), signal);
-      if (result.ok) {
-        const tasks = result.value;
-        planTasks[plan.id] = { tasks, counts: taskCounts(tasks),
-          activeTasks: activeTasks(tasks), lastRefresh: this.options.clock.now() };
-      } else {
-        const previous = this.current.planTasks[plan.id];
-        planTasks[plan.id] = { ...previous, tasks: previous?.tasks ?? [],
-          activeTasks: previous?.activeTasks ?? [], error: result.error };
+    let nextIndex = 0;
+    const worker = async (): Promise<void> => {
+      while (nextIndex < plans.length) {
+        const plan = plans[nextIndex++];
+        const result = this.partial(await this.options.reader.tasks(plan.id, signal), signal);
+        planTasks[plan.id] = this.buildPlanTasksEntry(plan.id, result);
       }
-    }
+    };
+    const concurrency = Math.min(4, plans.length);
+    await Promise.all(Array.from({ length: concurrency }, () => worker()));
     return planTasks;
   }
 
-  /** Reads the selected plan and any inspected task into the overview being built. */
-  private async readDetails(overview: Overview, planId: number, projectId: number,
-    tasks: PlanningTaskSummary[], signal: AbortSignal): Promise<void> {
-    const result = this.partial(await this.options.reader.plan(planId, projectId, signal),
-      signal);
+  /** Applies the selected plan result and reads any inspected task into the overview. */
+  private async applyDetails(input: PlanDetailsInput): Promise<void> {
+    const { overview, planId, tasks, signal, filter } = input;
+    const result = this.partial(input.planResult, signal);
     if (result.ok) overview.planDetail = result.value;
     else overview.detailError = result.error;
-    if (result.ok ? result.value.status !== "active" : result.error.kind === "missing") {
-      removePlan(overview, planId);
-    }
+    const removed = result.ok ?
+      (filter !== "all" && result.value.status !== "active") :
+      result.error.kind === "missing";
+    if (removed) removePlan(overview, planId);
     // Cursor movement needs no read and may happen while the plan detail read is pending.
     if (!this.current.inspectingTask && overview.selectedPlanId !== undefined) {
-      overview.selectedTaskId = tasks.find((task) => task.id === this.current.selectedTaskId)
-        ?.id ?? tasks[0]?.id;
+      overview.selectedTaskId = selectTaskId(tasks, this.current.selectedTaskId);
     }
+    await this.readTaskDetail(overview, signal);
+  }
+
+  private async readTaskDetail(overview: Overview, signal: AbortSignal): Promise<void> {
     const { selectedTaskId, selectedPlanId } = overview;
     if (!overview.inspectingTask || selectedTaskId === undefined || selectedPlanId === undefined)
       return;

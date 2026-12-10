@@ -4,7 +4,13 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import test, { type TestContext } from "node:test";
-import { promisify } from "node:util";
+import { promisify, stripVTControlCharacters } from "node:util";
+import type { Theme } from "@earendil-works/pi-coding-agent";
+import { visibleWidth, type TUI, type TuiMouseEvent } from "@earendil-works/pi-tui";
+import type { PlanningState, PlanningWorkflow } from "../src/application/ports/planning.ts";
+import { groupedTaskOrder } from "../src/domain/planning.ts";
+import { PlanBrowser, renderPlanningPanel } from "../src/adapters/pi/planning.ts";
+import { SPINNER_FRAMES } from "../src/adapters/pi/planning-render.ts";
 
 const exec = promisify(execFile);
 const quote = (value: string) => `'${value.replaceAll("'", "'\\''")}'`;
@@ -329,4 +335,414 @@ test("details work independently of the initial off preference",
     assert.doesNotMatch(await ui.until(/OFF_DRAFT_CONTINUES/), /Forgetful ·/);
     await ui.keys("C-M-w");
     await ui.until(/ADAPTER_PROJECT/);
+  });
+
+const plainTheme = {
+  fg: (_color: string, value: string) => value,
+  bg: (_color: string, value: string) => value,
+  bold: (value: string) => value,
+  italic: (value: string) => value,
+  underline: (value: string) => value,
+  inverse: (value: string) => value,
+  strikethrough: (value: string) => value,
+} as unknown as Theme;
+
+function makeMouseEvent(overrides: Partial<TuiMouseEvent>): TuiMouseEvent {
+  return {
+    type: "click", button: "left", x: 0, y: 0, screenX: 0, screenY: 0,
+    width: 110, height: 34, shift: false, alt: false, ctrl: false,
+    ...overrides,
+  };
+}
+
+function createBrowserHarness(initial: PlanningState, rows = 36) {
+  let state: PlanningState = initial;
+  const calls: string[] = [];
+  let renderRequests = 0;
+  let closed = false;
+  const terminal = { columns: 120, rows };
+  const controller: PlanningWorkflow = {
+    get state() { return state; },
+    subscribe() { return () => {}; },
+    async openDetails() { calls.push("openDetails"); },
+    async closeDetails() { calls.push("closeDetails"); },
+    async setPanel(enabled) { calls.push(`setPanel:${enabled}`); },
+    async togglePanel() { calls.push("togglePanel"); },
+    async setPanelVisible(visible) { calls.push(`setPanelVisible:${visible}`); },
+    async selectProject(id) {
+      calls.push(`selectProject:${id}`);
+      state = { ...state, selectedProjectId: id };
+    },
+    async selectPlan(id) {
+      calls.push(`selectPlan:${id}`);
+      const tasks = state.planTasks[id]?.tasks ?? [];
+      state = { ...state, selectedPlanId: id, selectedTaskId: groupedTaskOrder(tasks)[0]?.id };
+    },
+    async selectTask(id) {
+      calls.push(`selectTask:${id}`);
+      state = { ...state, selectedTaskId: id };
+    },
+    async togglePlanFilter() {
+      const next = (state.planFilter ?? "active") === "active" ? "all" : "active";
+      calls.push(`togglePlanFilter:${next}`);
+      state = { ...state, planFilter: next };
+    },
+    async setPlanFilter(filter) {
+      calls.push(`setPlanFilter:${filter}`);
+      state = { ...state, planFilter: filter };
+    },
+    async inspectTask() {
+      calls.push(`inspectTask:${state.selectedTaskId}`);
+      state = { ...state, inspectingTask: true };
+    },
+    async closeTask() {
+      calls.push("closeTask");
+      state = { ...state, inspectingTask: false };
+    },
+    async refresh() { calls.push("refresh"); },
+    async setConnection() { calls.push("setConnection"); },
+    dispose() {},
+  };
+  const tui = {
+    terminal,
+    requestRender() { renderRequests++; },
+  } as unknown as TUI;
+  let spinner = SPINNER_FRAMES[0] as string;
+  const browser = new PlanBrowser({
+    tui, theme: plainTheme, controller,
+    close: () => { closed = true; },
+    run: (work) => { void work; },
+    getSpinner: () => spinner,
+  });
+  return {
+    browser, calls,
+    setState(next: PlanningState) { state = next; },
+    setRows(nextRows: number) { terminal.rows = nextRows; },
+    setSpinner(frame: string) { spinner = frame; },
+    get renderRequests() { return renderRequests; },
+    get closed() { return closed; },
+  };
+}
+
+test("renderPlanningPanel formats singular/plural counts, progress bar, external ref and spinner",
+  () => {
+    const state: PlanningState = {
+      panelEnabled: true, panelVisible: true, detailsOpen: false, inspectingTask: false,
+      enabled: true, ready: true, capability: "enabled", availability: "ready", loading: true,
+      projects: [{ id: 1, name: "Herdr", repo_name: "owner/herdr" }],
+      selectedProjectId: 1,
+      plans: [{ id: 10, title: "Upgrade viewer", project_id: 1, status: "active", task_count: 3,
+        external_ref: "github:owner/herdr#42" }],
+      planTasks: {
+        10: {
+          tasks: [
+            { id: 1, title: "Done item", plan_id: 10, state: "done", priority: "P1",
+              assigned_agent: null, version: 1, criteria_met: 1, criteria_total: 1,
+              blocked: false },
+            { id: 2, title: "Active item", plan_id: 10, state: "doing", priority: "P1",
+              assigned_agent: null, version: 1, criteria_met: 0, criteria_total: 1, blocked: true },
+            { id: 3, title: "Queued item", plan_id: 10, state: "todo", priority: "P2",
+              assigned_agent: null, version: 1, criteria_met: 0, criteria_total: 0,
+              blocked: false },
+          ],
+          activeTasks: [
+            { id: 2, title: "Active item", plan_id: 10, state: "doing", priority: "P1",
+              assigned_agent: null, version: 1, criteria_met: 0, criteria_total: 1, blocked: true },
+          ],
+          counts: { done: 1, cancelled: 0, total: 3 },
+        },
+      },
+      stale: false,
+    };
+    const lines = renderPlanningPanel(state, 48, plainTheme, SPINNER_FRAMES[2]);
+    assert.ok(lines.length <= 14);
+    for (const line of lines) assert.equal(visibleWidth(line), 48);
+    const joined = lines.join("\n");
+    assert.match(joined, /◈ Forgetful · 1 active plan/);
+    assert.match(joined, /⠹/);
+    assert.match(joined, /#42/);
+    assert.match(joined, /━/);
+    assert.match(joined, /1\/3 done · 0 cancelled/);
+    assert.match(joined, /doing · blocked · Active item/);
+  });
+
+test("PlanBrowser renders wide 2-column and narrow single-column layouts with UUID hiding",
+  () => {
+    const uuid = "550e8400-e29b-41d4-a716-446655440000";
+    const planTasksList = [
+      { id: 11, title: "Build split view", plan_id: 1, state: "doing" as const,
+        priority: "P0" as const, assigned_agent: uuid, version: 1, criteria_met: 1,
+        criteria_total: 3, blocked: false },
+      { id: 12, title: "Wait on review", plan_id: 1, state: "waiting" as const,
+        priority: "P1" as const, assigned_agent: "alice", version: 1, criteria_met: 0,
+        criteria_total: 1, blocked: false },
+      { id: 13, title: "Ready next", plan_id: 1, state: "todo" as const, priority: "P2" as const,
+        assigned_agent: null, version: 1, criteria_met: 0, criteria_total: 0, blocked: false },
+      { id: 14, title: "Dep gated", plan_id: 1, state: "todo" as const, priority: "P1" as const,
+        assigned_agent: null, version: 1, criteria_met: 0, criteria_total: 0, blocked: true },
+      { id: 15, title: "Next 3", plan_id: 1, state: "todo" as const, priority: "P2" as const,
+        assigned_agent: null, version: 1, criteria_met: 0, criteria_total: 0, blocked: false },
+      { id: 16, title: "Next 4", plan_id: 1, state: "todo" as const, priority: "P2" as const,
+        assigned_agent: null, version: 1, criteria_met: 0, criteria_total: 0, blocked: false },
+      { id: 17, title: "Next 5", plan_id: 1, state: "todo" as const, priority: "P3" as const,
+        assigned_agent: null, version: 1, criteria_met: 0, criteria_total: 0, blocked: false },
+      { id: 18, title: "Next 6", plan_id: 1, state: "todo" as const, priority: "P3" as const,
+        assigned_agent: null, version: 1, criteria_met: 0, criteria_total: 0, blocked: false },
+      { id: 19, title: "Shipped core", plan_id: 1, state: "done" as const, priority: "P1" as const,
+        assigned_agent: null, version: 1, criteria_met: 2, criteria_total: 2, blocked: false },
+    ];
+    const baseState: PlanningState = {
+      panelEnabled: true, panelVisible: false, detailsOpen: true, inspectingTask: false,
+      enabled: true, ready: true, capability: "enabled", availability: "ready", loading: false,
+      planFilter: "active",
+      projects: [
+        { id: 1, name: "Herdr", repo_name: "o/r" },
+        { id: 2, name: "Other", repo_name: null },
+      ],
+      selectedProjectId: 1, selectedPlanId: 1, selectedTaskId: 11,
+      plans: [
+        { id: 1, title: "Master Detail", project_id: 1, status: "active", task_count: 9,
+          external_ref: "github:o/r#7" },
+        { id: 2, title: "Second Plan", project_id: 1, status: "active", task_count: 2 },
+      ],
+      planTasks: {
+        1: { tasks: planTasksList, activeTasks: [planTasksList[0]],
+          counts: { done: 1, cancelled: 0, total: 9 } },
+        2: { tasks: [{ id: 21, title: "Plan 2 task", plan_id: 2, state: "todo", priority: "P2",
+          assigned_agent: null, version: 1, criteria_met: 0, criteria_total: 0, blocked: false }],
+          activeTasks: [], counts: { done: 0, cancelled: 0, total: 1 } },
+      },
+      planDetail: { id: 1, title: "Master Detail", project_id: 1, status: "active", task_count: 9,
+        external_ref: "github:o/r#7", goal: "Deliver a clean split board",
+        context: "Full context" },
+      taskDetail: { id: 11, title: "Build split view", plan_id: 1, state: "doing", priority: "P0",
+        assigned_agent: uuid, version: 1, description: "Split layout details",
+        dependency_ids: [19], criteria: [{ id: 1, task_id: 11, description: "Clean layout",
+          met: true, met_at: null }] },
+      stale: false,
+    };
+
+    const harness = createBrowserHarness(baseState);
+    const wide = harness.browser.render(110);
+    for (const line of wide) assert.equal(visibleWidth(line), 110);
+    const wideText = wide.map(stripVTControlCharacters).join("\n");
+    assert.match(wideText, /PLANS \(2\)/);
+    assert.match(wideText, /│.*Master Detail/);
+    assert.match(wideText, /Deliver a clean split board/);
+    assert.match(wideText, /NOW \(2\)/);
+    assert.match(wideText, /NEXT \(6\)/);
+    assert.doesNotMatch(wideText, /todo · blocked/);
+    assert.match(wideText, /\+ 2 more next · \[m\] expand/);
+    assert.match(wideText, /▸ Done \(1 done\) · \[z\] show/);
+    assert.match(wideText, /claimed/);
+    assert.match(wideText, /alice/);
+    assert.doesNotMatch(wideText, new RegExp(uuid));
+
+    // Toggle Next expansion ('m') and Done expansion ('z').
+    harness.browser.handleInput("m");
+    harness.browser.handleInput("z");
+    const expanded = harness.browser.render(110).map(stripVTControlCharacters).join("\n");
+    assert.match(expanded, /◌ queued.*Dep gated/);
+    assert.match(expanded, /Next 6/);
+    assert.match(expanded, /▾ Done \(1\) · \[z\] hide/);
+    assert.match(expanded, /Shipped core/);
+
+    // Collapsing Done while a done task is selected moves selection back to an open task.
+    harness.setState({ ...baseState, selectedTaskId: 19 });
+    harness.browser.handleInput("z");
+    assert.ok(harness.calls.includes("selectTask:14"));
+
+    // Toggle Active/All filter ('a').
+    harness.browser.handleInput("a");
+    assert.ok(harness.calls.includes("togglePlanFilter:all"));
+    const allRendered = harness.browser.render(110).map(stripVTControlCharacters).join("\n");
+    assert.match(allRendered, /\[All\]/);
+
+    // Narrow mode (< 92 cols) falls back to single column with zero overflow.
+    const narrow = harness.browser.render(76);
+    for (const line of narrow) assert.equal(visibleWidth(line), 76);
+    const narrowText = narrow.map(stripVTControlCharacters).join("\n");
+    assert.doesNotMatch(narrowText, /PLANS \(2\)/);
+    assert.match(narrowText, /NOW \(2\)/);
+
+    // Task inspection also hides UUID claims as "claimed".
+    harness.setState({ ...baseState, inspectingTask: true, selectedTaskId: 11 });
+    const inspected = harness.browser.render(110).map(stripVTControlCharacters).join("\n");
+    assert.match(inspected, /#11 Build split view/);
+    assert.match(inspected, /claimed/);
+    assert.doesNotMatch(inspected, new RegExp(uuid));
+    assert.doesNotMatch(inspected, /Enter task/);
+  });
+
+test("PlanBrowser handles mouse clicks, wheel scrolling and initial loading skeleton", () => {
+  const baseState: PlanningState = {
+    panelEnabled: false, panelVisible: false, detailsOpen: true, inspectingTask: false,
+    enabled: true, ready: true, capability: "enabled", availability: "ready", loading: false,
+    planFilter: "active",
+    projects: [
+      { id: 1, name: "Alpha", repo_name: "o/a" },
+      { id: 2, name: "Beta", repo_name: null },
+    ],
+    selectedProjectId: 1, selectedPlanId: 1, selectedTaskId: 11,
+    plans: [
+      { id: 1, title: "Plan One", project_id: 1, status: "active", task_count: 2 },
+      { id: 2, title: "Plan Two", project_id: 1, status: "active", task_count: 1 },
+    ],
+    planTasks: {
+      1: {
+        tasks: [
+          { id: 11, title: "Task Eleven", plan_id: 1, state: "doing", priority: "P1",
+            assigned_agent: null, version: 1, criteria_met: 0, criteria_total: 0, blocked: false },
+          { id: 12, title: "Task Twelve", plan_id: 1, state: "done", priority: "P2",
+            assigned_agent: null, version: 1, criteria_met: 0, criteria_total: 0, blocked: false },
+        ],
+        activeTasks: [], counts: { done: 1, cancelled: 0, total: 2 },
+      },
+      2: {
+        tasks: [{ id: 21, title: "Task TwentyOne", plan_id: 2, state: "todo", priority: "P2",
+          assigned_agent: null, version: 1, criteria_met: 0, criteria_total: 0, blocked: false }],
+        activeTasks: [], counts: { done: 0, cancelled: 0, total: 1 },
+      },
+    },
+    taskDetail: {
+      id: 11, title: "Task Eleven", plan_id: 1, state: "doing", priority: "P1",
+      assigned_agent: null, version: 1,
+      description: Array.from({ length: 40 }, (_, i) => `Line ${i + 1}`).join("\n"),
+      dependency_ids: [], criteria: [],
+    },
+    stale: false,
+  };
+
+  const harness = createBrowserHarness(baseState);
+  const lines = harness.browser.render(110).map(stripVTControlCharacters);
+
+  // Click [Active] pill in header row 1 to toggle plan filter.
+  const filterCol = lines[1].indexOf("[Active]");
+  assert.ok(filterCol > 0);
+  const filterResult = harness.browser.handleMouse(makeMouseEvent({ x: filterCol + 1, y: 1 }));
+  assert.equal(filterResult?.handled, true);
+  assert.ok(harness.calls.includes("togglePlanFilter:all"));
+
+  // Click Plan Two card in left column to switch plans.
+  const planTwoRow = lines.findIndex((line) => line.includes("Plan Two"));
+  assert.ok(planTwoRow > 0);
+  const planTwoCol = lines[planTwoRow].indexOf("Plan Two");
+  harness.browser.handleMouse(makeMouseEvent({ x: planTwoCol, y: planTwoRow }));
+  assert.ok(harness.calls.includes("selectPlan:2"));
+
+  // Switch back to Plan One, click already-selected task row to inspect, then click [← Back].
+  harness.setState(baseState);
+  const planOneLines = harness.browser.render(110).map(stripVTControlCharacters);
+  const taskRow = planOneLines.findIndex((line) => line.includes("Task Eleven"));
+  const taskCol = planOneLines[taskRow].indexOf("Task Eleven");
+  harness.browser.handleMouse(makeMouseEvent({ x: taskCol, y: taskRow }));
+  assert.ok(harness.calls.includes("inspectTask:11"));
+
+  // Mouse wheel scrolls multi-line task inspection (1/N -> 4/N); [← Back] closes inspection.
+  const detailLines = harness.browser.render(110).map(stripVTControlCharacters);
+  assert.match(detailLines.join("\n"), /Line 1/);
+  assert.match(detailLines.join("\n"), /Esc back · 1\//);
+  const wheelResult = harness.browser.handleMouse(makeMouseEvent({
+    type: "wheel", button: "none", wheelDelta: 3,
+  }));
+  assert.equal(wheelResult?.handled, true);
+  const scrolledLines = harness.browser.render(110).map(stripVTControlCharacters);
+  assert.match(scrolledLines.join("\n"), /Esc back · 4\//);
+  const zeroWheel = harness.browser.handleMouse(makeMouseEvent({
+    type: "wheel", button: "none", wheelDelta: 0,
+  }));
+  assert.deepEqual(zeroWheel, { handled: true, render: false });
+  const backCol = detailLines[1].indexOf("[← Back]");
+  assert.ok(backCol > 0);
+  harness.browser.handleMouse(makeMouseEvent({ x: backCol + 1, y: 1 }));
+  assert.ok(harness.calls.includes("closeTask"));
+
+  // Mouse wheel over right column steps tasks; over left column cycles plans.
+  harness.setState(baseState);
+  harness.browser.render(110);
+  harness.calls.length = 0;
+  harness.browser.handleMouse(makeMouseEvent({
+    type: "wheel", button: "none", x: 60, wheelDelta: 1,
+  }));
+  assert.ok(harness.calls.includes("selectTask:12"));
+  harness.browser.handleMouse(makeMouseEvent({
+    type: "wheel", button: "none", x: 6, wheelDelta: 1,
+  }));
+  assert.ok(harness.calls.includes("selectPlan:2"));
+
+  // Initial loading state renders animated spinner and calm skeleton rows.
+  harness.setSpinner(SPINNER_FRAMES[4]);
+  harness.setState({ ...baseState, loading: true, plans: [], planTasks: {},
+    selectedPlanId: undefined, lastRefresh: undefined });
+  const skeleton = harness.browser.render(110).map(stripVTControlCharacters).join("\n");
+  assert.match(skeleton, /⠼ Loading plans…/);
+  assert.match(skeleton, /░░░/);
+  // Pressing Escape in list view closes the browser.
+  harness.browser.handleInput("\x1b");
+  assert.equal(harness.closed, true);
+});
+
+test("PlanBrowser avoids poll shift, fits short rows, clips hits, and keeps grouped numbering",
+  () => {
+    const tasks = [
+      { id: 1, title: "Done first", plan_id: 1, state: "done" as const, priority: "P2" as const,
+        assigned_agent: null, version: 1, criteria_met: 1, criteria_total: 1, blocked: false },
+      { id: 2, title: "Next one", plan_id: 1, state: "todo" as const, priority: "P2" as const,
+        assigned_agent: null, version: 1, criteria_met: 0, criteria_total: 0, blocked: false },
+      { id: 3, title: "Now top", plan_id: 1, state: "doing" as const, priority: "P1" as const,
+        assigned_agent: null, version: 1, criteria_met: 0, criteria_total: 1, blocked: false },
+    ];
+    const readyState: PlanningState = {
+      panelEnabled: false, panelVisible: false, detailsOpen: true, inspectingTask: false,
+      enabled: true, ready: true, capability: "enabled", availability: "ready", loading: false,
+      planFilter: "active", lastRefresh: 1700000000000,
+      projects: [{ id: 1, name: "P", repo_name: "o/p" }],
+      selectedProjectId: 1, selectedPlanId: 1, selectedTaskId: 3,
+      plans: [{ id: 1, title: "Plan A", project_id: 1, status: "active", task_count: 3 }],
+      planTasks: {
+        1: { tasks, activeTasks: [tasks[2]], counts: { done: 1, cancelled: 0, total: 3 } },
+      },
+      stale: false,
+    };
+
+    const harness = createBrowserHarness(readyState, 36);
+    const idleLines = harness.browser.render(110).map(stripVTControlCharacters);
+    assert.equal(idleLines.length, 34);
+    assert.match(idleLines.join("\n"), /Plan 1\/1 · Task 1\/3/);
+    assert.match(idleLines.join("\n"), /▸ Done \(1 done\) · \[z\] show/);
+
+    // Stepping down updates grouped Task counter monotonically (1/3 -> 2/3 -> 3/3).
+    harness.browser.handleInput("j");
+    assert.match(harness.browser.render(110).join("\n"), /Task 2\/3/);
+    harness.browser.handleInput("j");
+    assert.match(harness.browser.render(110).join("\n"), /Task 3\/3/);
+
+    // Background poll (loading: true with lastRefresh set) must not shift row positions.
+    harness.setState({ ...readyState, selectedTaskId: 3, loading: true });
+    const pollingLines = harness.browser.render(110).map(stripVTControlCharacters);
+    assert.equal(pollingLines.length, idleLines.length);
+    assert.equal(
+      pollingLines.findIndex((line) => line.includes("NOW (1)")),
+      idleLines.findIndex((line) => line.includes("NOW (1)")),
+    );
+    // Empty refresh after initial load must not flash loading skeleton.
+    harness.setState({ ...readyState, plans: [], planTasks: {}, selectedPlanId: undefined,
+      loading: true });
+    const emptyPoll = harness.browser.render(110).map(stripVTControlCharacters).join("\n");
+    assert.doesNotMatch(emptyPoll, /░░░/);
+
+    // Short terminal rows (10 and 24) keep footer + bottom border visible and clip hidden hits.
+    harness.setState(readyState);
+    for (const rows of [10, 24, 36]) {
+      harness.setRows(rows);
+      const rendered = harness.browser.render(110).map(stripVTControlCharacters);
+      assert.equal(rendered.length, Math.min(34, rows - 2));
+      assert.match(rendered.at(-1)!, /^└─+┘$/);
+      assert.match(rendered.join("\n"), /Enter task/);
+    }
+    harness.setRows(8);
+    harness.browser.render(110);
+    harness.calls.length = 0;
+    const clippedClick = harness.browser.handleMouse(makeMouseEvent({ x: 50, y: 7 }));
+    assert.equal(clippedClick, undefined);
   });

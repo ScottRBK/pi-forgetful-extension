@@ -1060,8 +1060,10 @@ Controls:
 - `/forgetful plans`: open the detail browser, even when the persistent panel is off.
 - `/forgetful plans on|off|toggle`: change the persistent panel preference only.
 - `Ctrl+Alt+P`: open/close details; `Ctrl+Alt+W`: toggle the panel, as in the mock.
-- In details: left/right selects a plan, up/down selects a task, Enter inspects it, Tab selects
-  another project, `g` shows plan goal/context, `r` refreshes, and Escape goes back/closes. Keep h/j/k/l equivalents.
+- In details: left/right selects a plan, up/down selects a task, Enter inspects it, `a` toggles
+  active/all plans, `z` toggles done tasks, `m` expands additional next tasks, Tab selects another
+  project, `g` shows plan goal/context, `r` refreshes, and Escape goes back/closes. Keep h/j/k/l
+  equivalents, plus mouse click and wheel scrolling.
 - `/forgetful status`: include planning preference, effective availability, selected project,
   last successful refresh and any current error. Commands remain usable if shortcuts conflict.
 
@@ -1102,7 +1104,7 @@ are valid. Show a last-success timestamp when retaining data during a temporary 
 partial per-plan failures rather than reporting unknown counts as zero.
 
 The first version is read-only: no create, claim, assignment, completion, editing, automatic task
-tracking, session-to-plan association, notifications to the agent or plan history browser. Reads
+tracking, session-to-plan association, notifications to the agent or activity-history browser. Reads
 may still trigger the server's existing identity/access bookkeeping. Plan/task text is untrusted:
 strip terminal control sequences and apply existing known-secret redaction before rendering or
 logging it. Keep dashboard content out of model context, saved Pi messages and capture evidence.
@@ -1135,7 +1137,8 @@ advertised by a remote document or silently guess a different deployment's endpo
 
 Use the ordinary REST plan/task routes, not the bulk graph or activity-history endpoints:
 
-- `/plans?project_id=<id>&status=active` lists plans in the displayed project.
+- `/plans?project_id=<id>&status=active` lists active plans in the displayed project; toggling the
+  browser to all plans reads `/plans?project_id=<id>`.
 - `/tasks?plan_id=<id>` supplies the summary counts and blocked flags.
 - `/plans/<id>` and `/tasks/<id>` supply the selected details.
 - Existing project-list reads supply the explicit project picker; do not limit its choices to
@@ -1185,7 +1188,8 @@ src/
   domain/planning.ts                  plan/task records and pure selection/counting rules
   application/planning.ts             workflow, selections, refresh and stale-data state
   application/ports/planning.ts       read/preferences contracts and public workflow state
-  adapters/pi/planning.ts             commands, keyboard handling and terminal views
+  adapters/pi/planning.ts             commands, keyboard/mouse handling and terminal views
+  adapters/pi/planning-render.ts      layout, segmented progress bars and grouped task rendering
   adapters/forgetful/planning.ts      REST parsing, capability discovery and read errors
   adapters/local/planning-settings.ts saved preference using the existing settings writer
   bootstrap/planning.ts               constructs and connects the implementations

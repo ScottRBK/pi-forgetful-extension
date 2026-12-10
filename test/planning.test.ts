@@ -7,6 +7,10 @@ import { LocalPlanningPreferences } from "../src/adapters/local/planning-setting
 import test, { type TestContext } from "node:test";
 import { PlanningController } from "../src/application/planning.ts";
 import { ApiPlanningReader } from "../src/adapters/forgetful/planning.ts";
+import {
+  displayClaim, groupTasks, isUuidClaim, shortExternalRef, sortPlans, taskSegments,
+  type PlanningPlanSummary, type PlanningTaskSummary,
+} from "../src/domain/planning.ts";
 
 const project = { id: 3, name: "Repository", repo_name: "owner/repo" };
 const plan = { id: 7, title: "Ship viewer", project_id: 3, status: "active", task_count: 6 };
@@ -448,6 +452,7 @@ test("explicitly disabled planning discards details and stops polling without ch
       criteria: [], dependency_ids: [] });
     await controller.setPanel(true);
     await controller.openDetails();
+    await controller.selectTask(1);
     await controller.inspectTask();
     assert.equal(controller.state.taskDetail?.id, 1);
     replies.set("/.well-known", { schema_version: 1, capabilities: { planning: false } });
@@ -541,4 +546,237 @@ test("re-enabling while hidden retains the capability recheck until visible", as
   // Assert: discovery is retried, rather than retaining a disabled cache forever.
   assert.equal(controller.state.availability, "ready");
   assert.equal(requests.filter((path) => path === "/.well-known").length, 2);
+});
+
+test("domain helpers format refs, hide UUID claims, scale segments, group tasks and sort plans",
+  () => {
+    assert.equal(shortExternalRef("github:owner/repo#123"), "#123");
+    assert.equal(shortExternalRef("https://github.com/owner/repo/issues/45"), "#45");
+    assert.equal(shortExternalRef("https://github.com/owner/repo/pull/78/files"), "#78");
+    assert.equal(shortExternalRef("PROJ-99"), "PROJ-99");
+    assert.equal(shortExternalRef("x".repeat(25)), undefined);
+    assert.equal(shortExternalRef("   "), undefined);
+    assert.equal(shortExternalRef(null), undefined);
+
+    const uuid = "550e8400-e29b-41d4-a716-446655440000";
+    assert.equal(isUuidClaim(uuid), true);
+    assert.equal(isUuidClaim(uuid.toUpperCase()), true);
+    assert.equal(isUuidClaim(`agent:${uuid}`), true);
+    assert.equal(isUuidClaim("alice"), false);
+    assert.equal(displayClaim(uuid), "claimed");
+    assert.equal(displayClaim(`agent:${uuid}`), "claimed");
+    assert.equal(displayClaim("  worker-1  "), "worker-1");
+    assert.equal(displayClaim("  "), undefined);
+    assert.equal(displayClaim(null), undefined);
+
+    const summary = (
+      id: number, state: PlanningTaskSummary["state"], blocked = false,
+      priority: PlanningTaskSummary["priority"] = "P2",
+    ): PlanningTaskSummary => ({
+      id, title: `T${id}`, plan_id: 1, state, blocked, priority, assigned_agent: null,
+      version: 1, criteria_met: 0, criteria_total: 0,
+    });
+
+    // Grouping: now (doing before waiting), next (unblocked before queued), done (done/cancelled).
+    const grouped = groupTasks([
+      summary(1, "cancelled"),
+      summary(2, "done"),
+      summary(3, "todo", true, "P0"),
+      summary(4, "todo", false, "P2"),
+      summary(5, "waiting", false, "P0"),
+      summary(6, "doing", false, "P2"),
+      summary(7, "doing", true, "P1"),
+    ]);
+    assert.deepEqual(grouped.now.map((item) => item.id), [7, 6, 5]);
+    assert.deepEqual(grouped.next.map((item) => [item.id, item.queued]), [[4, false], [3, true]]);
+    assert.deepEqual(grouped.done.map((item) => item.id), [2, 1]);
+
+    // Segments exclude cancelled, preserve order, and scale keeping every non-zero bucket.
+    const small = taskSegments([
+      summary(1, "cancelled"), summary(2, "todo"), summary(3, "done"),
+      summary(4, "waiting"), summary(5, "doing"),
+    ]);
+    assert.deepEqual(small, ["done", "doing", "waiting", "todo"]);
+    const large = [
+      ...Array.from({ length: 18 }, (_, i) => summary(100 + i, "done")),
+      summary(201, "doing"),
+      summary(202, "waiting"),
+      ...Array.from({ length: 10 }, (_, i) => summary(300 + i, "todo")),
+      summary(400, "cancelled"),
+    ];
+    const scaled = taskSegments(large, 0, 10);
+    assert.equal(scaled.length, 10);
+    assert(scaled.includes("done"));
+    assert(scaled.includes("doing"));
+    assert(scaled.includes("waiting"));
+    assert(scaled.includes("todo"));
+    assert.deepEqual(taskSegments([], 3, 8), ["todo", "todo", "todo"]);
+
+    const unsorted: PlanningPlanSummary[] = [
+      { id: 1, title: "Alpha", project_id: 3, status: "archived", task_count: 0 },
+      { id: 2, title: "Beta", project_id: 3, status: "completed", task_count: 0 },
+      { id: 3, title: "Gamma", project_id: 3, status: "draft", task_count: 0 },
+      { id: 4, title: "Delta", project_id: 3, status: "active", task_count: 0 },
+    ];
+    assert.deepEqual(sortPlans(unsorted, "active").map((p) => p.id), [1, 2, 4, 3]);
+    assert.deepEqual(sortPlans(unsorted, "all").map((p) => p.status),
+      ["active", "draft", "completed", "archived"]);
+  });
+
+test("all-plans filter retains completed plans, caches healthy switches and resets on close",
+  async (t) => {
+    const { controller, replies, requests } = await fixture(t);
+    const second = { id: 8, title: "Second", project_id: 3, status: "active", task_count: 1 };
+    const completed = { id: 9, title: "Closed", project_id: 3, status: "completed", task_count: 1 };
+    replies.set("/api/v1/plans?project_id=3&status=active", { plans: [plan, second], total: 2 });
+    replies.set("/api/v1/plans?project_id=3", { plans: [completed, plan, second], total: 3 });
+    replies.set("/api/v1/plans/8", { ...second, goal: "Goal 8", context: null });
+    replies.set("/api/v1/plans/9", { ...completed, goal: "Finished", context: null });
+    replies.set("/api/v1/tasks?plan_id=8", {
+      tasks: [{ ...task(81, "doing"), plan_id: 8 }], total: 1,
+    });
+    replies.set("/api/v1/tasks?plan_id=9", {
+      tasks: [{ ...task(91, "done"), plan_id: 9 }], total: 1,
+    });
+
+    await controller.openDetails();
+    assert.equal(controller.state.planFilter, "active");
+    // "Second" (8) sorts alphabetically before "Ship viewer" (7).
+    assert.equal(controller.state.selectedPlanId, 8);
+    assert.equal(controller.state.planTasks[8]?.counts?.total, 1);
+
+    // Switching plans retains healthy previous planTasks for sidebar progress bars.
+    await controller.selectPlan(7);
+    assert.equal(controller.state.selectedPlanId, 7);
+    assert.equal(controller.state.planTasks[8]?.counts?.total, 1);
+    assert.equal(controller.state.planTasks[7]?.counts?.total, 6);
+
+    // Toggling to All preserves selected plan (7), loads completed plans, and retains details.
+    await controller.togglePlanFilter();
+    assert.equal(controller.state.planFilter, "all");
+    assert(requests.includes("/api/v1/plans?project_id=3"));
+    assert.deepEqual(controller.state.plans.map((p) => p.id), [8, 7, 9]);
+    assert.equal(controller.state.selectedPlanId, 7);
+    await controller.selectPlan(9);
+    assert.equal(controller.state.selectedPlanId, 9);
+    assert.equal(controller.state.planDetail?.status, "completed");
+    assert.equal(controller.state.planTasks[9]?.counts?.done, 1);
+
+    // Switching back to active filters out completed plans immediately even if refresh fails.
+    await controller.setPlanFilter("active");
+    assert.equal(controller.state.planFilter, "active");
+    assert(controller.state.plans.every((p) => p.status === "active"));
+    assert.equal(controller.state.planTasks[9], undefined);
+
+    // Return to All and verify disappearing plans are pruned from planTasks.
+    await controller.setPlanFilter("all");
+    await controller.selectPlan(9);
+    replies.set("/api/v1/plans?project_id=3", { plans: [completed], total: 1 });
+    await controller.refresh();
+    const afterPrune = controller.state;
+    assert.equal(afterPrune.planTasks[7], undefined);
+    assert.equal(afterPrune.planTasks[8], undefined);
+    assert.equal(afterPrune.planTasks[9]?.counts?.done, 1);
+
+    // Closing resets filter back to active and clears cached planTasks.
+    await controller.closeDetails();
+    assert.equal(controller.state.planFilter, "active");
+    assert.deepEqual(controller.state.planTasks, {});
+  });
+
+test("user navigation recovers after a per-plan invalid error while passive polling stays blocked",
+  async (t) => {
+    const { controller, replies, handlers } = await fixture(t);
+    const second = { id: 8, title: "Second", project_id: 3, status: "active", task_count: 1 };
+    replies.set("/api/v1/plans?project_id=3&status=active", { plans: [plan, second], total: 2 });
+    replies.set("/api/v1/plans/8", { ...second, goal: "Good plan", context: null });
+    replies.set("/api/v1/tasks?plan_id=8", { tasks: [{ ...task(81, "doing"), plan_id: 8 }],
+      total: 1 });
+    handlers.set("/api/v1/tasks?plan_id=8", (res) => {
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify({ tasks: [{ id: "bad" }], total: 1 }));
+    });
+    await controller.openDetails();
+    assert.equal(controller.state.selectedPlanId, 8);
+    assert.equal(controller.state.planTasks[8]?.error?.kind, "invalid");
+
+    // Explicit plan switch must still fetch plan 7 instead of freezing behind retryBlocked.
+    await controller.selectPlan(7);
+    assert.equal(controller.state.selectedPlanId, 7);
+    assert.equal(controller.state.planTasks[7]?.counts?.total, 6);
+    assert.equal(controller.state.selectedTaskId, 6);
+  });
+
+test("done-first server order selects top NOW task and stale sidebar cache drops on count change",
+  async (t) => {
+    const { controller, replies } = await fixture(t);
+    const second = { id: 8, title: "Second", project_id: 3, status: "active", task_count: 1 };
+    replies.set("/api/v1/plans?project_id=3&status=active", { plans: [plan, second], total: 2 });
+    replies.set("/api/v1/plans/8", { ...second, goal: null, context: null });
+    replies.set("/api/v1/tasks?plan_id=8", { tasks: [{ ...task(81, "doing"), plan_id: 8 }],
+      total: 1 });
+    await controller.openDetails();
+    await controller.selectPlan(7);
+    // Task 1 is done (first in server array), task 6 is highest-priority doing task.
+    assert.equal(controller.state.selectedTaskId, 6);
+    assert.equal(controller.state.planTasks[8]?.counts?.total, 1);
+
+    // Server updates plan 8's task_count -> cached sidebar entry is invalidated on refresh.
+    replies.set("/api/v1/plans?project_id=3&status=active", {
+      plans: [plan, { ...second, task_count: 3 }], total: 2,
+    });
+    await controller.refresh();
+    assert.equal(controller.state.planTasks[8], undefined);
+  });
+
+test("switching filter from all to active filters completed plans immediately even on outage",
+  async (t) => {
+    const { controller, replies, handlers } = await fixture(t);
+    const completed = { id: 9, title: "Closed", project_id: 3, status: "completed", task_count: 1 };
+    replies.set("/api/v1/plans?project_id=3", { plans: [plan, completed], total: 2 });
+    replies.set("/api/v1/plans/9", { ...completed, goal: null, context: null });
+    replies.set("/api/v1/tasks?plan_id=9", { tasks: [{ ...task(91, "done"), plan_id: 9 }],
+      total: 1 });
+    await controller.openDetails();
+    await controller.setPlanFilter("all");
+    await controller.selectPlan(9);
+    assert.equal(controller.state.selectedPlanId, 9);
+
+    handlers.set("/api/v1/plans?project_id=3&status=active", (res) => {
+      res.statusCode = 503;
+      res.end("down");
+    });
+    await controller.setPlanFilter("active");
+    assert.equal(controller.state.planFilter, "active");
+    assert.deepEqual(controller.state.plans.map((p) => p.id), [7]);
+    assert.equal(controller.state.selectedPlanId, 7);
+    assert.equal(controller.state.planTasks[9], undefined);
+  });
+
+test("readPlanTasks fetches visible plans concurrently rather than serially", async (t) => {
+  const { controller, replies, handlers } = await fixture(t);
+  const second = { id: 8, title: "Second", project_id: 3, status: "active", task_count: 1 };
+  replies.set("/api/v1/plans?project_id=3&status=active", { plans: [plan, second], total: 2 });
+  let inFlight = 0;
+  let maxInFlight = 0;
+  const release: (() => void)[] = [];
+  for (const id of [7, 8]) {
+    handlers.set(`/api/v1/tasks?plan_id=${id}`, (res) => {
+      inFlight++;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      release.push(() => {
+        inFlight--;
+        res.setHeader("content-type", "application/json");
+        res.end(JSON.stringify({ tasks: [{ ...task(id * 10, "doing"), plan_id: id }], total: 1 }));
+      });
+      if (release.length === 2) {
+        for (const fn of release) fn();
+      }
+    });
+  }
+  await controller.setPanel(true);
+  await controller.setPanelVisible(true);
+  assert.equal(maxInFlight, 2);
+  assert.equal(controller.state.planTasks[7]?.counts?.total, 1);
+  assert.equal(controller.state.planTasks[8]?.counts?.total, 1);
 });

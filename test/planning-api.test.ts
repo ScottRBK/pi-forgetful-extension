@@ -38,6 +38,13 @@ test("REST text and original diagnostics are sanitized before entering UI state"
   const plans = await reader.plans(3);
   assert.equal(plans.ok, true);
   if (plans.ok) assert.equal(plans.value[0].title, "Plan [redacted] [redacted]");
+  reply({
+    id: 7, project_id: 3, status: "active", task_count: 0, title: "Plan",
+    goal: "Line 1\u202e\u200b\nLine 2", context: null,
+  });
+  const bidiPlan = await reader.plan(7, 3);
+  assert.equal(bidiPlan.ok, true);
+  if (bidiPlan.ok) assert.equal(bidiPlan.value.goal, "Line 1\nLine 2");
   reply("\u001b[31mNot Found\u001b[0m fixture-token custom-secret", 404);
   const result = await reader.plan(7, 3);
   assert.equal(result.ok, false);
@@ -133,3 +140,47 @@ test("planning uses the shared size, timeout, cancellation, TLS and redirect pro
     assert.equal((await reader.projects()).ok, false);
     assert.throws(() => new ApiPlanningReader({ baseUrl: "http://example.com/api/v1" }), /TLS/);
   });
+
+test("REST supports all-plans filtering and optional external_ref sanitization", async (t) => {
+  const { reader, reply, requests } = await endpoint(t);
+  reply({
+    plans: [
+      { id: 1, title: "Draft", project_id: 3, status: "draft", task_count: 1,
+        external_ref: "github:owner/repo#42" },
+      { id: 2, title: "Done", project_id: 3, status: "completed", task_count: 2,
+        external_ref: "\u001b[31mfixture-token\u001b[0m" },
+      { id: 3, title: "Old", project_id: 3, status: "archived", task_count: 0, external_ref: null },
+    ],
+    total: 3,
+  });
+  const all = await reader.plans(3, undefined, "all");
+  assert.equal(all.ok, true);
+  assert.equal(requests.at(-1), "/api/v1/plans?project_id=3");
+  if (all.ok) {
+    assert.deepEqual(all.value.map((p) => p.status), ["draft", "completed", "archived"]);
+    assert.equal(all.value[0].external_ref, "github:owner/repo#42");
+    assert.equal(all.value[1].external_ref, "[redacted]");
+    assert.equal(all.value[2].external_ref, null);
+  }
+  // Default active filter rejects non-active plans and omits absent external_ref keys.
+  const activeReject = await reader.plans(3);
+  assert.equal(activeReject.ok, false);
+  assert.equal(requests.at(-1), "/api/v1/plans?project_id=3&status=active");
+  if (!activeReject.ok) assert.equal(activeReject.error.kind, "invalid");
+  reply({ plans: [{ id: 4, title: "Active", project_id: 3, status: "active", task_count: 0 }],
+    total: 1 });
+  const active = await reader.plans(3);
+  assert.equal(active.ok, true);
+  if (active.ok) assert.equal("external_ref" in active.value[0], false);
+  // Invalid external_ref type is rejected on both list and detail routes.
+  reply({ id: 4, title: "Active", project_id: 3, status: "active", task_count: 0,
+    external_ref: 123, goal: null, context: null });
+  const badDetail = await reader.plan(4, 3);
+  assert.equal(badDetail.ok, false);
+  if (!badDetail.ok) assert.equal(badDetail.error.kind, "invalid");
+  reply({ id: 4, title: "Active", project_id: 3, status: "active", task_count: 0,
+    external_ref: "https://github.com/o/r/pull/9", goal: "Ship", context: null });
+  const okDetail = await reader.plan(4, 3);
+  assert.equal(okDetail.ok, true);
+  if (okDetail.ok) assert.equal(okDetail.value.external_ref, "https://github.com/o/r/pull/9");
+});
