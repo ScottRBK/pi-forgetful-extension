@@ -31,7 +31,12 @@ import {
 } from "./config.ts";
 import { errorMessage, sanitizeText, sanitizeValue } from "./privacy.ts";
 import type { DiagnosticLogger } from "./logging.ts";
-import { evidenceMessage, evidencePageContent, MemoryTaskContext } from "./model-context.ts";
+import {
+  compactedSummaryMessage,
+  evidenceMessage,
+  evidencePageContent,
+  MemoryTaskContext,
+} from "./model-context.ts";
 import { mapConcurrent } from "./concurrency.ts";
 
 export interface ModelRegistryPort {
@@ -451,9 +456,16 @@ export class PiMemoryModel implements MemoryModelClient {
       requestTimeout(request, this.classificationTimeoutMs),
     );
     try {
+      const leading = request.conversation?.[0] as
+        { type?: unknown; summary?: unknown; throughEntryId?: unknown } | undefined;
+      const hasLeadingSummary = leading?.type === "capture_history_summary" &&
+        typeof leading.throughEntryId === "string" && typeof leading.summary === "string";
+      const leadingSummary = hasLeadingSummary ? sanitizeText(leading.summary as string) : undefined;
       const historyMessages = (request.conversation ?? []).map((record, index) =>
-        evidenceMessage(record, `Historical record ${index + 1}`, Date.now(),
-          { omitThinking: true }));
+        index === 0 && leadingSummary !== undefined
+          ? compactedSummaryMessage(leadingSummary, Date.now())
+          : evidenceMessage(record, `Historical record ${index + 1}`, Date.now(),
+            { omitThinking: true }));
       const context: Context = {
         systemPrompt: sanitizeText(request.policy),
         messages: [
@@ -473,19 +485,17 @@ export class PiMemoryModel implements MemoryModelClient {
         this.transformHeaders,
         deadline.controller.signal,
       );
-      const leading = request.conversation?.[0] as
-        { type?: unknown; summary?: unknown; throughEntryId?: unknown } | undefined;
-      const initialHistory = leading?.type === "capture_history_summary" &&
-        typeof leading.throughEntryId === "string" && typeof leading.summary === "string"
-        ? { summary: sanitizeText(leading.summary), summaryMessage: historyMessages[0]!,
+      const initialHistory = leadingSummary !== undefined
+        ? { summary: leadingSummary, summaryMessage: historyMessages[0]!,
           retainedMessages: historyMessages.slice(1) } : undefined;
       const taskContext = new MemoryTaskContext(
         model, context.messages.at(-1)!, this.compactionSettings, this.contextLimitTokens,
         initialHistory,
       );
       let initialPreparation = true;
+      let previousPersistedSummaryLength = initialHistory?.summary.length;
       const persistHistory = async (compacted: {
-        summary: string; retainedMessages: Context["messages"];
+        summary: string; retainedMessages: Context["messages"]; condensedPriorSummary?: boolean;
       }): Promise<void> => {
         if (!request.onConversationCompacted) {
           if (preparationOnly) throw new Error("Capture preparation requires durable progress");
@@ -496,7 +506,11 @@ export class PiMemoryModel implements MemoryModelClient {
           { id?: unknown; type?: unknown; throughEntryId?: unknown } | undefined;
         const throughEntryId = boundary?.type === "capture_history_summary"
           ? boundary.throughEntryId : boundary?.id;
-        if (cut <= 0 || boundary?.type === "capture_history_summary" ||
+        const condensedLeadingSummary = compacted.condensedPriorSummary === true &&
+          boundary?.type === "capture_history_summary" &&
+          previousPersistedSummaryLength !== undefined &&
+          compacted.summary.length < previousPersistedSummaryLength;
+        if (cut <= 0 || (boundary?.type === "capture_history_summary" && !condensedLeadingSummary) ||
             typeof throughEntryId !== "string" ||
             !compacted.retainedMessages.every((message, index) =>
               message === historyMessages[cut + index])) {
@@ -506,6 +520,7 @@ export class PiMemoryModel implements MemoryModelClient {
           summarizedThroughEntryId: throughEntryId,
           retainedConversation: request.conversation!.slice(cut) }),
         deadline.callerAbort, deadline.timeout]);
+        previousPersistedSummaryLength = compacted.summary.length;
       };
       const summarize = async (
         summaryContext: Context, summaryOptions: ModelsSimpleStreamOptions,

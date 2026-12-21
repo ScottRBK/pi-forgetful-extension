@@ -213,7 +213,13 @@ type SnapshotPayload = Pick<CaptureSnapshot,
   "entries" | "conversation" | "sourceConversation" | "historySummary"> & {
     /** Full source ordering for completed caches; kept outside the bounded queue index. */
     historyEntryIds?: string[];
+    /** SHA-256 digests of oversized summary texts replaced in place by a shorter condensation. */
+    replacedSummaryDigests?: string[];
   };
+
+function summaryTextDigest(text: string): string {
+  return createHash("sha256").update(text).digest("hex");
+}
 
 interface QueueState {
   version: 1 | 2;
@@ -590,6 +596,9 @@ export class DurableQueueStore {
             !Array.isArray(payload.sourceConversation)) ||
           (payload.historyEntryIds !== undefined && (!Array.isArray(payload.historyEntryIds) ||
             payload.historyEntryIds.some((id) => typeof id !== "string"))) ||
+          (payload.replacedSummaryDigests !== undefined &&
+            (!Array.isArray(payload.replacedSummaryDigests) ||
+              payload.replacedSummaryDigests.some((digest) => typeof digest !== "string"))) ||
           (payload.historySummary !== undefined &&
             (typeof payload.historySummary?.throughEntryId !== "string" ||
               typeof payload.historySummary?.text !== "string")))
@@ -1211,7 +1220,8 @@ export class DurableQueueStore {
         return unchanged;
       const { sessionId, branchId } = job.snapshot.context;
       const watermark = state.watermarks[contextKey(sessionId, branchId)];
-      const { history, historyError } = await this.reusableHistory(job.snapshot, watermark);
+      const { history, replacedSummaryDigests, historyError } =
+        await this.reusableHistory(job.snapshot, watermark);
       const unused = { value: { job, historyError }, changed: Boolean(historyError) };
       if (!history) return unused;
       const ids = orderedSourceEntryIds(job.snapshot) ?? [];
@@ -1223,7 +1233,12 @@ export class DurableQueueStore {
         const comparison = cursorComparison(
           { throughEntryId: history.throughEntryId, entryIds: ids },
           { throughEntryId: job.snapshot.historySummary.throughEntryId, entryIds: ids });
-        if (comparison === undefined || comparison <= 0) return unused;
+        const condensedReplacement = comparison === 0 &&
+          history.text.length < job.snapshot.historySummary.text.length &&
+          Boolean(replacedSummaryDigests?.includes(
+            summaryTextDigest(job.snapshot.historySummary.text),
+          ));
+        if (comparison === undefined || (comparison <= 0 && !condensedReplacement)) return unused;
       }
       const conversation = captureConversation(job.snapshot);
       const cut = conversation.findIndex((record) => recordId(record) === history.throughEntryId);
@@ -1238,6 +1253,7 @@ export class DurableQueueStore {
 
   private async reusableHistory(snapshot: CaptureSnapshot, watermark?: QueueWatermark): Promise<{
     history?: NonNullable<SnapshotPayload["historySummary"]>;
+    replacedSummaryDigests?: string[];
     historyError?: string;
   }> {
     if (!watermark) return {};
@@ -1250,11 +1266,14 @@ export class DurableQueueStore {
     let historyError: string | undefined;
     for (const { cache, position } of candidates) {
       try {
-        const history = (await this.readSnapshot(cache.digest)).historySummary;
+        const payload = await this.readSnapshot(cache.digest);
+        const history = payload.historySummary;
         if (!history?.text.trim() || history.throughEntryId !== cache.throughEntryId)
           throw new Error("Invalid reusable summary boundary or text");
         // Preserve cache diagnostics even when the receiver cannot prove a reusable boundary.
-        if (position >= 0 && position < end) return { history, historyError };
+        if (position >= 0 && position < end) {
+          return { history, replacedSummaryDigests: payload.replacedSummaryDigests, historyError };
+        }
       } catch (error) {
         historyError = `Reusable summary cache unavailable: ${diagnosticError(error)}`;
         setHistoryCaches(watermark, historyCaches(watermark)
@@ -1470,7 +1489,9 @@ export class DurableQueueStore {
       // Old queues have only the bounded index cursor. Cache damage remains recoverable through
       // reuse; it must not turn successful capture into a failed job or hide source read errors.
       const payload = await this.readSnapshot(cache.digest).catch(() => undefined);
-      return { ...cache, entryIds: payload?.historyEntryIds ?? cache.entryIds };
+      return { ...cache, entryIds: payload?.historyEntryIds ?? cache.entryIds,
+        summaryText: payload?.historySummary?.text,
+        replacedSummaryDigests: payload?.replacedSummaryDigests };
     }));
     // Enqueue reuse starts at a derived summary record. Preserve its known ancestry so later
     // retries from before that summary remain comparable, without retaining any source text.
@@ -1480,18 +1501,39 @@ export class DurableQueueStore {
     }
     const comparisons = caches.map((cache) => cursorComparison(cursor, cache));
     const sourceEnd = cursor.entryIds.at(-1)!;
-    // An ordered shared-prefix boundary can still belong to a fork needing its own cache.
-    // Reject older/equal work only when the cache covers this path or this is a late prefix retry.
+    const samePath = (cache: typeof caches[number]): boolean =>
+      cursor.entryIds.includes(cache.throughEntryId) || Boolean(cache.entryIds?.includes(sourceEnd));
+    // Never let older work overwrite a strictly newer summary on the same path.
     if (caches.some((cache, index) => comparisons[index] !== undefined &&
-        comparisons[index]! <= 0 && (cursor.entryIds.includes(cache.throughEntryId) ||
-          cache.entryIds?.includes(sourceEnd)))) return;
+        comparisons[index]! < 0 && samePath(cache))) return;
+    // At the exact same boundary, allow replacement only when this completed summary is strictly
+    // shorter than every matching same-path cache (a completed condensation of a bloated prior).
+    const equalMatches = caches.filter((cache, index) =>
+      comparisons[index] === 0 && samePath(cache));
+    if (equalMatches.length > 0 && equalMatches.some((cache) =>
+        cache.summaryText === undefined || history.text.length >= cache.summaryText.length)) {
+      return;
+    }
+    const replacedSummaryDigests = equalMatches.length > 0
+      ? [...new Set(equalMatches.flatMap((cache) => [
+        ...(cache.replacedSummaryDigests ?? []),
+        ...(cache.summaryText !== undefined ? [summaryTextDigest(cache.summaryText)] : []),
+      ]))].slice(-16)
+      : undefined;
     const digest = await this.storeSnapshot({ entries: [], historySummary: history,
-      historyEntryIds: cursor.entryIds });
+      historyEntryIds: cursor.entryIds,
+      ...(replacedSummaryDigests?.length ? { replacedSummaryDigests } : {}) });
     // A newer boundary alone cannot supersede a sibling's still-useful shared-prefix cache.
-    // The producing path's end must also be on this completion's path.
+    // The producing path's end must also be on this completion's path. Equal-boundary matches
+    // being replaced by this shorter condensation are also superseded here.
     setHistoryCaches(watermark, [
-      ...caches.filter((cache, index) => comparisons[index] === undefined ||
-        comparisons[index]! <= 0 || !cursor.entryIds.includes(cache.entryIds?.at(-1) ?? "")),
+      ...caches
+        .filter((cache, index) => {
+          if (equalMatches.includes(cache)) return false;
+          return comparisons[index] === undefined ||
+            comparisons[index]! <= 0 || !cursor.entryIds.includes(cache.entryIds?.at(-1) ?? "");
+        })
+        .map(({ summaryText: _text, replacedSummaryDigests: _replaced, ...cache }) => cache),
       { digest, throughEntryId: cursor.throughEntryId, entryIds: cursor.entryIds },
     ]);
     watermark.updatedAt = nowIso(this.now);

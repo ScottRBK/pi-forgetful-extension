@@ -192,3 +192,62 @@ for (const state of ["extracted", "uncertain write", "started receipt"] as const
     }
   });
 }
+
+test("completed condensation at an unchanged boundary refreshes backlogged jobs for that exact prior",
+  async (t) => {
+    // Arrange: an earlier job published a bloated summary at a1; two later jobs inherited it,
+    // while a third job holds unrelated local progress at the same boundary a1.
+    const { queue, open } = await fixture(t);
+    const bloated = "BLOATED_PRIOR_SUMMARY ".repeat(100);
+    const condensed = "COMPACT_CONDENSED_SUMMARY";
+    const seed = await queue.enqueue(snapshot(2));
+    await queue.claimNext();
+    await summarize(queue, seed.jobId, "a1", bloated);
+    await queue.complete(seed.jobId);
+
+    const firstBacklog = await queue.enqueue(snapshot(3));
+    const secondBacklog = await queue.enqueue(snapshot(4));
+    const unrelatedJob = await queue.enqueue(snapshot(5));
+
+    // Job 1 condenses the bloated summary in place at a1 and completes without advancing a1.
+    const claimed1 = (await queue.claimNext())!;
+    assert.equal(claimed1.id, firstBacklog.jobId);
+    assert.equal(claimed1.snapshot.historySummary?.text, bloated);
+    await queue.checkpoint(firstBacklog.jobId, { compactedConversation: {
+      summary: condensed, summarizedThroughEntryId: "a1",
+      retainedConversation: claimed1.snapshot.conversation!.slice(1),
+    } });
+    await queue.complete(firstBacklog.jobId);
+
+    // Act: Job 2 refreshes after claim; Job 3 has unrelated local progress at a1.
+    const claimed2 = (await queue.claimNext())!;
+    assert.equal(claimed2.id, secondBacklog.jobId);
+    assert.equal(claimed2.snapshot.historySummary?.text, bloated);
+    const refreshed2 = await queue.refreshCaptureHistory(secondBacklog.jobId);
+    await queue.complete(secondBacklog.jobId);
+
+    const claimed3 = (await queue.claimNext())!;
+    assert.equal(claimed3.id, unrelatedJob.jobId);
+    const unrelatedSummary = "UNRELATED_LOCAL_SUMMARY ".repeat(100);
+    await queue.checkpoint(unrelatedJob.jobId, { compactedConversation: {
+      summary: unrelatedSummary, summarizedThroughEntryId: "a1",
+      retainedConversation: claimed3.snapshot.conversation!.slice(1),
+    } });
+    const before3 = (await queue.getJob(unrelatedJob.jobId))!;
+    const refreshed3 = await queue.refreshCaptureHistory(unrelatedJob.jobId);
+
+    // Assert: Job 2 reused the condensed summary without changing suffix/originals; Job 3 stayed intact.
+    assert.equal(refreshed2.historyError, undefined);
+    assert.deepEqual(refreshed2.job.snapshot.historySummary,
+      { throughEntryId: "a1", text: condensed });
+    assert.deepEqual(refreshed2.job.snapshot.conversation!.slice(1),
+      claimed2.snapshot.conversation!.slice(1));
+    assert.deepEqual(refreshed2.job.snapshot.entries, claimed2.snapshot.entries);
+    assert.deepEqual(refreshed3.job, before3);
+
+    // A later completion with longer text at the same boundary cannot overwrite the condensed cache.
+    const watermarkBefore = await open().getWatermark("session", "branch");
+    await queue.complete(unrelatedJob.jobId);
+    const watermarkAfter = await open().getWatermark("session", "branch");
+    assert.equal(watermarkAfter.historyDigest, watermarkBefore.historyDigest);
+  });

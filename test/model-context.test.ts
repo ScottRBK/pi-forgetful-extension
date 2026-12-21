@@ -24,7 +24,12 @@ type WireRequest = {
   max_completion_tokens?: number;
 };
 type ToolReply = { name: string; arguments: unknown; reasoning?: string };
-type Reply = string | ToolReply | ToolReply[] | { status: number; body: string };
+type CustomReply = {
+  content?: string;
+  toolCalls?: ToolReply[];
+  finishReason?: "stop" | "length" | "tool_calls";
+};
+type Reply = string | ToolReply | ToolReply[] | CustomReply | { status: number; body: string };
 
 function messageText(message: WireRequest["messages"][number]): string {
   return typeof message.content === "string" ? message.content :
@@ -54,20 +59,29 @@ async function fixture(
     }
     const base = { id: `completion-${index}`, object: "chat.completion.chunk",
       created: 1, model: selection };
-    const calls = typeof reply === "string" ? undefined : (Array.isArray(reply) ? reply : [reply]);
+    const isCustom = typeof reply === "object" && !Array.isArray(reply) &&
+      ("finishReason" in reply || "content" in reply || "toolCalls" in reply);
+    const custom = isCustom ? reply as CustomReply : undefined;
+    const calls = typeof reply === "string" ? undefined
+      : isCustom ? custom!.toolCalls
+        : (Array.isArray(reply) ? reply : [reply as ToolReply]);
     const reasoning = calls?.map((call) => call.reasoning).filter(Boolean).join("\n");
     const delta = typeof reply === "string" ? { content: reply } : {
+      ...(custom?.content !== undefined ? { content: custom.content } : {}),
       ...(reasoning ? { reasoning_content: reasoning } : {}),
-      tool_calls: calls!.map((call, callIndex) => ({
-        index: callIndex, id: Array.isArray(reply) ? `call-${index}-${callIndex}` : `call-${index}`,
-        type: "function", function: { name: call.name, arguments: JSON.stringify(call.arguments) },
-      })),
+      ...(calls?.length ? {
+        tool_calls: calls.map((call, callIndex) => ({
+          index: callIndex, id: calls.length > 1 ? `call-${index}-${callIndex}` : `call-${index}`,
+          type: "function", function: { name: call.name, arguments: JSON.stringify(call.arguments) },
+        })),
+      } : {}),
     };
+    const finishReason = custom?.finishReason ??
+      (typeof reply === "string" ? "stop" : calls?.length ? "tool_calls" : "stop");
     const chunks = [
       { ...base, choices: [{ index: 0, delta: { role: "assistant", ...delta },
         finish_reason: null }] },
-      { ...base, choices: [{ index: 0, delta: {},
-        finish_reason: typeof reply === "string" ? "stop" : "tool_calls" }] },
+      { ...base, choices: [{ index: 0, delta: {}, finish_reason: finishReason }] },
     ];
     response.writeHead(200, { "content-type": "text/event-stream", connection: "close" });
     response.end(chunks.map((chunk) => `data: ${JSON.stringify(chunk)}\n\n`).join("") +
@@ -1406,4 +1420,381 @@ test("private summary chunks keep whole tool batches when a smaller complete exc
     assert.equal(messageText(results[1]!), bodies[3]);
     const calls = final.messages.flatMap(message => message.tool_calls ?? []);
     assert.deepEqual(calls.map(call => call.id), ["call-2", "call-3"]);
+  });
+
+test("oversized prior summary condenses durably before extending with new source records",
+  async t => {
+    // Arrange: saved summary exceeds the condensation trigger on the 8k model (reply limit 960 ->
+    // trigger 384 est tokens ~1536 chars) and sits ahead of raw source records in a real queue.
+    const bloatedSummary = "BLOATED_PRIOR_SUMMARY ".repeat(140) + "OLD_WAVE_DETAIL_END";
+    const originals = Array.from({ length: 14 }, (_, index) => ({
+      id: `entry-${index}`, role: "user" as const,
+      text: `NEW_RECORD_${index} ${"New turn evidence. ".repeat(130)} END_${index}`,
+    }));
+    const fullConversation = [
+      { id: "older-0", role: "user" as const, text: "Older already-summarized entry." },
+      ...originals,
+    ];
+    let summaryCall = 0;
+    const { model, requests, directory, registry } = await fixture(t, (request) => {
+      if (request.tools?.length) return accepted;
+      summaryCall++;
+      return summaryCall === 1 ? "CONDENSED_COMPACT_SUMMARY" : "EXTENDED_AFTER_CONDENSE";
+    }, { compactionSettings: settings }, "small");
+    const queue = new DurableQueueStore({ directory, instanceId: "condense-prior" });
+    const snapshot: CaptureSnapshot = { id: "condense-prior", instanceId: "condense-prior",
+      context: { cwd: directory, sessionId: "session", branchId: "branch" },
+      entries: fullConversation, conversation: fullConversation,
+      conversationCoverage: "complete", finalEntryId: "entry-13", mode: "observe",
+      scope: "global", policy: "Submit.", modelVersion: model.version,
+      createdAt: new Date().toISOString() };
+    const queued = await queue.enqueue(snapshot);
+    await queue.checkpoint(queued.jobId, { compactedConversation: {
+      summary: bloatedSummary, summarizedThroughEntryId: "older-0",
+      retainedConversation: originals,
+    } });
+    const started = (await queue.getJob(queued.jobId))!;
+
+    // Act: slice 1 condenses the oversized summary in place; reopen queue and run slice 2.
+    const first = await model.prepareCapture({ purpose: "capture", policy: "Submit.", input: "TASK",
+      conversation: started.snapshot.conversation, submission,
+      onConversationCompacted: async (view) => {
+        await queue.checkpoint(queued.jobId, { compactedConversation: view });
+      } });
+    const reopened = new DurableQueueStore({ directory, instanceId: "condense-prior" });
+    const afterCondense = (await reopened.getJob(queued.jobId))!;
+    const resumed = new PiMemoryModel(registry, { provider: "opencode", id: "small" }, {
+      compactionSettings: settings,
+    });
+    const second = await resumed.prepareCapture({ purpose: "capture", policy: "Submit.",
+      input: "TASK", conversation: afterCondense.snapshot.conversation, submission,
+      onConversationCompacted: async (view) => {
+        await reopened.checkpoint(queued.jobId, { compactedConversation: view });
+      } });
+    const afterExtend = (await reopened.getJob(queued.jobId))!;
+
+    // Assert: slice 1 sent only the oversized summary without Pi's append-everything prompt,
+    // persisted the condensed summary at the same boundary, and slice 2 extended it cleanly.
+    assert.equal(first, "progress");
+    assert.equal(requests.length, 2);
+    assert.equal(requests[0]!.max_tokens ?? requests[0]!.max_completion_tokens, 960);
+    const condensePrompt = requests[0]!.messages.map(messageText).join("\n");
+    assert.match(condensePrompt, /BLOATED_PRIOR_SUMMARY/);
+    assert.match(condensePrompt, /OLD_WAVE_DETAIL_END/);
+    assert.doesNotMatch(condensePrompt, /NEW_RECORD_0/);
+    assert.doesNotMatch(condensePrompt, /PRESERVE all existing information/);
+    assert.equal(afterCondense.snapshot.historySummary?.throughEntryId, "older-0");
+    assert.equal(afterCondense.snapshot.historySummary?.text, "CONDENSED_COMPACT_SUMMARY");
+    assert.deepEqual(afterCondense.snapshot.conversation?.slice(1), originals);
+    assert.deepEqual(afterCondense.snapshot.sourceConversation, fullConversation);
+
+    assert.equal(second, "ready");
+    const extendPrompt = requests[1]!.messages.map(messageText).join("\n");
+    assert.match(extendPrompt, /CONDENSED_COMPACT_SUMMARY/);
+    assert.doesNotMatch(extendPrompt, /BLOATED_PRIOR_SUMMARY/);
+    assert.match(extendPrompt, /NEW_RECORD_0/);
+    assert.match(extendPrompt, /Consolidate older completed work/i);
+    assert.equal(afterExtend.snapshot.historySummary?.text, "EXTENDED_AFTER_CONDENSE");
+    const extendedIndex = originals.findIndex(
+      (record) => record.id === afterExtend.snapshot.historySummary?.throughEntryId,
+    );
+    assert.ok(extendedIndex >= 0);
+    assert.deepEqual(afterExtend.snapshot.conversation?.slice(1),
+      originals.slice(extendedIndex + 1));
+    assert.deepEqual(afterExtend.snapshot.sourceConversation, fullConversation);
+  });
+
+test("reloaded condensed ready view enters complete without extra compaction near threshold",
+  async t => {
+    // Arrange: quoted/multiline condensed output near the soft threshold must measure identically
+    // before and after DurableQueueStore persistence so extraction does not trigger another merge.
+    const bloatedSummary = "A".repeat(3_400);
+    const condensedReply = "## Goal\n" + 'Use "a" and "b" decisions.\n'.repeat(26);
+    const originals = Array.from({ length: 8 }, (_, index) => ({
+      id: `entry-${index}`, role: "user" as const, text: "x".repeat(3_159),
+    }));
+    const fullConversation = [
+      { id: "older-0", role: "user" as const, text: "Older already-summarized entry." },
+      ...originals,
+    ];
+    const { model, requests, directory, registry } = await fixture(t, (request) =>
+      request.tools?.length ? accepted : condensedReply, {
+      compactionSettings: settings,
+    }, "small");
+    const queue = new DurableQueueStore({ directory, instanceId: "condense-ready-roundtrip" });
+    const snapshot: CaptureSnapshot = { id: "condense-ready-roundtrip",
+      instanceId: "condense-ready-roundtrip",
+      context: { cwd: directory, sessionId: "session", branchId: "branch" },
+      entries: fullConversation, conversation: fullConversation,
+      conversationCoverage: "complete", finalEntryId: "entry-7", mode: "observe",
+      scope: "global", policy: "Submit.", modelVersion: model.version,
+      createdAt: new Date().toISOString() };
+    const queued = await queue.enqueue(snapshot);
+    await queue.checkpoint(queued.jobId, { compactedConversation: {
+      summary: bloatedSummary, summarizedThroughEntryId: "older-0",
+      retainedConversation: originals,
+    } });
+    const started = (await queue.getJob(queued.jobId))!;
+
+    // Act: prepareCapture condenses to ready; reopen queue and immediately run complete().
+    const outcome = await model.prepareCapture({ purpose: "capture", policy: "Submit.",
+      input: "TASK", conversation: started.snapshot.conversation, submission,
+      onConversationCompacted: async (view) => {
+        await queue.checkpoint(queued.jobId, { compactedConversation: view });
+      } });
+    const reopened = new DurableQueueStore({ directory, instanceId: "condense-ready-roundtrip" });
+    const reloaded = (await reopened.getJob(queued.jobId))!;
+    const extractor = new PiMemoryModel(registry, { provider: "opencode", id: "small" }, {
+      compactionSettings: settings,
+    });
+    const result = await extractor.complete({ purpose: "capture", policy: "Submit.",
+      input: "TASK", conversation: reloaded.snapshot.conversation, submission });
+
+    // Assert: exactly 1 condensation call in prepareCapture and 1 submission call in complete().
+    assert.equal(outcome, "ready");
+    assert.deepEqual(result, { answer: "Recorded." });
+    assert.equal(requests.length, 2);
+    assert.equal(requests[0]!.tools?.length ?? 0, 0);
+    assert.equal(requests[1]!.tools?.[0]?.function.name, "submit_result");
+    assert.match(requests[1]!.messages.map(messageText).join("\n"), /Use "a" and "b" decisions/);
+  });
+
+for (const badCase of ["truncated length", "tool under stop"] as const) {
+  test(`condensation rejects ${badCase} without checkpointing`, async t => {
+    // Arrange: length cutoff with short partial text or tool call under stop must never save.
+    const prior = { type: "capture_history_summary", id: "capture-summary:earlier",
+      throughEntryId: "earlier", summary: "BLOATED_PRIOR_SUMMARY ".repeat(140) };
+    let checkpoints = 0;
+    const { model, requests } = await fixture(t, () => badCase === "truncated length"
+      ? { content: "SHORT_PARTIAL_SUMMARY", finishReason: "length" }
+      : { toolCalls: [accepted], finishReason: "stop" }, {
+      compactionSettings: settings,
+    }, "small");
+
+    // Act.
+    await assert.rejects(model.prepareCapture({ purpose: "capture", policy: "Submit.",
+      input: "TASK", conversation: [prior, ...longConversation()], submission,
+      onConversationCompacted: async () => { checkpoints++; } }), (error: Error) => {
+      assert.match(String(error.cause), badCase === "truncated length" ? /length/ : /tool/i);
+      return true;
+    });
+
+    // Assert.
+    assert.equal(requests.length, 1);
+    assert.equal(checkpoints, 0);
+  });
+}
+
+for (const stopReason of ["length", "error", "aborted"] as const) {
+  test(`direct MemoryTaskContext condensation rejects ${stopReason} replies before checkpointing`,
+    async t => {
+      // Arrange: direct caller supplies an unvalidated completion callback returning partial text.
+      const { selected } = await fixture(t, () => "unused", {}, "small");
+      const priorText = "BLOATED_PRIOR_SUMMARY ".repeat(140);
+      const summaryMessage = memoryContext.compactedSummaryMessage(priorText, 0);
+      const retained = longConversation().map((record, index) =>
+        memoryContext.evidenceMessage(record, `Historical record ${index + 2}`, index + 1));
+      const task: Message = { role: "user", content: "TASK", timestamp: 100 };
+      const context: Context = { systemPrompt: "Submit.", messages: [summaryMessage, ...retained, task] };
+      const state = new memoryContext.MemoryTaskContext(selected, task, settings, 8_000, {
+        summary: priorText, summaryMessage, retainedMessages: retained,
+      });
+      let checkpoints = 0;
+
+      // Act.
+      await assert.rejects(state.prepareCapture(context, new AbortController().signal, undefined,
+        async () => ({
+          role: "assistant",
+          content: [{ type: "text", text: "SHORT_PARTIAL" }],
+          api: selected.api, provider: selected.provider, model: selected.id,
+          usage: { input: 10, output: 5, cacheRead: 0, cacheWrite: 0, totalTokens: 15,
+            cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } },
+          stopReason,
+          ...(stopReason === "error" ? { errorMessage: "PROVIDER_ERROR" } : {}),
+          timestamp: Date.now(),
+        }),
+        async () => { checkpoints++; }),
+      stopReason === "aborted" ? /aborted/ : stopReason === "error" ? /PROVIDER_ERROR/ : /token cap/);
+
+      // Assert.
+      assert.equal(checkpoints, 0);
+    });
+}
+
+test("one-token reserve is rejected consistently before any summary call", async t => {
+  // Arrange: floor(0.8 * 1) === 0 cannot support Pi's summary reply allowance.
+  const prior = { type: "capture_history_summary", id: "capture-summary:earlier",
+    throughEntryId: "earlier", summary: "BLOATED_PRIOR_SUMMARY ".repeat(140) };
+  const { model, requests } = await fixture(t, () => "SHORT", {
+    compactionSettings: { enabled: true, reserveTokens: 1, keepRecentTokens: 1_200 },
+  }, "small");
+
+  // Act & Assert.
+  await assert.rejects(model.prepareCapture({ purpose: "capture", policy: "Submit.", input: "TASK",
+    conversation: [prior, ...longConversation()], submission,
+    onConversationCompacted: async () => {} }), (error: Error) => {
+    assert.match(String(error.cause), /valid Pi compaction settings/);
+    return true;
+  });
+  assert.equal(requests.length, 0);
+});
+
+test("condensation accepts exact 25 percent reduction above trigger and rejects one token less",
+  async t => {
+    // Arrange: 4,000 chars = 1,000 est tokens (above 384 trigger); 75% is 750 est tokens (3,000 chars).
+    const prior = { type: "capture_history_summary", id: "capture-summary:earlier",
+      throughEntryId: "earlier", summary: "A".repeat(4_000) };
+    const passFixture = await fixture(t, () => "B".repeat(3_000), {
+      compactionSettings: settings,
+    }, "small");
+    const failFixture = await fixture(t, () => "B".repeat(3_004), {
+      compactionSettings: settings,
+    }, "small");
+
+    // Act & Assert.
+    const saved: CompactedConversation[] = [];
+    const passed = await passFixture.model.prepareCapture({ purpose: "capture", policy: "Submit.",
+      input: "TASK", conversation: [prior, ...longConversation()], submission,
+      onConversationCompacted: async (view) => { saved.push(view); } });
+    assert.equal(passed, "progress");
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0]!.summary.length, 3_000);
+
+    let failedSaves = 0;
+    await assert.rejects(failFixture.model.prepareCapture({ purpose: "capture", policy: "Submit.",
+      input: "TASK", conversation: [prior, ...longConversation()], submission,
+      onConversationCompacted: async () => { failedSaves++; } }), (error: Error) => {
+      assert.match(String(error.cause), /condense/);
+      return true;
+    });
+    assert.equal(failedSaves, 0);
+  });
+
+test("read continuation condenses a bloated intermediate summary without persisting history",
+  async t => {
+    // Arrange: read batches push context over the 8k window; first compaction returns a bloated
+    // summary (>384 est tokens), and a later read forces condensation before further compaction.
+    let taskCalls = 0;
+    let summaryCalls = 0;
+    let savedHistory = 0;
+    const { model, requests } = await fixture(t, (request) => {
+      if (!request.tools?.length) {
+        summaryCalls++;
+        return summaryCalls === 1 ? "BLOATED_READ_SUMMARY ".repeat(110) : "COMPACT_READ_SUMMARY";
+      }
+      if (++taskCalls <= 7) return { name: "inspect_source", arguments: { step: taskCalls } };
+      return accepted;
+    }, { compactionSettings: settings }, "small");
+
+    // Act.
+    const result = await model.complete({ purpose: "capture", policy: "CURRENT_POLICY",
+      input: { task: "CURRENT_TASK" }, submission,
+      onConversationCompacted: async () => { savedHistory++; },
+      readBatchContext: () => ({ step: taskCalls }),
+      readTools: [{ name: "inspect_source", description: "Read source evidence.",
+        parameters: Type.Object({ step: Type.Integer() }, { additionalProperties: false }),
+        execute: async (input) => {
+          const { step } = input as { step: number };
+          return { step, body: `STEP_${step}_BODY ${"Evidence detail. ".repeat(450)}` };
+        } }] });
+
+    // Assert: condensation ran in memory, fresh read survived, and no reusable history was saved.
+    assert.deepEqual(result, { answer: "Recorded." });
+    assert.equal(savedHistory, 0);
+    const summaries = requests.filter((request) => !request.tools?.length);
+    assert.ok(summaries.length >= 2);
+    const condensedCall = summaries.find((request) => {
+      const text = request.messages.map(messageText).join("\n");
+      return text.includes("BLOATED_READ_SUMMARY") && !text.includes("<conversation>");
+    });
+    assert.ok(condensedCall, "expected an in-memory condensation request for the bloated summary");
+    const finalText = requests.at(-1)!.messages.map(messageText).join("\n");
+    assert.match(finalText, /STEP_7_BODY/);
+    assert.match(finalText, /"step":7/);
+  });
+
+test("condensing an oversized prior summary returns ready immediately when context now fits",
+  async t => {
+    // Arrange: oversized prior summary pushes total context above the 8k window; shrinking it
+    // makes the entire remaining conversation fit without summarizing the new records.
+    const prior = { type: "capture_history_summary", id: "capture-summary:earlier",
+      throughEntryId: "earlier", summary: "BLOATED_PRIOR_SUMMARY ".repeat(1_000) };
+    const originals = Array.from({ length: 6 }, (_, index) => ({
+      id: `recent-${index}`, role: "user" as const,
+      text: `RECENT_${index} ${"Short recent evidence. ".repeat(60)}`,
+    }));
+    const saved: CompactedConversation[] = [];
+    const { model, requests } = await fixture(t, () => "TINY_CONDENSED_SUMMARY", {
+      compactionSettings: settings,
+    }, "small");
+
+    // Act.
+    const outcome = await model.prepareCapture({ purpose: "capture", policy: "Submit.",
+      input: "TASK", conversation: [prior, ...originals], submission,
+      onConversationCompacted: async (view) => { saved.push(view); } });
+
+    // Assert: one condense call checkpoints the smaller summary and reports ready.
+    assert.equal(outcome, "ready");
+    assert.equal(requests.length, 1);
+    assert.equal(saved.length, 1);
+    assert.equal(saved[0]!.summarizedThroughEntryId, "earlier");
+    assert.equal(saved[0]!.summary, "TINY_CONDENSED_SUMMARY");
+    assert.deepEqual(saved[0]!.retainedConversation, originals);
+  });
+
+for (const badReply of ["barely smaller", "tool call", "empty"] as const) {
+  test(`oversized summary condensation rejects ${badReply} reply without checkpointing`, async t => {
+    // Arrange: condensation must shrink meaningfully instead of causing an endless progress loop.
+    const bloated = "BLOATED_PRIOR_SUMMARY ".repeat(140);
+    const prior = { type: "capture_history_summary", id: "capture-summary:earlier",
+      throughEntryId: "earlier", summary: bloated };
+    let checkpoints = 0;
+    const { model, requests } = await fixture(t, () => badReply === "barely smaller"
+      ? bloated.slice(0, -10) : badReply === "tool call" ? accepted : "   ", {
+      compactionSettings: settings,
+    }, "small");
+
+    // Act.
+    await assert.rejects(model.prepareCapture({ purpose: "capture", policy: "Submit.",
+      input: "TASK", conversation: [prior, ...longConversation()], submission,
+      onConversationCompacted: async () => { checkpoints++; } }), (error: Error) => {
+      const expected = badReply === "barely smaller" ? /condense/ :
+        badReply === "tool call" ? /tool/i : /empty summary/;
+      assert.match(String(error.cause), expected);
+      return true;
+    });
+
+    // Assert.
+    assert.equal(requests.length, 1);
+    assert.equal(checkpoints, 0);
+  });
+}
+
+test("multi-chunk compaction in complete condenses a bloated intermediate summary before continuing",
+  async t => {
+    // Arrange: chunk 1 produces a bloated summary (>384 est tokens on the 8k model) while still
+    // leaving records to compact; chunk 2 must condense it before chunk 3 extends with more records.
+    let compactionCall = 0;
+    const { model, requests } = await fixture(t, (request) => {
+      if (request.tools?.length) return accepted;
+      compactionCall++;
+      if (compactionCall === 1) return "INTERMEDIATE_BLOATED ".repeat(110);
+      if (compactionCall === 2) return "COMPACT_MID_SUMMARY";
+      return "FINAL_COMPACT_SUMMARY";
+    }, { compactionSettings: settings }, "small");
+
+    // Act.
+    const result = await model.complete({ purpose: "capture", policy: "Submit.", input: "TASK",
+      conversation: longConversation(), submission });
+
+    // Assert: the second compaction call condensed the bloated summary before the next records.
+    assert.deepEqual(result, { answer: "Recorded." });
+    const summaries = requests.filter((request) => !request.tools?.length);
+    assert.ok(summaries.length >= 3);
+    const secondPrompt = summaries[1]!.messages.map(messageText).join("\n");
+    assert.match(secondPrompt, /INTERMEDIATE_BLOATED/);
+    assert.doesNotMatch(secondPrompt, /<conversation>/);
+    const thirdPrompt = summaries[2]!.messages.map(messageText).join("\n");
+    assert.match(thirdPrompt, /COMPACT_MID_SUMMARY/);
+    assert.doesNotMatch(thirdPrompt, /INTERMEDIATE_BLOATED/);
   });

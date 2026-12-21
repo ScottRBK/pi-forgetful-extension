@@ -369,14 +369,20 @@ The extension-owned capture queue must be durable before automatic mode is enabl
    matching source boundary; retain recent messages and original unprocessed evidence. Persist
    private-model compaction so stages and retries can reuse its summary plus unchanged tail.
    Before preparing still-unextracted queued work, atomically refresh its model view from a newer
-   completed branch summary whose boundary lies within the pinned originals. Preserve all pending
-   evidence and the exact suffix; never regress local summary progress or reset outcomes/receipts.
+   completed branch summary whose boundary lies within the pinned originals—or from a shorter
+   completed condensation that explicitly replaced that exact cached prior summary at the same
+   boundary. Preserve all pending evidence and the exact suffix; never regress local summary
+   progress or reset outcomes/receipts.
    Legacy entries-only or partial histories stay unchanged; reuse cannot establish native coverage.
    This also applies to tasks enqueued before the successful summary existed. No model/policy
    version compatibility keys or queue migration are required.
    Initial capture preparation performs at most one summary request per slice. Checkpoint each
-   accepted, reducing summary and its exact advancing source boundary before the next slice.
-   Partial progress belongs to that job, not the reusable branch cache. A progress-only yield
+   accepted, reducing summary before the next slice—either advancing the exact source boundary or
+   condensing an oversized leading summary in place while keeping the source tail unchanged.
+   Partial progress belongs to that job, not the reusable branch cache. On successful completion,
+   branch cache publication advances forward and may replace an equal-boundary cache only with a
+   strictly shorter condensation (recording the replaced prior digest so backlogged jobs can reuse
+   it without re-condensing). A progress-only yield
    spends neither a failure attempt nor the extraction-call allowance; real failures still count.
    Keep original native source records separately from that model view, preserving images, tool
    arguments and failures until success or exhausted attempts. Conflicts verify origin against
@@ -767,7 +773,13 @@ returned submissions into incomplete JSON. This does not change the main Pi sess
 remains to summarize, shrink the reply allowance if input fits; reject input that leaves no room for
 a reply. History summary requests are the exception: each keeps Pi's full summary reply (80% of
 `reserveTokens`, capped by `model.maxTokens`). A batch that cannot fit with it splits between whole
-records; a reply cut to the space left can stop at the provider's length limit.
+records; a reply cut to the space left can stop at the provider's length limit. Summary prompts
+direct compact consolidation of older completed history rather than unbounded appending. When a
+prior summary already exceeds the condensation trigger (the smaller of 4,000 estimated tokens and
+40% of the summary reply allowance) while older records still need compaction, a dedicated
+condensation request shrinks the prior summary in place before additional records are merged. A
+condensation reply must meaningfully reduce the prior summary (to the trigger or by at least 25%)
+and shrink overall context; otherwise preparation fails explicitly instead of looping.
 Current task instructions and tool schemas are preserved. Historical
 images use native blocks for capable models, including during summarization. Unsupported images
 or indivisible records that cannot fit fail explicitly; evidence is never silently clipped.
@@ -776,8 +788,11 @@ context, not new source evidence. Pi/provider capacity failures remain failure-o
 
 Initial capture history has a separate bounded preparation phase before extraction is charged.
 One slice makes at most one successful summary request under the three-minute timeout and durably
-checkpoints accepted progress. Extraction and its private investigation/read continuations retain
-one shared task deadline; recall deadlines are unchanged. Empty, nonreducing, nonadvancing or
+checkpoints accepted progress (advancing the source boundary, or replacing an oversized leading
+summary in place with its condensed text while leaving the source tail unchanged). Live and
+reloaded historical summaries share one canonical message representation so readiness matches the
+next extraction request. Extraction and its private investigation/read continuations retain
+one shared task deadline; recall deadlines are unchanged. Empty, nonreducing, unshrunk or
 indivisible oversized input is a real failure, never an endless progress yield. Recognised native provider replay fields and assistant thinking blocks are excluded from automatic
 model-facing history and private compaction summaries while other readable content, source identity,
 arbitrary tool payloads, explicit `read_capture_evidence` reads and original session/evidence files
