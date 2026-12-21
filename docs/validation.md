@@ -31,9 +31,11 @@ parsing, queue-file integrity and independent CLI/MCP access are outside this li
 `SKIP if capture is off, no new completed answer exists, or the saved position is off-branch.`
 `SKIP duplicate snapshots for the same session, branch and final entry.`
 
-**C5. Evidence references and candidate envelope** (`src/capture.ts:840-920`; `src/snapshot.ts:314-316`)
+**C5. Evidence references and candidate envelope** (`src/capture.ts:435-510, 880-1000`; `src/snapshot.ts:314-316`)
 `REQUIRE 1-8 saved evidence IDs; exclude assistant text, memory operations and excluded entries.`
-`REQUIRE maintenance items to provide a nonblank searchDescription; memory candidates forbid searchDescription and require title, content, context, keywords and tags keys to be present (Forgetful validates their values, types, lengths and counts).`
+`SEPARATE memory candidates (candidates[]) from maintenance-only lookups (optional maintenance[]).`
+`REQUIRE candidates[] to include title, content, context, keywords and tags keys without kind or searchDescription (Forgetful validates their values, types, lengths and counts); REQUIRE maintenance[] to provide a nonblank searchDescription without memory payload fields.`
+`IN submit_capture_correction: memory corrections accept candidate only; maintenance-originated corrections accept exactly one of candidate or maintenance, requiring candidate with complete memory fields for create, supersede or reusing a rejected merge composition.`
 
 **C8. Destination project** (`src/capture.ts:1359-1371`; `src/extension.ts:2465-2481`)
 `USE the current project unless the model selects another matching existing project ID/name.`

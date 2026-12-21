@@ -14,7 +14,7 @@ Mode: exclude.
 Saved detector version: 2.
 Test paths: `scripts/forgetful-test-server.py`, `test`.
 Keep paths: none.
-Calls removed by test filtering: 837. Type relationships removed: 201.
+Calls removed by test filtering: 838. Type relationships removed: 201.
 
 - `scripts/forgetful-test-server.py`: 4 source occurrences (test-path).
 - `test/async-recall-pi-integration.test.ts`: 16 source occurrences (test-path).
@@ -23,7 +23,7 @@ Calls removed by test filtering: 837. Type relationships removed: 201.
 - `test/capture-backlog-history-pi.test.ts`: 13 source occurrences (test-path).
 - `test/capture-batches.test.ts`: 8 source occurrences (test-path).
 - `test/capture-cancellation.test.ts`: 8 source occurrences (test-path).
-- `test/capture-candidate-envelope.test.ts`: 7 source occurrences (test-path).
+- `test/capture-candidate-envelope.test.ts`: 12 source occurrences (test-path).
 - `test/capture-cleanup-pi.test.ts`: 6 source occurrences (test-path).
 - `test/capture-context-pi.test.ts`: 2 source occurrences (test-path).
 - `test/capture-context.test.ts`: 10 source occurrences (test-path).
@@ -1166,6 +1166,8 @@ classDiagram
         captureResource(raw: unknown, kind: string, index: number) Type9
         captureEvidenceError(ids: string[], snapshot: CaptureSnapshot) Type150
         missingMemoryFields(value: Type9) string[]
+        hasCandidateResources(candidate: CaptureCandidate) boolean
+        stripMaintenanceEnvelope(candidate: CaptureCandidate) CaptureCandidate
         overlapSearchQuery(candidate: CaptureCandidate, destination: number) Type154
         eligibleCandidate(Signature90)
         parseCandidates(Signature91)
@@ -3564,7 +3566,7 @@ classDiagram
     c0081 ..> c0086 : 4 relationships (see list)
     c0081 ..> c0087 : resolveDestination() constructs MissingCaptureDestination
     c0081 ..> c0088 : 6 relationships (see list)
-    c0081 ..> c0089 : 113 relationships (see list)
+    c0081 ..> c0089 : 117 relationships (see list)
     c0081 --> c0104 : field getMode
     c0081 ..> c0104 : 3 relationships (see list)
     c0081 ..> c0105 : 8 relationships (see list)
@@ -3621,7 +3623,7 @@ classDiagram
     c0089 ..> c0041 : overlapCandidate() calls withContentLength()
     c0089 ..> c0053 : type in parseCandidates
     c0089 ..> c0054 : 3 relationships (see list)
-    c0089 ..> c0060 : 9 relationships (see list)
+    c0089 ..> c0060 : 11 relationships (see list)
     c0089 ..> c0064 : 7 relationships (see list)
     c0089 ..> c0072 : type in reusableMergeComposition
     c0089 ..> c0084 : type in conflictResolutionEvidence
@@ -4291,8 +4293,8 @@ classDiagram
 - c0050: `MergeExecution` — `src/capture-merge.ts`:49
 - c0051: `MergeWriteUncertain` — `src/capture-merge.ts`:18
 - c0052: `src/capture-merge.ts` — `src/capture-merge.ts`:1
-- c0053: `CandidateExtraction` — `src/capture.ts`:922
-- c0054: `CandidateValidation` — `src/capture.ts`:805
+- c0053: `CandidateExtraction` — `src/capture.ts`:974
+- c0054: `CandidateValidation` — `src/capture.ts`:829
 - c0055: `CaptureAction` — `src/capture.ts`:81
 - c0056: `CaptureActivityPhase` — `src/capture.ts`:179
 - c0057: `CaptureAdvanceInput` — `src/capture.ts`:325
@@ -4319,7 +4321,7 @@ classDiagram
 - c0078: `CaptureRelationshipResource` — `src/capture.ts`:121
 - c0079: `CaptureResolveResult` — `src/capture.ts`:314
 - c0080: `CaptureResourceReuse` — `src/capture.ts`:125
-- c0081: `CaptureService` — `src/capture.ts`:1321
+- c0081: `CaptureService` — `src/capture.ts`:1386
 - c0082: `CaptureServiceOptions` — `src/capture.ts`:181
 - c0083: `CaptureUncertainWrite` — `src/capture.ts`:355
 - c0084: `ConflictResolutionEvidence` — `src/capture.ts`:280
@@ -5754,6 +5756,7 @@ classDiagram
 - c0081 ..> c0089: `composeMerge() calls decisionConflictIds()`
 - c0081 ..> c0089: `composeMerge() calls evidenceForIds()`
 - c0081 ..> c0089: `composeMerge() calls record()`
+- c0081 ..> c0089: `composeMerge() calls stripMaintenanceEnvelope()`
 - c0081 ..> c0089: `correctCandidateFailures() calls isFinalOutcome()`
 - c0081 ..> c0089: `correctedCaptureOutcome() calls decisionConflictIds()`
 - c0081 ..> c0089: `correctedCaptureOutcome() calls record()`
@@ -5840,7 +5843,10 @@ classDiagram
 - c0081 ..> c0089: `reviewExecutionFailure() calls correctionOutcomeForModel()`
 - c0081 ..> c0089: `reviewExecutionFailure() calls eligibleEvidenceFor()`
 - c0081 ..> c0089: `reviewExecutionFailure() calls evidenceForIds()`
+- c0081 ..> c0089: `reviewExecutionFailure() calls hasCandidateResources()`
 - c0081 ..> c0089: `reviewExecutionFailure() calls record()`
+- c0081 ..> c0089: `reviewExecutionFailure() calls reusableMergeComposition()`
+- c0081 ..> c0089: `reviewExecutionFailure() calls stripMaintenanceEnvelope()`
 - c0081 ..> c0089: `reviewLinks() calls record()`
 - c0081 ..> c0089: `saveCorrectableFailure() calls record()`
 - c0081 ..> c0089: `saveCorrectableFailure() calls scrubError()`
@@ -6210,11 +6216,13 @@ classDiagram
 - c0089 ..> c0060: `type in captureProvenance`
 - c0089 ..> c0060: `type in citedEntryIds`
 - c0089 ..> c0060: `type in eligibleCandidate`
+- c0089 ..> c0060: `type in hasCandidateResources`
 - c0089 ..> c0060: `type in memoryInput`
 - c0089 ..> c0060: `type in overlapCandidate`
 - c0089 ..> c0060: `type in overlapSearchQuery`
 - c0089 ..> c0060: `type in sharedSourceEvidence`
 - c0089 ..> c0060: `type in sourceEvidence`
+- c0089 ..> c0060: `type in stripMaintenanceEnvelope`
 - c0089 ..> c0064: `type in applyEnrichmentDecision`
 - c0089 ..> c0064: `type in applyEquivalentCandidate`
 - c0089 ..> c0064: `type in citedEntryIds`
@@ -9042,8 +9050,8 @@ classDiagram
 - Signature61: `-processCandidate(job: QueueJob, candidate: CaptureCandidate, outcome: unknown)
   Promise<QueueJob>`
 - Signature62: `-correctedCaptureOutcome(outcome: Record<string, unknown>, corrected: { candidate:
-  CaptureCandidate; decision?: CaptureDecision }, rejectedMerge: CaptureMergePlan | undefined)
-  Record<string, unknown>`
+  CaptureCandidate; decision?: CaptureDecision }, rejectedMerge: CaptureMergePlan | undefined,
+  savedCandidate: CaptureCandidate) Record<string, unknown>`
 - Signature63: `-saveCorrectableFailure(job: QueueJob, candidate: CaptureCandidate, error: unknown)
   Promise<QueueJob | undefined>`
 - Signature64: `-recordCandidateFailure(currentJob: QueueJob, candidate: CaptureCandidate, error:
@@ -9101,8 +9109,8 @@ classDiagram
   Promise<CaptureResolveResult>`
 - Signature89: `sharedSourceEvidence(candidates: CaptureCandidate[], snapshot: CaptureSnapshot)
   EvidenceEntry[]`
-- Signature90: `eligibleCandidate(value: unknown, snapshot: CaptureSnapshot, index: number)
-  CandidateValidation<CaptureCandidate>`
+- Signature90: `eligibleCandidate(value: unknown, snapshot: CaptureSnapshot, index: number,
+  expectedKind: "memory" | "maintenance") CandidateValidation<CaptureCandidate>`
 - Signature91: `parseCandidates(value: unknown, snapshot: CaptureSnapshot, onCandidate: (id: string,
   raw: unknown, reason?: string) => void) CandidateExtraction`
 - Signature92: `captureCandidateSubmission(snapshot: CaptureSnapshot, recordRejection: (reason:

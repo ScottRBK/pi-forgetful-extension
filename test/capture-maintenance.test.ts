@@ -12,9 +12,9 @@ import { realOptions, startForgetful } from "./real-forgetful.ts";
 
 const fact = { title: "Temporary workaround", content: "Disable retries until the fix ships.",
   context: "Temporary mitigation", keywords: ["retries"], tags: [], importance: 7 };
-const maintenance = { id: "maintenance", kind: "maintenance",
+const maintenance = { id: "maintenance",
   searchDescription: "Temporary retry workaround", sourceEntryIds: ["user"],
-} satisfies CaptureCandidate;
+};
 const reason = "The retry fix shipped; the temporary workaround no longer applies.";
 function snapshot(project: { id: number; name: string }): CaptureSnapshot {
   return { id: "maintenance", instanceId: "maintenance", mode: "auto", scope: "global",
@@ -38,8 +38,9 @@ function retireModel(ids: number[]) {
   return { async complete(request: ModelRequest) {
       await request.readTools?.find(tool => tool.name === "report_capture_execution_failure")
         ?.execute({}, new AbortController().signal);
-    const response = request.purpose === "capture" ? { candidates: [maintenance] }
-      : request.submission.name === "submit_capture_correction" ? { candidate: maintenance }
+    const response = request.purpose === "capture"
+      ? { candidates: [], maintenance: [maintenance] }
+      : request.submission.name === "submit_capture_correction" ? { maintenance }
       : { action: "retire", conflictingMemoryIds: ids, reason };
     request.submission.validate(response);
     return response;
@@ -402,18 +403,26 @@ for (const action of ["retire", "merge"] as const) {
         if (request.submission.name === "submit_capture_correction") {
           correctionError = (request.input as any).outcome.executionFailure;
           // A changed target selection cannot discard completed writes.
-          return { candidate: (request.input as any).candidate,
-            decision: { action: "skip", reason: "Do not create anything else." } };
+          const draft = (request.input as any).candidate;
+          const decision = { action: "skip", reason: "Do not create anything else." };
+          const response = action === "retire"
+            ? { maintenance: draft, decision }
+            : { candidate: draft, decision };
+          request.submission.validate(response);
+          return response;
         }
         return complete(request);
       };
       const service = new CaptureService({ client, queue, instanceId: "maintenance", model });
       // Act: restart after the rejected second target, retaining the first receipt.
       const queued = await service.enqueue(snapshot(project));
-      await service.checkpoint();
+      const first = await service.checkpoint();
+      assert.deepEqual(first.errors, []);
       const reopened = new DurableQueueStore({ directory, instanceId: "maintenance" });
-      await new CaptureService({ client, queue: reopened, instanceId: "maintenance", model })
-        .checkpoint();
+      const secondRun = await new CaptureService({
+        client, queue: reopened, instanceId: "maintenance", model,
+      }).checkpoint();
+      assert.deepEqual(secondRun.errors, []);
       // Assert: the original service body reaches correction, and completed work is not replayed.
       const job = (await reopened.getJob(queued.jobId))!;
       assert.match(correctionError, /selected target rejected by server/);
@@ -919,7 +928,7 @@ test("another candidate's completed retirement does not freeze a rejected merge 
         let response: unknown;
         switch (request.submission.name) {
           case "submit_capture_candidates":
-            response = { candidates: [maintenance, addition] };
+            response = { candidates: [addition], maintenance: [maintenance] };
             break;
           case "submit_capture_decisions":
             response = { decisions: [
@@ -930,6 +939,8 @@ test("another candidate's completed retirement does not freeze a rejected merge 
             ] };
             break;
           case "submit_capture_merge":
+            assert.equal((await client.get(retired.id)).is_obsolete, true,
+              "Retirement must complete before the separate merge is composed and rejected");
             response = { ...combined, content: 123 };
             break;
           case "submit_capture_correction":
@@ -1132,7 +1143,7 @@ test("retirement preflights every target and corrects an invalid selection witho
       assert.equal(deletes, 0, "Every target must be preflighted before the first DELETE");
       assert.equal((await api.get(old.id)).is_obsolete, false);
       correction = (request.input as any).outcome.executionFailure;
-      const response = { candidate: maintenance,
+      const response = { maintenance,
         decision: { action: "retire", conflictingMemoryIds: [old.id], reason } };
       request.submission.validate(response);
       return response;

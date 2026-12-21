@@ -38,10 +38,12 @@ export function mergeFitRule(limits: ForgetfulFieldLimits | undefined): string {
     `and its minimum-version guard has ${add}; ${high} + ${add} = ${high + add} is over ` +
     `${content} and the guard repeats nothing, so create.` : "";
   return ` Length check before every merge: add the content_length of each selected memory and ` +
-    `of the candidate. A sum of at most ${content} can fit. With a sum over ${content}, merge ` +
-    `only if repeated or replaced text clearly covers the excess. If not, choose create, also ` +
-    `for the same subject: the selected memories stay unchanged and the candidate becomes a ` +
-    `separate memory.${example}`;
+    `of the candidate (maintenance-only lookups have no content_length and contribute 0). A sum ` +
+    `of at most ${content} can fit. With a sum over ${content}, merge ` +
+    `only if repeated or replaced text clearly covers the excess. If not, choose create when ` +
+    `there is new knowledge to save, also for the same subject (the selected memories stay ` +
+    `unchanged and the candidate becomes a separate memory), or skip for maintenance-only work ` +
+    `with no new fact.${example}`;
 }
 
 /** Composition text: a merge over the content limit is rewritten, not joined. */

@@ -621,9 +621,11 @@ test("capture candidate submission retries through the durable checkpoint flow",
   assert.match(candidateTool?.description ?? "", /eligible evidence IDs/i);
   assert.match(contexts[0]?.systemPrompt ?? "", /Assistant text.*cannot serve as evidence/i);
   const candidateParameters = candidateTool?.parameters as {
+    required?: string[];
     properties?: {
       candidates?: {
         items?: {
+          required?: string[];
           properties?: Record<string, {
             description?: string;
             enum?: string[];
@@ -631,15 +633,31 @@ test("capture candidate submission retries through the durable checkpoint flow",
           }>;
         };
       };
+      maintenance?: {
+        items?: {
+          required?: string[];
+          properties?: Record<string, {
+            description?: string;
+            type?: string;
+          }>;
+        };
+      };
     };
   };
+  assert.deepEqual(candidateParameters.required, ["candidates"]);
   const candidateProperties = candidateParameters.properties?.candidates?.items?.properties ?? {};
   assert.deepEqual(
-    Object.keys(candidateProperties).slice(0, 4),
-    ["id", "title", "content", "context"],
+    Object.keys(candidateProperties).slice(0, 6),
+    ["id", "title", "content", "context", "keywords", "tags"],
   );
-  const required = (candidateParameters.properties?.candidates?.items as any).required;
-  assert.deepEqual(required, ["sourceEntryIds"]);
+  assert.equal(candidateProperties.kind, undefined);
+  assert.equal(candidateProperties.searchDescription, undefined);
+  const required = candidateParameters.properties?.candidates?.items?.required;
+  assert.deepEqual(required, ["title", "content", "context", "keywords", "tags", "sourceEntryIds"]);
+  const maintenanceItems = candidateParameters.properties?.maintenance?.items;
+  assert.deepEqual(maintenanceItems?.required, ["searchDescription", "sourceEntryIds"]);
+  assert.equal(maintenanceItems?.properties?.title, undefined);
+  assert.equal(maintenanceItems?.properties?.kind, undefined);
   for (const name of ["title", "content", "context", "keywords", "tags"]) {
     assert.equal((candidateProperties[name] as any)?.maxLength, undefined);
   }

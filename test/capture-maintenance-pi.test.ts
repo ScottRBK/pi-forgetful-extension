@@ -97,13 +97,15 @@ for (const action of ["retire", "merge"] as const) {
               extractionErrorSeen ||= context.messages.some((message) =>
                 message.role === "toolResult" && message.isError);
               const source = input.eligibleEvidence.find((entry: any) => entry.role === "user");
-              args = { candidates: [action === "retire" ? { id: "maintenance",
-                kind: "maintenance", searchDescription: "Temporary retry workaround",
-                sourceEntryIds: [source.id] } : { id: "maintenance", title: "Retry policy",
-                content: "Add jitter.", context: "Adopted improvement", keywords: [], tags: [],
-                sourceEntryIds: [source.id] }] };
+              args = action === "retire"
+                ? { candidates: [], maintenance: [{ id: "maintenance",
+                  searchDescription: "Temporary retry workaround",
+                  sourceEntryIds: [source.id] }] }
+                : { candidates: [{ id: "maintenance", title: "Retry policy",
+                  content: "Add jitter.", context: "Adopted improvement", keywords: [], tags: [],
+                  sourceEntryIds: [source.id] }] };
               if (action === "retire" && extractionAttempts === 1)
-                delete args.candidates[0].searchDescription;
+                delete args.maintenance[0].searchDescription;
             } else if (name === "submit_capture_decision") args = {
               action, conflictingMemoryIds: action === "retire" ? [1, 3] : [1],
               reason: "User confirmed the maintenance." };

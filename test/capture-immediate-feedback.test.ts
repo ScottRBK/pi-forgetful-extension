@@ -387,7 +387,7 @@ for (const { entityId, error } of rejectedEntityIds) {
 test("maintenance merge correction requires the complete composition before another POST",
   realOptions, async (t) => {
     // Arrange: a maintenance item selects a merge, whose complete composition is rejected.
-    const maintenance = { id: "maintenance", kind: "maintenance",
+    const maintenance = { id: "maintenance",
       searchDescription: "Consolidate storage policy", sourceEntryIds: ["user"] };
     const combined = { title: "Storage policy", content: "Use SQLite with bounded retries.",
       context: "Consolidated adopted policy", keywords: ["storage"], tags: [], importance: 8 };
@@ -397,7 +397,7 @@ test("maintenance merge correction requires the complete composition before anot
     const f = await fixture(t, context => {
       const name = task(context);
       if (name === "submit_capture_candidates") return { name, arguments: {
-        candidates: [maintenance] } };
+        candidates: [], maintenance: [maintenance] } };
       if (name === "submit_capture_decision") return { name, arguments: {
         action: "merge", conflictingMemoryIds: [oldId],
         reason: "Consolidate the storage policy." } };
@@ -409,8 +409,9 @@ test("maintenance merge correction requires the complete composition before anot
       if (!context.messages.some(message => message.role === "toolResult"))
         return { name: "report_capture_execution_failure", arguments: {} };
       corrections++;
-      return { name, arguments: { candidate: corrections === 1 ? maintenance
-        : { ...maintenance, ...combined } } };
+      return { name, arguments: corrections === 1
+        ? { maintenance }
+        : { candidate: { id: "maintenance", sourceEntryIds: ["user"], ...combined } } };
     });
     oldId = (await f.setup.create({ ...combined, project_ids: [f.project.id] })).id;
     const service = new CaptureService({ ...f, instanceId });
@@ -446,8 +447,9 @@ test("maintenance merge correction requires the complete composition before anot
 test("legacy maintenance merge with missing composed fields recovers after queue reopen",
   realOptions, async (t) => {
     // Arrange: obtain a real rejected merge and reproduce its legacy incomplete saved plan.
-    const maintenance = { id: "maintenance", kind: "maintenance",
+    const maintenance = { id: "maintenance",
       searchDescription: "Consolidate storage policy", sourceEntryIds: ["user"] };
+    const legacyMaintenance = { ...maintenance, kind: "maintenance" as const };
     const combined = { title: "Recovered storage policy",
       content: "Use SQLite with bounded retries.",
       context: "Consolidated adopted policy", keywords: ["storage"], tags: [], importance: 8 };
@@ -458,7 +460,7 @@ test("legacy maintenance merge with missing composed fields recovers after queue
     const f = await fixture(t, context => {
       const name = task(context);
       if (name === "submit_capture_candidates") return { name, arguments: {
-        candidates: [maintenance] } };
+        candidates: [], maintenance: [maintenance] } };
       if (name === "submit_capture_decision") return { name, arguments: {
         action: "merge", conflictingMemoryIds: [oldId],
         reason: "Consolidate the storage policy." } };
@@ -474,7 +476,9 @@ test("legacy maintenance merge with missing composed fields recovers after queue
       corrections++;
       const report = context.messages.find(message => message.role === "toolResult");
       assert.match(JSON.stringify(report?.content), /HTTP 400/);
-      return { name, arguments: { candidate: { ...maintenance, ...combined } } };
+      return { name, arguments: {
+        candidate: { id: "maintenance", sourceEntryIds: ["user"], ...combined },
+      } };
     });
     oldId = (await f.setup.create({ ...combined, project_ids: [f.project.id] })).id;
     const service = new CaptureService({ ...f, instanceId, maxModelCalls: 3 });
@@ -490,7 +494,7 @@ test("legacy maintenance merge with missing composed fields recovers after queue
     try { await f.client.create(incomplete as any); }
     catch (error) { legacyError = (error as Error).message; }
     assert.match(legacyError, /HTTP 400/);
-    const legacy = { ...saved, mergePlan: { ...saved.mergePlan, candidate: maintenance },
+    const legacy = { ...saved, mergePlan: { ...saved.mergePlan, candidate: legacyMaintenance },
       creation: { status: "rejected", input: incomplete, error: legacyError },
       executionFailure: legacyError };
     delete legacy.correctionCycle;
