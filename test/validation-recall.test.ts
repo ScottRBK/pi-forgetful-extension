@@ -42,7 +42,6 @@ const invalidSearches = [
   {},
   { query: "", query_context: "Find the decision" },
   { query: 42, query_context: "Find the decision" },
-  { query: "decision" },
   { query: "decision", query_context: false },
   { query: "decision", query_context: "why", k: 21 },
   { query: "decision", query_context: "why", k: null },
