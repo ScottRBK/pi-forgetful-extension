@@ -31,8 +31,9 @@ parsing, queue-file integrity and independent CLI/MCP access are outside this li
 `SKIP if capture is off, no new completed answer exists, or the saved position is off-branch.`
 `SKIP duplicate snapshots for the same session, branch and final entry.`
 
-**C5. Evidence references** (`src/capture.ts:579-595`; `src/snapshot.ts:314-316`)
+**C5. Evidence references and candidate envelope** (`src/capture.ts:840-920`; `src/snapshot.ts:314-316`)
 `REQUIRE 1-8 saved evidence IDs; exclude assistant text, memory operations and excluded entries.`
+`REQUIRE maintenance items to provide a nonblank searchDescription; memory candidates forbid searchDescription and require title, content, context, keywords and tags keys to be present (Forgetful validates their values, types, lengths and counts).`
 
 **C8. Destination project** (`src/capture.ts:1359-1371`; `src/extension.ts:2465-2481`)
 `USE the current project unless the model selects another matching existing project ID/name.`
@@ -40,9 +41,9 @@ parsing, queue-file integrity and independent CLI/MCP access are outside this li
 
 ## Capture: deciding what to save
 
-**C11. Overlap decisions** (`src/capture.ts:801-815, 1955-1980`)
-`REQUIRE create / skip / supersede / escalate; in a batch, one decision per supplied candidate.`
-`REJECT duplicate, missing or invented candidate IDs.`
+**C11. Overlap decisions** (`src/capture.ts:1780-1805, 2290-2390`)
+`REQUIRE create / skip / merge / supersede / retire / escalate; in a batch, one decision per supplied candidate.`
+`REJECT duplicate, missing or invented candidate IDs, and create/supersede on maintenance-only candidates missing memory keys.`
 
 **C15. Enrichment** (`src/capture.ts:1472-1480`)
 `REQUIRE enrichment to use skip with an explicit memory or sibling-candidate target.`

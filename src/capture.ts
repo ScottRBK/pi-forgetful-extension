@@ -395,8 +395,9 @@ const MAX_RICH_RELATIONSHIPS = 12;
 const SUBMIT_CAPTURE_CANDIDATES = "submit_capture_candidates";
 const CAPTURE_CANDIDATES_DESCRIPTION =
   "Submit memories or maintenance-only items supported by one to eight eligible evidence IDs. " +
-  "For maintenance use kind:maintenance and searchDescription, without inventing a new fact. " +
-  "Use [] when nothing durable changed. Keep resource keys stable.";
+  "Memory candidates must include title, content, context, keywords and tags, without " +
+  "searchDescription. For maintenance-only items with no new fact, use kind:maintenance and " +
+  "searchDescription. Use [] when nothing durable changed. Keep resource keys stable.";
 // Private envelopes and evidence stay validated. Stored payload fields belong to Forgetful.
 const CAPTURE_RESOURCE_PROVENANCE = {
   key: Type.Optional(Type.Any()),
@@ -426,16 +427,22 @@ const CAPTURE_RELATIONSHIP_RESOURCE = Type.Object({
 });
 const CAPTURE_CANDIDATE = Type.Object({
   id: Type.Optional(Type.Any()),
-  title: Type.Optional(Type.Any({ description: "Required string: concise title." })),
-  content: Type.Optional(Type.Any({ description: "Required string: one self-contained concept. " +
-    "Name its subject, so that it is clear without another memory." })),
+  title: Type.Optional(Type.Any({
+    description: "Required for memory candidates (string): concise title.",
+  })),
+  content: Type.Optional(Type.Any({
+    description: "Required for memory candidates (string): one self-contained concept. " +
+      "Name its subject, so that it is clear without another memory.",
+  })),
   context: Type.Optional(Type.Any({
-    description: "Required string: why this matters and when it applies.",
+    description: "Required for memory candidates (string): why this matters and when it applies.",
   })),
   keywords: Type.Optional(Type.Any({
-    description: "Required string array: search terms; [] allowed.",
+    description: "Required for memory candidates (string array): search terms; [] allowed.",
   })),
-  tags: Type.Optional(Type.Any({ description: "Required string array: categories; [] allowed." })),
+  tags: Type.Optional(Type.Any({
+    description: "Required for memory candidates (string array): categories; [] allowed.",
+  })),
   importance: Type.Optional(Type.Any({
     description: "Whole-number score 1-10, not a 0-1 probability; omit for default 7.",
   })),
@@ -456,12 +463,18 @@ const CAPTURE_CANDIDATE = Type.Object({
   documents: Type.Optional(Type.Array(CAPTURE_DOCUMENT_RESOURCE)),
   codeArtifacts: Type.Optional(Type.Array(CAPTURE_CODE_RESOURCE)),
   relationships: Type.Optional(Type.Array(CAPTURE_RELATIONSHIP_RESOURCE)),
-  kind: Type.Optional(StringEnum(["memory", "maintenance"] as const)),
+  kind: Type.Optional(StringEnum(["memory", "maintenance"] as const, {
+    description: 'Omit or use "memory" when proposing a new or updated fact (requires title, ' +
+      'content, context, keywords and tags; do not set searchDescription). Use "maintenance" ' +
+      "ONLY when retiring or consolidating existing memories with no new fact to save.",
+  })),
   searchDescription: Type.Optional(Type.String({ minLength: 1,
-    description: "For maintenance-only evidence: describe existing knowledge to search. " +
-      "No new title, content, context, keywords or tags are required." })),
+    description: 'ONLY for kind:"maintenance" (forbidden on memory candidates): brief search ' +
+      "query describing existing knowledge to look up for retirement or merge.",
+  })),
 }, { additionalProperties: false });
 const CAPTURE_CANDIDATE_PARAMETERS = Type.Object({ candidates: Type.Array(CAPTURE_CANDIDATE) });
+const CAPTURE_MEMORY_KEYS = ["title", "content", "context", "keywords", "tags"] as const;
 const CAPTURE_MERGE_FIELDS = {
   title: Type.Any(), content: Type.Any(), context: Type.Any(),
   keywords: Type.Any(), tags: Type.Any(), importance: Type.Optional(Type.Any()),
@@ -550,7 +563,9 @@ const MAINTENANCE_GUIDANCE = [
     "and needs no replacement; escalate when an uncertain staging observation might conflict " +
     "with the production database decision. The model selects targets; search results are leads.",
   "Recognise maintenance even when there is no new fact worth saving. Extraction may submit " +
-    "{kind:maintenance, searchDescription, sourceEntryIds} with an id and optional destination. " +
+    "{kind:maintenance, searchDescription, sourceEntryIds} with an id and optional destination " +
+    "only when there is no new fact; memory candidates omit searchDescription and provide " +
+    "title, content, context, keywords and tags. " +
     "Do not invent replacement content for retirement. Merge first selects targets and reason, " +
     "then composes from their full contents in submit_capture_merge; inherited connections are " +
     "preserved mechanically. Retire selects targets and reason, with no create operation. " +
@@ -837,13 +852,56 @@ function captureEvidenceError(ids: string[], snapshot: CaptureSnapshot): string 
     "Cite only IDs listed in eligibleEvidence or returned by inspect_source.";
 }
 
+function missingMemoryFields(value: Record<string, unknown>): string[] {
+  return CAPTURE_MEMORY_KEYS.filter((key) => value[key] === undefined);
+}
+
+function overlapSearchQuery(
+  candidate: CaptureCandidate,
+  destination: number,
+): { query: string; query_context: string } {
+  const text = (value: unknown): string | undefined =>
+    typeof value === "string" && value.trim().length > 0 ? value : undefined;
+  const searchDescription = text(candidate.searchDescription);
+  if (candidate.kind === "maintenance") {
+    const query = searchDescription ?? "";
+    return {
+      query,
+      query_context: query ? `${query} Project ${destination}` : `Project ${destination}`,
+    };
+  }
+  const memoryParts = [text(candidate.title), text(candidate.content)]
+    .filter((part): part is string => part !== undefined);
+  const query = memoryParts.length > 0 ? memoryParts.join("\n") : (searchDescription ?? "");
+  const contextText = text(candidate.context) ?? searchDescription;
+  return {
+    query,
+    query_context: contextText ? `${contextText} Project ${destination}` : `Project ${destination}`,
+  };
+}
+
 function eligibleCandidate(
   value: unknown, snapshot: CaptureSnapshot, index: number,
 ): CandidateValidation<CaptureCandidate> {
   const item = record(value);
   if (!item) return invalidCandidate("candidate must be a JSON object");
-  if (item.kind === "maintenance" && !stringValue(item.searchDescription))
-    return invalidCandidate("maintenance requires a nonblank searchDescription");
+  if (item.kind === "maintenance") {
+    if (!stringValue(item.searchDescription))
+      return invalidCandidate("maintenance requires a nonblank searchDescription");
+  } else {
+    const problems: string[] = [];
+    if (item.searchDescription !== undefined)
+      problems.push("omit searchDescription (only valid for kind:maintenance)");
+    const missing = missingMemoryFields(item);
+    if (missing.length > 0)
+      problems.push(`missing required fields: ${missing.join(", ")}`);
+    if (problems.length > 0)
+      return invalidCandidate(
+        `invalid memory candidate: ${problems.join("; ")}. ` +
+          "Memory candidates must provide title, content, context, keywords and tags " +
+          "([] allowed for keywords/tags) without searchDescription.",
+      );
+  }
   const ids = item.sourceEntryIds ?? item.source_entry_ids;
   if (!Array.isArray(ids) || ids.length < 1 || ids.length > 8 ||
       ids.some((id) => typeof id !== "string" || !id.trim()))
@@ -1752,13 +1810,23 @@ export class CaptureService {
   }
 
   private validateDecision(
-    decision: CaptureDecision, _candidate: CaptureCandidate, _overlaps: Memory[],
+    decision: CaptureDecision, candidate: CaptureCandidate, _overlaps: Memory[],
     _batch = false, _neighborhood?: CaptureNeighborhood,
   ): void {
     if (decision.enrich && decision.action !== "skip")
       throw new InvalidCaptureOutput("enrich applies only to an explicit skip target");
     if (decision.enrich && decision.memoryId === undefined && !decision.equivalentCandidateId)
       throw new InvalidCaptureOutput("Enrichment requires an explicit existing memory target");
+    if (candidate.kind === "maintenance" &&
+        (decision.action === "create" || decision.action === "supersede")) {
+      const missing = missingMemoryFields(candidate as unknown as Record<string, unknown>);
+      if (missing.length > 0)
+        throw new InvalidCaptureOutput(
+          `Cannot ${decision.action} from a maintenance-only candidate without required memory ` +
+            `fields (${missing.join(", ")}); use retire, merge, skip or escalate, or submit a ` +
+            "complete memory candidate.",
+        );
+    }
   }
 
   private async createMemory(
@@ -2115,8 +2183,7 @@ export class CaptureService {
       throw new CapturePause("capture is disabled");
     // Measure before redaction, so a resumed decision states the stored length.
     const overlaps = (await this.client.search({
-      query: candidate.searchDescription ?? `${candidate.title}\n${candidate.content}`,
-      query_context: `${candidate.context ?? candidate.searchDescription} Project ${destination}`,
+      ...overlapSearchQuery(candidate, destination),
       project_ids: [destination],
       strict_project_filter: true,
       k: CAPTURE_MEMORY_LIMIT,
@@ -3248,10 +3315,11 @@ export class CaptureService {
       const decision = submitted.decision ? parseDecision(submitted.decision)
         : outcome.decision as CaptureDecision | undefined;
       if (decision) this.validateDecision(decision, corrected.value, []);
-      if (reusableMergeComposition(rejectedMerge, decision) &&
-          !Value.Check(Type.Object(CAPTURE_MERGE_FIELDS), corrected.value))
-        throw new InvalidCaptureOutput("Submit the complete corrected merge composition: " +
-          "title, content, context, keywords and tags; importance is optional.");
+      const missing = missingMemoryFields(corrected.value as unknown as Record<string, unknown>);
+      if (reusableMergeComposition(rejectedMerge, decision) && missing.length > 0)
+        throw new InvalidCaptureOutput(
+          `Submit the complete corrected merge composition (missing: ${missing.join(", ")}): ` +
+            "title, content, context, keywords and tags; importance is optional.");
       return { candidate: { ...corrected.value, id: candidate.id }, decision };
     };
     const citedIds = citedEntryIds(
@@ -3263,7 +3331,12 @@ export class CaptureService {
       policy: "Correct the failed target selection or rejected memory/resource fields using " +
         "the actual execution error below. First call report_capture_execution_failure. " +
         "Then submit submit_capture_correction with the candidate " +
-        "and an optional revised overlap decision. Completed memory/resource receipts remain " +
+        "and an optional revised overlap decision. Read every error in the failure report and " +
+        "fix all missing or rejected fields in one submission; do not resubmit the rejected " +
+        "candidate unchanged. For any memory write (create, supersede or merge), submit " +
+        "complete title, content, context, keywords and tags (importance is optional; [] " +
+        "allowed for keywords/tags), and omit searchDescription unless kind is maintenance. " +
+        "Completed memory/resource receipts remain " +
         "completed; retain resource keys to resume remaining operations. " +
         "Saved execution targets cannot change after protected writes; an optional revised " +
         "decision changes the action or targets only for work with no protected receipts. " +

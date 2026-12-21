@@ -217,7 +217,7 @@ test("large candidate keeps full cited evidence and raw details", async (t) => {
     complete: async () => providerTool("large-capture", "submit_capture_candidates", {
       candidates: [{ id: "large-candidate", title: "Oversized title",
         content: "x".repeat(300_000) + "CANDIDATE_END", context: "Database decision",
-        sourceEntryIds: ["user-1"] }],
+        keywords: [], tags: [], sourceEntryIds: ["user-1"] }],
     }),
   };
   const model = new PiMemoryModel(registry, { provider: "fake", id: "memory" });
@@ -2256,11 +2256,12 @@ test("capture diagnostics distinguish evidence errors, project warnings and serv
     attempted: MemoryInput[] = [];
     override async create(input: MemoryInput): Promise<{ id: number }> {
       this.attempted.push(input);
-      throw new ForgetfulHttpError('HTTP 422: {"detail":"title field required"}', 422);
+      throw new ForgetfulHttpError('HTTP 422: {"detail":"title must not be blank"}', 422);
     }
   }
   const client = new RejectingClient();
   const candidate = {
+    title: "",
     content: "A durable fact.",
     context: "A user decision.",
     keywords: ["fact"],
@@ -2281,13 +2282,13 @@ test("capture diagnostics distinguish evidence errors, project warnings and serv
         title: "Invalid destination",
         destinationProjectId: 0,
       },
-      { ...candidate, id: "missing-title" },
+      { ...candidate, id: "blank-title" },
     ],
   }, { candidate: { ...candidate, id: "invalid-destination", title: "Invalid destination",
     destinationProjectId: 7 }, decision: { action: "skip" } },
     { action: "create", reason: "Durable fact; service validates stored fields." },
-    { candidate: { ...candidate, id: "missing-title" } },
-    { candidate: { ...candidate, id: "missing-title" } });
+    { candidate: { ...candidate, id: "blank-title" } },
+    { candidate: { ...candidate, id: "blank-title" } });
   const service = new CaptureService({
     queue,
     client,
@@ -2307,9 +2308,9 @@ test("capture diagnostics distinguish evidence errors, project warnings and serv
   assert.match(reasons["unknown-evidence"] ?? "",
     /"unknown-entry": sourceEntryIds references unknown evidence/);
   assert.ok(JSON.stringify(model.requests).includes("No existing capture project"));
-  assert.equal(diagnostics.jobs[0]?.lastError, 'HTTP 422: {"detail":"title field required"}');
+  assert.equal(diagnostics.jobs[0]?.lastError, 'HTTP 422: {"detail":"title must not be blank"}');
   assert.equal(client.attempted.length, 3);
-  assert.equal(client.attempted[0]?.title, undefined);
+  assert.equal(client.attempted[0]?.title, "");
   assert.equal(client.created.length, 0);
 });
 

@@ -528,3 +528,80 @@ test("legacy maintenance merge with missing composed fields recovers after queue
     assert.equal(f.contexts.length, tasksBefore);
     assert.equal(f.mutations.length, writesBefore);
   });
+
+test("legacy rejected memory with searchDescription and missing keys recovers without extra POST",
+  realOptions, async (t) => {
+    // Arrange: obtain a real Forgetful HTTP 400 for missing keywords/tags, then persist a legacy
+    // exhausted cycle matching a pre-fix candidate carrying kind:memory + searchDescription.
+    let corrections = 0;
+    const legacyBroken = {
+      id: "candidate-1",
+      title: "Waves 41-42 outcome",
+      content: "Wave 1 failed 2/4 on photo_invalid; wave 2 passed 4/4.",
+      context: "Documents SVG brand_mark provenance defect.",
+      importance: 8,
+      sourceEntryIds: ["user"],
+      kind: "memory" as const,
+      searchDescription: "waves 41 42 kharis kilcoyne keyword dump",
+    };
+    const f = await fixture(t, (context) => {
+      const name = task(context);
+      assert.equal(name, "submit_capture_correction");
+      if (!context.messages.some((message) => message.role === "toolResult" &&
+          message.toolName === "report_capture_execution_failure")) {
+        return { name: "report_capture_execution_failure", arguments: {} };
+      }
+      corrections++;
+      if (corrections === 1) {
+        return { name, arguments: { candidate: legacyBroken,
+          decision: { action: "create", reason: "Adding required keywords and tags." } } };
+      }
+      return { name, arguments: { candidate: {
+        id: "candidate-1", title: legacyBroken.title, content: legacyBroken.content,
+        context: legacyBroken.context, keywords: ["waves", "photo_invalid"],
+        tags: ["operations"], importance: 8, sourceEntryIds: ["user"],
+      } } };
+    });
+    const incompletePayload = { title: legacyBroken.title, content: legacyBroken.content,
+      context: legacyBroken.context, importance: 8, project_ids: [f.project.id] };
+    let serverError = "";
+    try { await f.client.create(incompletePayload as any); }
+    catch (error) { serverError = (error as Error).message; }
+    assert.match(serverError, /HTTP 400.*keywords/);
+    const queued = await f.queue.enqueue(f.snapshot);
+    const decision = { action: "create", reason: "New wave pair outcome." };
+    await f.queue.checkpoint(queued.jobId, {
+      extractedCandidates: [legacyBroken],
+      candidateOutcomes: {
+        "candidate-1": {
+          stage: "decided",
+          candidate: legacyBroken,
+          decision,
+          destinationProjectId: f.project.id,
+          creation: { status: "rejected", input: incompletePayload, error: serverError },
+          executionFailure: serverError,
+          correctionCycle: {
+            cycle: 1, attempts: 3, phase: "exhausted", failureKind: "correctable",
+            failure: { candidateId: "candidate-1", cycle: 1, attempt: 3, candidate: legacyBroken,
+              decision, error: serverError },
+          },
+        },
+      },
+    });
+
+    // Act: reopen and drain once; the broken resubmission must be rejected in-turn before REST.
+    const reopened = new DurableQueueStore({ directory: f.directory, instanceId });
+    const result = await new CaptureService({ ...f, queue: reopened, instanceId }).checkpoint();
+
+    // Assert: only the seeding 400 and the single corrected 201 hit /memories.
+    assert.deepEqual(result.errors, []);
+    const job = (await reopened.getJob(queued.jobId))!;
+    assert.equal(job.status, "complete", job.lastError);
+    assert.equal(corrections, 2);
+    const posts = f.posts.filter((post) => post.path.endsWith("/memories"));
+    assert.deepEqual(posts.map((post) => post.status), [400, 201]);
+    assert.deepEqual(posts[1]!.body.keywords, ["waves", "photo_invalid"]);
+    assert.deepEqual(posts[1]!.body.tags, ["operations"]);
+    const outcome = job.candidateOutcomes["candidate-1"] as { memoryId: number };
+    assert.deepEqual((await f.setup.get(outcome.memoryId)).keywords, ["waves", "photo_invalid"]);
+  });

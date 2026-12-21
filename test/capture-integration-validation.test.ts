@@ -280,6 +280,13 @@ for (const context of [undefined, null, 42,
       const service = new CaptureService({ ...f, instanceId, model });
       // Act: a definite rejection can be corrected; completed writes are retained.
       const queued = await service.enqueue(f.snapshot);
+      if (context === undefined) {
+        // New extractions require the context key; exercise replacement cleanup via a legacy job.
+        await f.queue.checkpoint(queued.jobId, {
+          extractedCandidates: [{ ...fact, context }],
+          candidateOutcomes: { [fact.id]: { stage: "extracted" } },
+        });
+      }
       await service.checkpoint();
       await service.checkpoint();
       // Assert through the outgoing create and the resulting stored replacement.
