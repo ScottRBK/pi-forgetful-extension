@@ -122,11 +122,20 @@ export interface CaptureRelationshipResource extends KnowledgeRelationshipPlan {
   sourceEntryIds: string[];
 }
 
+type CaptureResourceKind = "entities" | "documents" | "codeArtifacts" | "relationships";
+
+interface CaptureResourceReuseItem {
+  key: string;
+  id?: number;
+  candidateId?: string;
+  resourceKey?: string;
+}
+
 interface CaptureResourceReuse {
-  entities?: Array<{ key: string; id: number }>;
-  documents?: Array<{ key: string; id: number }>;
-  codeArtifacts?: Array<{ key: string; id: number }>;
-  relationships?: Array<{ key: string; id: number }>;
+  entities?: CaptureResourceReuseItem[];
+  documents?: CaptureResourceReuseItem[];
+  codeArtifacts?: CaptureResourceReuseItem[];
+  relationships?: CaptureResourceReuseItem[];
 }
 
 interface CaptureNeighborhood {
@@ -389,9 +398,15 @@ const MAX_SUBMISSION_REJECTION_CHARS = 500;
 const MAX_RESOLUTION_ENTRIES = 20;
 const MAX_SELECTED_RESOLUTION_ENTRIES = 8;
 const MAX_RICH_ENTITIES = 8;
+const ENTITY_NEIGHBORHOOD_SEARCH_LIMIT = 100;
+const MAX_ENTITY_SEARCH_TERMS = 11;
+const MAX_ENTITY_PROBES = 24;
 const MAX_RICH_DOCUMENTS = 4;
 const MAX_RICH_CODE_ARTIFACTS = 4;
 const MAX_RICH_RELATIONSHIPS = 12;
+const RESOURCE_KINDS: readonly CaptureResourceKind[] = [
+  "entities", "documents", "codeArtifacts", "relationships",
+];
 const SUBMIT_CAPTURE_CANDIDATES = "submit_capture_candidates";
 const CAPTURE_CANDIDATES_DESCRIPTION =
   "Submit memory candidates in candidates (each with title, content, context, keywords, tags " +
@@ -408,7 +423,8 @@ const CAPTURE_RESOURCE_PROVENANCE = {
 const CAPTURE_ENTITY_RESOURCE = Type.Object({ ...CAPTURE_RESOURCE_PROVENANCE,
   input: Type.Optional(Type.Any({ description: 'Entities are concrete nouns (people, teams, ' +
     'organisations, devices, systems). Required "name" and "entity_type": ' +
-    'Organization, Individual, Team, Device, System, Other. Other requires "custom_type".' })),
+    'Organization, Individual, Team, Device, System, Other. Other requires "custom_type". ' +
+    'Optional "aka": string array of alternative names/aliases to aid matching and reuse.' })),
 });
 const CAPTURE_DOCUMENT_RESOURCE = Type.Object({ ...CAPTURE_RESOURCE_PROVENANCE,
   input: Type.Optional(Type.Any({ description: 'Required nonblank "title", "description", ' +
@@ -513,7 +529,13 @@ const CAPTURE_DECISION_DESCRIPTION =
   "Submit create, skip, merge, supersede, retire, or escalate for this candidate. " +
   "Select intended memory targets, optional resources, references and explanations explicitly.";
 const REUSE_RESOURCE = Type.Object({
-  key: Type.String({ minLength: 1 }), id: Type.Integer({ minimum: 1 }),
+  key: Type.String({ minLength: 1 }),
+  id: Type.Optional(Type.Integer({ minimum: 1 })),
+  candidateId: Type.Optional(Type.String({ minLength: 1 })),
+  resourceKey: Type.Optional(Type.String({ minLength: 1 })),
+}, {
+  description: "Reuse a stored record via {key, id}, or in batch overlap a sibling candidate's " +
+    "resource via {key, candidateId, resourceKey}.",
 });
 const RESOURCE_REUSE = Type.Object({
   entities: Type.Optional(Type.Array(REUSE_RESOURCE, {})),
@@ -635,7 +657,8 @@ const CAPTURE_POLICY_CORE = [
     "context and may be cited only alongside new evidence that updates, confirms, or invalidates " +
     "them; never re-extract unchanged earlier turns.",
   "Optional resources use {key,input,sourceEntryIds}. Entities are nouns (people, teams, " +
-    "organisations, systems, devices, tools); relationships are directed verb edges (e.g. uses, " +
+    "organisations, systems, devices, tools; include known aliases in aka when useful); " +
+    "relationships are directed verb edges (e.g. uses, " +
     "depends_on, owns, replaces) linking sourceEntityKey to targetEntityKey. Forgetful validates " +
     "stored memory and resource payloads. Do not propose file uploads or file operations.",
   "Use read_capture_evidence to inspect pinned originals when context leaves a material gap. " +
@@ -651,6 +674,9 @@ const OVERLAP_BATCH_PROTOCOL =
   "Submit exactly one submit_capture_decisions call with one decision per supplied candidate ID. " +
   "Each action is create, skip, merge, supersede, retire, or escalate. Reject no candidate " +
   "based on another's evidence. You can select an equivalent sibling by equivalentCandidateId. " +
+  "When multiple sibling candidates refer to the same new resource (such as an entity not yet " +
+  "stored), let one sibling create it and reuse it on the others via " +
+  "reuse.<kind>: [{key, candidateId, resourceKey}]. " +
   "Shared evidenceEntries are supplied once; use each candidate's sourceEntryIds to select its " +
   "evidence by entry ID. No JSON text.";
 const CONTENT_LENGTH_NOTE = "content_length is the content length of each memory and " +
@@ -663,11 +689,341 @@ const OVERLAP_JUDGMENT_RULES = [
     "speculation, or code-obvious trivia without a lasting decision, constraint, or lesson), " +
     "even if no existing memory matches. Supersede uses the submitted complete replacement; " +
     "escalate hands off uncertain contradictions. Select all intended conflict memory IDs.",
-  "Choose resource reuse explicitly with reuse arrays of {key,id}. Select relationshipKeys " +
+  "Choose resource reuse explicitly with reuse arrays of {key,id} (or {key,candidateId," +
+    "resourceKey} for a sibling candidate's resource in a batch). When an existing entity in " +
+    "neighborhood.entities matches by name or aka, reuse it via reuse.entities rather than " +
+    "creating a duplicate. Select relationshipKeys " +
     "and entityMemoryKeys explicitly. Omitted entityMemoryKeys links no entities. " +
     "Skip performs writes only with enrich:true and an explicit memory or sibling target. " +
     "The executor follows your selections; Forgetful validates stored payloads and references.",
 ].join(" ");
+
+function entitySearchTerms(input: unknown): { terms: string[]; truncated: boolean } {
+  const fields = record(input);
+  const raw = [
+    ...(typeof fields?.name === "string" ? [fields.name] : []),
+    ...(Array.isArray(fields?.aka) ? fields.aka : []),
+  ];
+  const seen = new Set<string>();
+  const terms: string[] = [];
+  let truncated = false;
+  for (const value of raw) {
+    if (typeof value !== "string") continue;
+    const trimmed = value.trim();
+    if (!trimmed) continue;
+    const folded = trimmed.toLowerCase();
+    if (seen.has(folded)) continue;
+    if (terms.length >= MAX_ENTITY_SEARCH_TERMS) {
+      truncated = true;
+      break;
+    }
+    seen.add(folded);
+    terms.push(trimmed);
+  }
+  return { terms, truncated };
+}
+
+function entityMatchRank(entity: Entity, foldedTerms: Set<string>): number {
+  if (foldedTerms.has(entity.name.trim().toLowerCase())) return 0;
+  if (entity.aka.some((alias) => foldedTerms.has(alias.trim().toLowerCase()))) return 1;
+  return 2;
+}
+
+interface ResolvedReuseSelection {
+  key: string;
+  id: number;
+  fromSibling: boolean;
+  siblingCandidateId?: string;
+}
+
+function savedKnowledgeReceiptId(
+  state: Record<string, unknown> | undefined,
+  kind: CaptureResourceKind,
+  resourceKey: string,
+  occurrence = 0,
+): number | undefined {
+  const saved = state?.[kind];
+  if (Array.isArray(saved)) {
+    const match = saved.find((entry) =>
+      record(entry)?.key === resourceKey && (record(entry)?.occurrence ?? 0) === occurrence);
+    return projectId(record(match)?.id);
+  }
+  if (occurrence !== 0) return undefined;
+  const legacy = record(saved);
+  return legacy ? projectId(legacy[resourceKey]) : undefined;
+}
+
+function executableReuseSlots(
+  decision: CaptureDecision | undefined,
+  kind: CaptureResourceKind,
+  localState?: Record<string, unknown>,
+): Array<{ item: CaptureResourceReuseItem; occurrence: number }> {
+  const items = decision?.reuse?.[kind] ?? [];
+  const filtered = kind === "relationships" && decision?.relationshipKeys
+    ? items.filter((item) => decision.relationshipKeys!.includes(item.key))
+    : items;
+  const counts = new Map<string, number>();
+  const slots: Array<{ item: CaptureResourceReuseItem; occurrence: number }> = [];
+  for (const item of filtered) {
+    const occurrence = counts.get(item.key) ?? 0;
+    counts.set(item.key, occurrence + 1);
+    if (localState && savedKnowledgeReceiptId(localState, kind, item.key, occurrence) !== undefined) {
+      continue;
+    }
+    slots.push({ item, occurrence });
+  }
+  return slots;
+}
+
+function decisionWritesKnowledge(decision: CaptureDecision): boolean {
+  return decision.action === "create" ||
+    decision.action === "supersede" ||
+    decision.action === "merge" ||
+    (decision.action === "skip" && decision.enrich === true);
+}
+
+function resolveReuseSelections(
+  job: QueueJob, kind: CaptureResourceKind, selected: CaptureResourceReuseItem[],
+  localState?: Record<string, unknown>,
+): ResolvedReuseSelection[] {
+  const counts = new Map<string, number>();
+  return selected.map((item) => {
+    const occurrence = counts.get(item.key) ?? 0;
+    counts.set(item.key, occurrence + 1);
+    const localId = localState
+      ? savedKnowledgeReceiptId(localState, kind, item.key, occurrence) : undefined;
+    if (localId !== undefined) return { key: item.key, id: localId, fromSibling: false };
+    if (item.id !== undefined) return { key: item.key, id: item.id, fromSibling: false };
+    const siblingOutcome = item.candidateId
+      ? record(job.candidateOutcomes[item.candidateId]) : undefined;
+    const siblingState = record(siblingOutcome?.knowledgeState);
+    const resolvedId = item.resourceKey
+      ? savedKnowledgeReceiptId(siblingState, kind, item.resourceKey) : undefined;
+    if (resolvedId === undefined) {
+      throw new CaptureSelectionError(
+        `Sibling ${item.candidateId} has no saved ${kind} receipt for key ${item.resourceKey}`,
+      );
+    }
+    return {
+      key: item.key, id: resolvedId, fromSibling: true, siblingCandidateId: item.candidateId,
+    };
+  });
+}
+
+function applyReuseSelections<T extends { key: string; existingId?: number }>(
+  proposals: T[],
+  selected: Array<{ key: string; id: number }>,
+): Array<T | { key: string; existingId: number; input: Record<string, never>; sourceEntryIds: never[] }> {
+  const byKey = new Map<string, number[]>();
+  for (const item of selected) {
+    const list = byKey.get(item.key) ?? [];
+    list.push(item.id);
+    byKey.set(item.key, list);
+  }
+  const used = new Map<string, number>();
+  const mapped = proposals.map((resource) => {
+    const occurrence = used.get(resource.key) ?? 0;
+    used.set(resource.key, occurrence + 1);
+    const reusedId = byKey.get(resource.key)?.[occurrence];
+    return reusedId === undefined ? resource : { ...resource, existingId: reusedId };
+  });
+  const extras: Array<{
+    key: string; existingId: number; input: Record<string, never>; sourceEntryIds: never[];
+  }> = [];
+  for (const [key, ids] of byKey) {
+    for (const id of ids.slice(used.get(key) ?? 0)) {
+      extras.push({ key, existingId: id, input: {}, sourceEntryIds: [] });
+    }
+  }
+  return [...mapped, ...extras];
+}
+
+function pendingReuseDependencies(
+  job: QueueJob, decision: CaptureDecision, localState: Record<string, unknown> | undefined,
+): string[] {
+  if (!decision.reuse || !decisionWritesKnowledge(decision)) return [];
+  const deps: string[] = [];
+  for (const kind of RESOURCE_KINDS) {
+    for (const { item } of executableReuseSlots(decision, kind, localState)) {
+      if (!item.candidateId || !item.resourceKey) continue;
+      const siblingState = record(record(job.candidateOutcomes[item.candidateId])?.knowledgeState);
+      if (savedKnowledgeReceiptId(siblingState, kind, item.resourceKey) === undefined) {
+        deps.push(item.candidateId);
+      }
+    }
+  }
+  return deps;
+}
+
+function hasProtectedTargetMemory(outcome: Record<string, unknown> | undefined): boolean {
+  if (!outcome || !projectId(outcome.memoryId ?? outcome.replacementId)) return false;
+  if (isFinalOutcome(outcome) || outcome.knowledgeComplete === true) return true;
+  if (record(outcome.creation)?.status === "completed") return true;
+  const knowledge = record(outcome.knowledgeState);
+  return knowledge?.attachmentsApplied === true ||
+    Object.values(knowledge ?? {}).some((value) => Array.isArray(value) && value.length > 0);
+}
+
+function candidateReuseDependencies(
+  job: QueueJob, candidate: CaptureCandidate, outcome: Record<string, unknown> | undefined,
+): string[] {
+  const decision = outcome?.decision as CaptureDecision | undefined;
+  if (!decision) return [];
+  const deps = new Set<string>();
+  // Saved targets resume their receipts; a revised decision cannot redirect that work.
+  if (!projectId(outcome?.memoryId ?? outcome?.replacementId) &&
+      decision.enrich && decision.equivalentCandidateId) {
+    const eqTarget = record(job.candidateOutcomes[decision.equivalentCandidateId]);
+    if (!hasProtectedTargetMemory(eqTarget)) {
+      deps.add(decision.equivalentCandidateId);
+    }
+  }
+  if (!outcome?.knowledgeComplete) {
+    const localState = record(outcome?.knowledgeState);
+    for (const dep of pendingReuseDependencies(job, decision, localState)) deps.add(dep);
+  }
+  deps.delete(candidate.id);
+  return [...deps];
+}
+
+function validateReuseItem(
+  item: CaptureResourceReuseItem, candidateId: string, batch: boolean,
+): void {
+  const hasId = item.id !== undefined;
+  const hasSibling = item.candidateId !== undefined || item.resourceKey !== undefined;
+  if (hasId === hasSibling) {
+    throw new InvalidCaptureOutput(
+      "Resource reuse entry requires either id or both candidateId and resourceKey",
+    );
+  }
+  if (!hasSibling) return;
+  if (!item.candidateId?.trim() || !item.resourceKey?.trim()) {
+    throw new InvalidCaptureOutput(
+      "Sibling resource reuse requires nonblank candidateId and resourceKey",
+    );
+  }
+  if (!batch) {
+    throw new InvalidCaptureOutput(
+      "Sibling resource reuse is only valid in multi-candidate batches",
+    );
+  }
+  if (item.candidateId === candidateId) {
+    throw new InvalidCaptureOutput(
+      "Resource reuse cannot target the same candidate as its sibling",
+    );
+  }
+}
+
+function assertAttachmentKeysReceipted(
+  state: Record<string, unknown>,
+  kind: "documents" | "codeArtifacts",
+  keys: string[],
+  label: string,
+): void {
+  const counts = new Map<string, number>();
+  for (const key of keys) {
+    const occ = counts.get(key) ?? 0;
+    counts.set(key, occ + 1);
+    if (savedKnowledgeReceiptId(state, kind, key, occ) === undefined) {
+      throw new InvalidCaptureOutput(
+        `Cannot add new ${kind} ${label}(${key}) after merge attachments are applied`,
+      );
+    }
+  }
+}
+
+function savedReceiptSlots(
+  state: Record<string, unknown>, kind: "documents" | "codeArtifacts",
+): Array<{ key: string; occurrence: number }> {
+  const saved = state[kind];
+  if (Array.isArray(saved)) {
+    return saved.flatMap((entry) => {
+      const item = record(entry);
+      const key = typeof item?.key === "string" ? item.key : undefined;
+      const occurrence = typeof item?.occurrence === "number" ? item.occurrence : 0;
+      return key !== undefined && projectId(item?.id) ? [{ key, occurrence }] : [];
+    });
+  }
+  const legacy = record(saved);
+  if (!legacy) return [];
+  return Object.entries(legacy)
+    .filter(([, id]) => projectId(id) !== undefined)
+    .map(([key]) => ({ key, occurrence: 0 }));
+}
+
+function assertReceiptedAttachmentsRetained(
+  state: Record<string, unknown>,
+  kind: "documents" | "codeArtifacts",
+  candidate: CaptureCandidate,
+  decision: CaptureDecision | undefined,
+): void {
+  const proposalCounts = new Map<string, number>();
+  for (const resource of candidate[kind] ?? []) {
+    proposalCounts.set(resource.key, (proposalCounts.get(resource.key) ?? 0) + 1);
+  }
+  const reuseCounts = new Map<string, number>();
+  for (const item of decision?.reuse?.[kind] ?? []) {
+    reuseCounts.set(item.key, (reuseCounts.get(item.key) ?? 0) + 1);
+  }
+  for (const slot of savedReceiptSlots(state, kind)) {
+    const available = Math.max(
+      proposalCounts.get(slot.key) ?? 0,
+      reuseCounts.get(slot.key) ?? 0,
+    );
+    if (slot.occurrence >= available) {
+      throw new InvalidCaptureOutput(
+        `Cannot drop already-receipted ${kind} slot (${slot.key}) before merge attachments are applied`,
+      );
+    }
+  }
+}
+
+function validateMergeAttachmentCorrection(
+  outcome: Record<string, unknown>,
+  candidate: CaptureCandidate,
+  decision: CaptureDecision | undefined,
+): void {
+  const state = record(outcome.knowledgeState);
+  if (outcome.action !== "merge" || !state) return;
+  for (const kind of ["documents", "codeArtifacts"] as const) {
+    if (state.attachmentsApplied === true) {
+      assertAttachmentKeysReceipted(
+        state, kind, (decision?.reuse?.[kind] ?? []).map((item) => item.key), "reuse ",
+      );
+      assertAttachmentKeysReceipted(
+        state, kind, (candidate[kind] ?? []).map((resource) => resource.key), "",
+      );
+    } else {
+      assertReceiptedAttachmentsRetained(state, kind, candidate, decision);
+    }
+  }
+}
+
+function correctedDecisionForOutcome(
+  outcome: Record<string, unknown>,
+  correctedDecision: CaptureDecision | undefined,
+  protectedReceipts: boolean,
+): CaptureDecision | undefined {
+  if (!protectedReceipts || !["retire", "merge"].includes(String(outcome.action))) {
+    return correctedDecision;
+  }
+  const saved = outcome.decision as CaptureDecision | undefined;
+  if (!saved || !correctedDecision || outcome.action !== "merge" || outcome.knowledgeComplete) {
+    return saved;
+  }
+  // Keep protected merge targets/reason fixed while allowing outstanding resource selections
+  // to be revised or cleared before knowledge writes complete.
+  const updated: CaptureDecision = { ...saved };
+  delete updated.reuse;
+  delete updated.entityMemoryKeys;
+  delete updated.relationshipKeys;
+  if (correctedDecision.reuse !== undefined) updated.reuse = correctedDecision.reuse;
+  if (correctedDecision.entityMemoryKeys !== undefined)
+    updated.entityMemoryKeys = correctedDecision.entityMemoryKeys;
+  if (correctedDecision.relationshipKeys !== undefined)
+    updated.relationshipKeys = correctedDecision.relationshipKeys;
+  return updated;
+}
 
 function clone<T>(value: T): T {
   return structuredClone(value);
@@ -2000,11 +2356,23 @@ export class CaptureService {
       );
   }
 
+  private validateDecisionReuse(
+    decision: CaptureDecision, candidateId: string, batch: boolean,
+  ): void {
+    if (!decision.reuse) return;
+    for (const kind of RESOURCE_KINDS) {
+      for (const item of decision.reuse[kind] ?? []) {
+        validateReuseItem(item, candidateId, batch);
+      }
+    }
+  }
+
   private validateDecision(
     decision: CaptureDecision, candidate: CaptureCandidate, _overlaps: Memory[],
-    _batch = false, _neighborhood?: CaptureNeighborhood,
+    batch = false, _neighborhood?: CaptureNeighborhood,
   ): void {
     this.validateDecisionEnrichment(decision, candidate.id);
+    this.validateDecisionReuse(decision, candidate.id, batch);
     this.validateDecisionTargets(decision);
     this.validateMaintenanceAction(decision, candidate);
   }
@@ -2055,6 +2423,78 @@ export class CaptureService {
     return result;
   }
 
+  private async isResourceInDestination(
+    knowledge: KnowledgeClient, kind: CaptureResourceKind, id: number, destination: number,
+  ): Promise<boolean> {
+    if (kind === "entities" && knowledge.getEntity) {
+      const entity = await knowledge.getEntity(id);
+      return entity.project_ids.length === 1 && entity.project_ids[0] === destination;
+    }
+    if (kind === "documents" && knowledge.getDocument) {
+      return (await knowledge.getDocument(id)).project_id === destination;
+    }
+    if (kind === "codeArtifacts" && knowledge.getCodeArtifact) {
+      return (await knowledge.getCodeArtifact(id)).project_id === destination;
+    }
+    return true;
+  }
+
+  private async verifySiblingResourceScope(
+    job: QueueJob, destination: number, kind: CaptureResourceKind, item: ResolvedReuseSelection,
+  ): Promise<void> {
+    if (job.snapshot.scope !== "project" || !item.fromSibling) return;
+    const siblingDest = item.siblingCandidateId
+      ? projectId(record(job.candidateOutcomes[item.siblingCandidateId])?.destinationProjectId)
+      : undefined;
+    if (siblingDest !== undefined && siblingDest !== destination) {
+      throw new CaptureSelectionError(
+        `Cannot reuse sibling ${kind} ${item.id} outside destination project ${destination}`,
+      );
+    }
+    const knowledge = this.client.knowledge;
+    if (!knowledge) return;
+    await this.ensureWriteAllowed(job.snapshot.mode);
+    if (!(await this.isResourceInDestination(knowledge, kind, item.id, destination))) {
+      throw new CaptureSelectionError(
+        `Cannot reuse sibling ${kind} ${item.id} outside destination project ${destination}`,
+      );
+    }
+  }
+
+  private async preflightReuseSelections(
+    job: QueueJob, destination: number, decision: CaptureDecision | undefined,
+    localState?: Record<string, unknown>,
+  ): Promise<Map<CaptureResourceKind, ResolvedReuseSelection[]>> {
+    const resolved = new Map<CaptureResourceKind, ResolvedReuseSelection[]>();
+    if (!decision?.reuse) return resolved;
+    for (const kind of RESOURCE_KINDS) {
+      const items = decision.reuse[kind] ?? [];
+      const filtered = kind === "relationships" && decision.relationshipKeys
+        ? items.filter((item) => decision.relationshipKeys!.includes(item.key))
+        : items;
+      if (!filtered.length) continue;
+      const selections = resolveReuseSelections(job, kind, filtered, localState);
+      for (const selection of selections) {
+        await this.verifySiblingResourceScope(job, destination, kind, selection);
+      }
+      resolved.set(kind, selections);
+    }
+    return resolved;
+  }
+
+  private async verifyEnrichmentTargetScope(
+    job: QueueJob, destination: number, memoryId: number,
+  ): Promise<void> {
+    if (job.snapshot.scope !== "project") return;
+    await this.ensureWriteAllowed(job.snapshot.mode);
+    const target = await this.client.get(memoryId);
+    if (target.is_obsolete || !target.project_ids.includes(destination)) {
+      throw new CaptureSelectionError(
+        `Cannot enrich memory ${memoryId}: obsolete or outside destination project ${destination}`,
+      );
+    }
+  }
+
   private async writeKnowledge(
     job: QueueJob,
     candidate: CaptureCandidate,
@@ -2066,20 +2506,20 @@ export class CaptureService {
   ): Promise<QueueJob> {
     const decision = record(job.candidateOutcomes[candidate.id])?.decision as
       CaptureDecision | undefined;
+    if (finalStage === "skipped") {
+      await this.verifyEnrichmentTargetScope(job, destination, memoryId);
+    }
     if (decision?.reuse) {
+      const localState = record(baseOutcome.knowledgeState);
+      const resolved = await this.preflightReuseSelections(job, destination, decision, localState);
       candidate = { ...candidate };
-      for (const kind of ["entities", "documents", "codeArtifacts", "relationships"] as const) {
-        const selected = decision.reuse[kind] ?? [];
-        const proposals = candidate[kind] ?? [];
-        // A model can reuse a stored record without proposing a new payload for its key.
-        (candidate as any)[kind] = [
-          ...proposals.map((resource) => ({ ...resource,
-            existingId: selected.find((item) => item.key === resource.key)?.id ??
-              resource.existingId,
-          })),
-          ...selected.filter((item) => !proposals.some((resource) => resource.key === item.key))
-            .map((item) => ({ key: item.key, existingId: item.id, input: {}, sourceEntryIds: [] })),
-        ];
+      for (const kind of RESOURCE_KINDS) {
+        const selected = resolved.get(kind) ?? [];
+        if (!selected.length) continue;
+        // A model can reuse a stored record without proposing a new payload for its key,
+        // while preserving per-occurrence identity when proposals share a key.
+        const proposals = (candidate[kind] ?? []) as Array<{ key: string; existingId?: number }>;
+        (candidate as any)[kind] = applyReuseSelections(proposals, selected);
       }
     }
     if (decision?.relationshipKeys) candidate = { ...candidate,
@@ -2387,31 +2827,60 @@ export class CaptureService {
   ): Promise<Entity | undefined> {
     if (!(await this.enabled(job.snapshot.mode))) throw new CapturePause("capture is disabled");
     const entity = await this.client.knowledge!.getEntity(id);
-    if (entity.project_ids.length !== 1 || entity.project_ids[0] !== destination ||
-        hasSensitiveData(JSON.stringify(entity))) return undefined;
+    const outOfProjectScope = job.snapshot.scope === "project" &&
+      (entity.project_ids.length !== 1 || entity.project_ids[0] !== destination);
+    if (outOfProjectScope || hasSensitiveData(JSON.stringify(entity))) return undefined;
     return entity;
   }
 
-  private async neighborhoodMatches(job: QueueJob, input: unknown): Promise<Entity[]> {
-    const name = record(input)?.name;
-    if (typeof name !== "string" || !name.trim()) return [];
-    if (!(await this.enabled(job.snapshot.mode))) throw new CapturePause("capture is disabled");
-    return this.client.knowledge!.searchEntities(name, MAX_RICH_ENTITIES);
+  private async neighborhoodMatches(
+    job: QueueJob, input: unknown,
+  ): Promise<{ matches: Array<{ entity: Entity; rank: number }>; truncated: boolean }> {
+    const { terms, truncated } = entitySearchTerms(input);
+    if (!terms.length) return { matches: [], truncated };
+    const folded = new Set(terms.map((term) => term.toLowerCase()));
+    const ranked = new Map<number, { entity: Entity; rank: number }>();
+    for (const term of terms) {
+      if (!(await this.enabled(job.snapshot.mode))) throw new CapturePause("capture is disabled");
+      const matches = await this.client.knowledge!.searchEntities(
+        term, ENTITY_NEIGHBORHOOD_SEARCH_LIMIT,
+      );
+      for (const match of matches) {
+        const rank = entityMatchRank(match, folded);
+        const existing = ranked.get(match.id);
+        if (!existing || rank < existing.rank) ranked.set(match.id, { entity: match, rank });
+      }
+    }
+    return {
+      matches: [...ranked.values()].sort((left, right) => left.rank - right.rank),
+      truncated,
+    };
   }
 
   private async neighborhoodEntities(
     job: QueueJob, candidate: CaptureCandidate, destination: number,
   ): Promise<{ entities: Entity[]; truncated: boolean }> {
-    const entities: Entity[] = [];
+    const candidates = new Map<number, { entity: Entity; rank: number }>();
     let truncated = false;
     for (const proposed of candidate.entities ?? []) {
-      const matches = await this.neighborhoodMatches(job, proposed.input);
-      for (const match of matches) {
-        if (entities.some((entity) => entity.id === match.id)) continue;
-        if (entities.length >= MAX_RICH_ENTITIES) { truncated = true; break; }
-        const entity = await this.neighborhoodEntity(job, match.id, destination);
-        if (entity) entities.push(entity);
+      const found = await this.neighborhoodMatches(job, proposed.input);
+      truncated ||= found.truncated;
+      for (const hit of found.matches) {
+        const existing = candidates.get(hit.entity.id);
+        if (!existing || hit.rank < existing.rank) candidates.set(hit.entity.id, hit);
       }
+    }
+    const ordered = [...candidates.values()].sort((left, right) => left.rank - right.rank);
+    const entities: Entity[] = [];
+    let probes = 0;
+    for (const { entity: match } of ordered) {
+      if (entities.length >= MAX_RICH_ENTITIES || probes >= MAX_ENTITY_PROBES) {
+        truncated = true;
+        break;
+      }
+      probes += 1;
+      const entity = await this.neighborhoodEntity(job, match.id, destination);
+      if (entity) entities.push(entity);
     }
     return { entities, truncated };
   }
@@ -2759,6 +3228,7 @@ export class CaptureService {
     const targets: Memory[] = [];
     for (const id of targetIds) targets.push(await this.client.get(id));
     const current = targets[0];
+    await this.preflightReuseSelections(job, destination, decision);
     if (this.client.knowledge?.unlinkMemories) await this.ensureModelCallAllowed(job);
     const projectIds = [destination];
     const creation = await this.createMemory(
@@ -3007,6 +3477,7 @@ export class CaptureService {
         plan.connections);
       await preflightMergeConnections(this.client, plan.connections, { destination,
         scope: job.snapshot.scope, beforeRead: () => this.ensureWriteAllowed(job.snapshot.mode) });
+      await this.preflightReuseSelections(current, destination, decision);
       const creation = await this.createMemory(current, plan.candidate, destination,
         [destination], true);
       replacementId = creation.id;
@@ -3082,6 +3553,7 @@ export class CaptureService {
       ? overlaps.find((memory) => memory.id === selectedId) ?? await this.client.get(selectedId)
       : undefined;
     if (selectedId && selected && decision.enrich) {
+      await this.verifyEnrichmentTargetScope(job, destination, selected.id);
       const selectedJob = await this.checkpointOutcome(job, candidate.id, {
         stage: "memory-created",
         action: "skip",
@@ -3149,6 +3621,7 @@ export class CaptureService {
       );
     }
     if (decision.action === "create") {
+      await this.preflightReuseSelections(job, destination, decision);
       if (this.client.knowledge?.unlinkMemories) await this.ensureModelCallAllowed(job);
       const creation = await this.createMemory(job, candidate, destination);
       const id = creation.id;
@@ -3498,13 +3971,18 @@ export class CaptureService {
 
   private parseCorrectionSubmission(
     value: unknown,
-    parameters: ReturnType<CaptureService["buildCorrectionParameters"]>,
-    report: ReturnType<typeof captureFailureReport>,
-    snapshot: CaptureSnapshot,
-    candidate: CaptureCandidate,
-    outcome: Record<string, unknown>,
-    rejectedMerge: CaptureMergePlan | undefined,
+    context: {
+      parameters: ReturnType<CaptureService["buildCorrectionParameters"]>;
+      report: ReturnType<typeof captureFailureReport>;
+      snapshot: CaptureSnapshot;
+      candidate: CaptureCandidate;
+      outcome: Record<string, unknown>;
+      rejectedMerge: CaptureMergePlan | undefined;
+      hasSiblings?: boolean;
+    },
   ): { candidate: CaptureCandidate; decision?: CaptureDecision } {
+    const { parameters, report, snapshot, candidate, outcome, rejectedMerge, hasSiblings = false } =
+      context;
     report.requireObserved();
     if (!Value.Check(parameters, value))
       throw new InvalidCaptureOutput("Invalid capture field correction");
@@ -3524,7 +4002,8 @@ export class CaptureService {
     const normalized = { ...corrected.value, id: candidate.id };
     const decision = submitted.decision ? parseDecision(submitted.decision)
       : outcome.decision as CaptureDecision | undefined;
-    if (decision) this.validateDecision(decision, normalized, []);
+    if (decision) this.validateDecision(decision, normalized, [], hasSiblings);
+    validateMergeAttachmentCorrection(outcome, normalized, decision);
     const missing = missingMemoryFields(normalized as unknown as Record<string, unknown>);
     if (reusableMergeComposition(rejectedMerge, decision) &&
         (normalized.kind === "maintenance" || missing.length > 0)) {
@@ -3599,12 +4078,16 @@ export class CaptureService {
     const current = await this.queue.checkpoint(job.id, { callCount: job.callCount + 1 });
     const allowMaintenance = candidate.kind === "maintenance";
     const parameters = this.buildCorrectionParameters(candidate, outcome);
+    const hasSiblings = Array.isArray(current.extractedCandidates) &&
+      current.extractedCandidates.length > 1;
+    const correctionContext = {
+      parameters, report, snapshot: current.snapshot, candidate, outcome, rejectedMerge,
+      hasSiblings,
+    };
     // Keep the submission validator returning the original wire envelope: PiMemoryModel returns
     // validate()'s result, and we normalize it once after complete() finishes.
     const validate = (value: unknown) => {
-      this.parseCorrectionSubmission(
-        value, parameters, report, current.snapshot, candidate, outcome, rejectedMerge,
-      );
+      this.parseCorrectionSubmission(value, correctionContext);
       return value;
     };
     const citedIds = citedEntryIds(
@@ -3667,9 +4150,7 @@ export class CaptureService {
           : "Resubmit the complete corrected candidate, retaining unchanged fields " +
             "and resource keys; completed receipts are kept." },
     });
-    const corrected = this.parseCorrectionSubmission(
-      response, parameters, report, current.snapshot, candidate, outcome, rejectedMerge,
-    );
+    const corrected = this.parseCorrectionSubmission(response, correctionContext);
     const savedCandidate = this.savedCorrectedCandidate(candidate, corrected, rejectedMerge);
     // Candidate, protected receipts, and reserved corrected execution commit together.
     return this.queue.checkpoint(current.id, {
@@ -3715,8 +4196,7 @@ export class CaptureService {
         linkReview: undefined, autoLinkedMemoryIds: undefined, mergePlan: undefined,
       } : {}),
       candidate: savedCandidate,
-      decision: protectedReceipts && ["retire", "merge"].includes(String(outcome.action))
-        ? outcome.decision : corrected.decision,
+      decision: correctedDecisionForOutcome(outcome, corrected.decision, Boolean(protectedReceipts)),
       ...(!(protectedReceipts && ["retire", "merge"].includes(String(outcome.action))) &&
           corrected.decision?.reason !== undefined
         ? { reason: corrected.decision.reason } : {}),
@@ -3898,11 +4378,8 @@ export class CaptureService {
       if (pending.has(candidate.id)) return candidate;
       pending.add(candidate.id);
       const outcome = record(currentJob.candidateOutcomes[candidate.id]);
-      const decision = outcome?.decision as CaptureDecision | undefined;
-      // Saved targets resume their receipts; a revised decision cannot redirect that work.
-      if (!projectId(outcome?.memoryId ?? outcome?.replacementId) &&
-          decision?.enrich && decision.equivalentCandidateId) {
-        const target = candidates.find((item) => item.id === decision.equivalentCandidateId);
+      for (const depId of candidateReuseDependencies(currentJob, candidate, outcome)) {
+        const target = candidates.find((item) => item.id === depId);
         const cycle = target ? visit(target) : undefined;
         if (cycle) return cycle;
       }

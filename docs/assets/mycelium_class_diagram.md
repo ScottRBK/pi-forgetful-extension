@@ -6,7 +6,7 @@ Members and connections within each view are uncapped.
 Parallel arrows are summarized.
 Cross-diagram relationships are retained in the complete relationship list.
 
-Included: 298 boxes. Calls without in-scope endpoints: 0.
+Included: 301 boxes. Calls without in-scope endpoints: 0.
 
 ## Test filtering
 
@@ -14,7 +14,7 @@ Mode: exclude.
 Saved detector version: 2.
 Test paths: `scripts/forgetful-test-server.py`, `test`.
 Keep paths: none.
-Calls removed by test filtering: 838. Type relationships removed: 201.
+Calls removed by test filtering: 841. Type relationships removed: 201.
 
 - `scripts/forgetful-test-server.py`: 4 source occurrences (test-path).
 - `test/async-recall-pi-integration.test.ts`: 16 source occurrences (test-path).
@@ -55,7 +55,7 @@ Calls removed by test filtering: 838. Type relationships removed: 201.
 - `test/capture-source-feedback.test.ts`: 2 source occurrences (test-path).
 - `test/capture-structured-arguments.test.ts`: 18 source occurrences (test-path).
 - `test/capture-trust-pi.test.ts`: 3 source occurrences (test-path).
-- `test/capture-validation-changes.test.ts`: 26 source occurrences (test-path).
+- `test/capture-validation-changes.test.ts`: 118 source occurrences (test-path).
 - `test/capture.test.ts`: 43 source occurrences (test-path).
 - `test/config.test.ts`: 2 source occurrences (test-path).
 - `test/conflict-handoff-pi.test.ts`: 5 source occurrences (test-path).
@@ -931,14 +931,25 @@ classDiagram
         status: Type105
         conflict: PendingConflict
     }
-    class c0080["CaptureResourceReuse"] {
-        <<interface>>
-        entities: Type106
-        documents: Type106
-        codeArtifacts: Type106
-        relationships: Type106
+    class c0080["CaptureResourceKind"] {
+        <<type_alias>>
+        alias: Type106
     }
-    class c0081["CaptureService"] {
+    class c0081["CaptureResourceReuse"] {
+        <<interface>>
+        entities: CaptureResourceReuseItem[]
+        documents: CaptureResourceReuseItem[]
+        codeArtifacts: CaptureResourceReuseItem[]
+        relationships: CaptureResourceReuseItem[]
+    }
+    class c0082["CaptureResourceReuseItem"] {
+        <<interface>>
+        key: string
+        id: number
+        candidateId: string
+        resourceKey: string
+    }
+    class c0083["CaptureService"] {
         <<class>>
         -queue: DurableQueueStore
         -client: ForgetfulClient
@@ -991,109 +1002,114 @@ classDiagram
         -validateDecisionEnrichment(decision: CaptureDecision, candidateId: string) void
         -validateDecisionTargets(decision: CaptureDecision) void
         -validateMaintenanceAction(decision: CaptureDecision, candidate: CaptureCandidate) void
-        -validateDecision(Signature37)
-        -createMemory(Signature38)
-        -writeKnowledge(Signature39)
-        -supersessionAlreadyApplied(Signature40)
-        -applySupersession(Signature41)
+        -validateDecisionReuse(Signature37)
+        -validateDecision(Signature38)
+        -createMemory(Signature39)
+        -isResourceInDestination(Signature40)
+        -verifySiblingResourceScope(Signature41)
+        -preflightReuseSelections(Signature42)
+        -verifyEnrichmentTargetScope(Signature43)
+        -writeKnowledge(Signature44)
+        -supersessionAlreadyApplied(Signature45)
+        -applySupersession(Signature46)
         -recordSupersession(receipt: SupersessionReceipt) Promise~void~
-        -finishSupersession(Signature42)
-        -processReplacementCheckpoint(Signature43)
-        -processKnowledgeCheckpoint(Signature44)
-        -prepareDestination(job: QueueJob, candidate: CaptureCandidate) Type119
-        -loadOverlaps(Signature45)
-        -neighborhoodEntity(job: QueueJob, id: number, destination: number) Type122
-        -neighborhoodMatches(job: QueueJob, input: unknown) Promise~Entity[]~
-        -neighborhoodEntities(Signature46)
-        -neighborhoodRelationships(job: QueueJob, entities: Entity[]) Type124
-        -existingNeighborhood(Signature47)
-        -prepareOverlapBatch(job: QueueJob, candidates: CaptureCandidate[]) Type125
+        -finishSupersession(Signature47)
+        -processReplacementCheckpoint(Signature48)
+        -processKnowledgeCheckpoint(Signature49)
+        -prepareDestination(job: QueueJob, candidate: CaptureCandidate) Type121
+        -loadOverlaps(Signature50)
+        -neighborhoodEntity(job: QueueJob, id: number, destination: number) Type124
+        -neighborhoodMatches(job: QueueJob, input: unknown) Type125
+        -neighborhoodEntities(Signature51)
+        -neighborhoodRelationships(job: QueueJob, entities: Entity[]) Type127
+        -existingNeighborhood(Signature52)
+        -prepareOverlapBatch(job: QueueJob, candidates: CaptureCandidate[]) Type128
         -decideOverlapBatch(job: QueueJob, candidates: CaptureCandidate[]) Promise~QueueJob~
-        -decideOverlap(Signature48)
-        -recordEscalation(Signature49)
-        -supersedeCandidate(Signature50)
-        -readMaintenanceTargets(Signature51)
+        -decideOverlap(Signature53)
+        -recordEscalation(Signature54)
+        -supersedeCandidate(Signature55)
+        -readMaintenanceTargets(Signature56)
         -confirmedRetirement(id: number) boolean
-        -preflightRetirement(Signature52)
-        -composeMerge(Signature53)
-        -verifyRequestedMerge(Signature54)
-        -finishMerge(Signature55)
-        -mergeCandidate(Signature56)
-        -retireCandidate(Signature57)
-        -equivalentMemory(Signature58)
-        -skipCandidate(Signature59)
-        -applyDecision(Signature60)
-        -processCandidate(Signature61)
+        -preflightRetirement(Signature57)
+        -composeMerge(Signature58)
+        -verifyRequestedMerge(Signature59)
+        -finishMerge(Signature60)
+        -mergeCandidate(Signature61)
+        -retireCandidate(Signature62)
+        -equivalentMemory(Signature63)
+        -skipCandidate(Signature64)
+        -applyDecision(Signature65)
+        -processCandidate(Signature66)
         -evidenceReadTool(job: QueueJob) ModelReadTool
         -sourceInspectionTool(job: QueueJob) ModelReadTool
-        -loadCandidates(job: QueueJob) Type128
+        -loadCandidates(job: QueueJob) Type131
         -buildCorrectionParameters(candidate: CaptureCandidate, outcome: Type10) unknown
-        -resolveCorrectionCandidate(submitted: Type130, allowMaintenance: boolean) Type129
-        -parseCorrectionSubmission(Signature62)
-        -correctionDraftCandidate(Signature63)
-        -savedCorrectedCandidate(Signature64)
+        -resolveCorrectionCandidate(submitted: Type133, allowMaintenance: boolean) Type132
+        -parseCorrectionSubmission(value: unknown, context: Type135) Type134
+        -correctionDraftCandidate(Signature67)
+        -savedCorrectedCandidate(Signature68)
         -reviewExecutionFailure(job: QueueJob, candidate: CaptureCandidate) Promise~QueueJob~
-        -correctedCaptureOutcome(Signature65)
+        -correctedCaptureOutcome(Signature69)
         -isModelFailure(error: unknown) boolean
-        -saveCorrectableFailure(Signature66)
-        -recordCandidateFailure(Signature67)
-        -candidateUncertainty(outcome: Type121, error: unknown) Type135
-        -connectionUncertainty(outcome: Type121) Type135
-        -pauseCandidate(Signature68)
-        -correctCandidateFailures(Signature69)
-        -processCandidates(Signature70)
-        -processOrderedCandidates(Signature71)
-        -refreshLinkReview(Signature72)
-        -migrateLegacyLinkReview(Signature73)
-        -prepareLinkReviews(job: QueueJob, candidates: CaptureCandidate[]) Type138
-        -planLinkReviews(Signature74)
+        -saveCorrectableFailure(Signature70)
+        -recordCandidateFailure(Signature71)
+        -candidateUncertainty(outcome: Type123, error: unknown) Type138
+        -connectionUncertainty(outcome: Type123) Type138
+        -pauseCandidate(Signature72)
+        -correctCandidateFailures(Signature73)
+        -processCandidates(Signature74)
+        -processOrderedCandidates(Signature75)
+        -refreshLinkReview(Signature76)
+        -migrateLegacyLinkReview(Signature77)
+        -prepareLinkReviews(job: QueueJob, candidates: CaptureCandidate[]) Type141
+        -planLinkReviews(Signature78)
         -executeLinkReview(job: QueueJob, candidate: CaptureCandidate) Promise~QueueJob~
-        -recordLinkReviewFailure(current: QueueJob, failure: Type139) Promise~void~
-        -previousSupersessionCompleted(Signature75)
-        -finishReviewedSupersession(Signature76)
-        -executeLinkReviews(job: QueueJob, candidates: CaptureCandidate[]) Type140
+        -recordLinkReviewFailure(current: QueueJob, failure: Type142) Promise~void~
+        -previousSupersessionCompleted(Signature79)
+        -finishReviewedSupersession(Signature80)
+        -executeLinkReviews(job: QueueJob, candidates: CaptureCandidate[]) Type143
         -reviewLinks(job: QueueJob, candidates: CaptureCandidate[]) Promise~QueueJob~
-        -processJob(job: QueueJob, result: CaptureCheckpointResult) Type141
-        -runBranchWorker(Signature77)
-        -processBranchJob(job: QueueJob, result: CaptureCheckpointResult) Type142
-        -recordBranchFailure(Signature78)
-        -checkpointBranch(Signature79)
-        -checkpointBranches(options: Type143) Promise~CaptureBranch[]~
-        -appendCheckpointResult(Signature80)
-        checkpoint(options: Type143) Promise~CaptureCheckpointResult~
-        -checkpointPass(options: Type143) Promise~CaptureCheckpointResult~
+        -processJob(job: QueueJob, result: CaptureCheckpointResult) Type144
+        -runBranchWorker(Signature81)
+        -processBranchJob(job: QueueJob, result: CaptureCheckpointResult) Type145
+        -recordBranchFailure(Signature82)
+        -checkpointBranch(Signature83)
+        -checkpointBranches(options: Type146) Promise~CaptureBranch[]~
+        -appendCheckpointResult(Signature84)
+        checkpoint(options: Type146) Promise~CaptureCheckpointResult~
+        -checkpointPass(options: Type146) Promise~CaptureCheckpointResult~
         processPending(options: CaptureCheckpointOptions) Promise~CaptureCheckpointResult~
-        diagnostics(options: Type144) Promise~CaptureDiagnostics~
-        pendingConflicts(options: Type145) Promise~CapturePendingConflict[]~
+        diagnostics(options: Type147) Promise~CaptureDiagnostics~
+        pendingConflicts(options: Type148) Promise~CapturePendingConflict[]~
         pendingConflicts(sessionId: string, branchId: string) Promise~CapturePendingConflict[]~
-        pendingConflicts(Signature81)
+        pendingConflicts(Signature85)
         -verifyConflictOrigin(conflict: PendingConflict) Promise~CapturePendingConflict~
         -ownedConflict(conflictId: string) Promise~PendingConflict~
-        -rejectConflict(Signature82)
-        -selectResolutionEvidence(Signature83)
-        -validateResolutionEvidence(Signature84)
+        -rejectConflict(Signature86)
+        -selectResolutionEvidence(Signature87)
+        -validateResolutionEvidence(Signature88)
         -resolutionTarget(conflict: PendingConflict) ConflictResolutionTarget
-        -markConflictResolved(Signature85)
+        -markConflictResolved(Signature89)
         -revisionResources(current: Memory, destination: number, previous: Memory) unknown
-        -planConflictReplacement(Signature86)
-        -updateResolutionReplacement(Signature87)
+        -planConflictReplacement(Signature90)
+        -updateResolutionReplacement(Signature91)
         -createResolutionReplacement(conflict: PendingConflict) Promise~number~
-        -linkResolutionEntity(Signature88)
+        -linkResolutionEntity(Signature92)
         -executeResolutionLinks(conflict: PendingConflict, replacementId: number) Promise~void~
-        -applyConflictResolution(Signature89)
+        -applyConflictResolution(Signature93)
         -failConflictResolution(conflictId: string, error: unknown) Promise~never~
-        -resolveConflictOwned(Signature90)
-        resolveConflict(Signature91)
+        -resolveConflictOwned(Signature94)
+        resolveConflict(Signature95)
         resolve(conflictId: string, input: ResolveConflictInput) Promise~CaptureResolveResult~
-        advance(input: Type148) Promise~void~
-        advanceWatermark(input: Type148) Promise~void~
-        watermark(context: Type149) unknown
+        advance(input: Type151) Promise~void~
+        advanceWatermark(input: Type151) Promise~void~
+        watermark(context: Type152) unknown
         stop(_sessionId: string, _branchId: string) void
     }
-    class c0082["CaptureServiceOptions"] {
+    class c0084["CaptureServiceOptions"] {
         <<interface>>
         logger: DiagnosticLogger
-        onActivity: Type150
+        onActivity: Type153
         queue: DurableQueueStore
         client: ForgetfulClient
         model: MemoryModelClient
@@ -1112,87 +1128,110 @@ classDiagram
         maxJobsPerCheckpoint: number
         now: Type110
     }
-    class c0083["CaptureUncertainWrite"] {
+    class c0085["CaptureUncertainWrite"] {
         <<class>>
     }
-    class c0084["ConflictResolutionEvidence"] {
+    class c0086["ConflictResolutionEvidence"] {
         <<interface>>
         evidenceEntryIds: string[]
         selectedAdditionalEntries: EvidenceEntry[]
         reason: string
         additionalEvidence: string
     }
-    class c0085["ConflictResolutionTarget"] {
+    class c0087["ConflictResolutionTarget"] {
         <<interface>>
         oldMemory: Memory
         candidate: CaptureCandidate
         fakeJob: QueueJob
     }
-    class c0086["InvalidCaptureOutput"] {
+    class c0088["InvalidCaptureOutput"] {
         <<class>>
         constructor(reason: string) unknown
     }
-    class c0087["MissingCaptureDestination"] {
+    class c0089["MissingCaptureDestination"] {
         <<class>>
-        constructor(candidate: CaptureCandidate, projects: Type151) unknown
-        projects: Type151
+        constructor(candidate: CaptureCandidate, projects: Type154) unknown
+        projects: Type154
     }
-    class c0088["ResolveConflictInput"] {
+    class c0090["ResolveConflictInput"] {
         <<interface>>
-        action: Type152
+        action: Type155
         reason: string
         evidenceEntryIds: string[]
         additionalEvidence: string
         additionalEntries: EvidenceEntry[]
         conversation: readonly unknown[]
     }
-    class c0089["src/capture.ts"] {
+    class c0091["ResolvedReuseSelection"] {
+        <<interface>>
+        key: string
+        id: number
+        fromSibling: boolean
+        siblingCandidateId: string
+    }
+    class c0092["src/capture.ts"] {
         <<module>>
-        reusableMergeComposition(plan: Type133, decision: Type153) boolean
+        reusableMergeComposition(plan: Type136, decision: Type118) boolean
         conflictResolutionEvidence(evidence: ConflictResolutionEvidence) unknown
         blockedSave(diagnostic: string) Error
+        entitySearchTerms(input: unknown) Type156
+        entityMatchRank(entity: Entity, foldedTerms: Set~string~) number
+        savedKnowledgeReceiptId(Signature96)
+        executableReuseSlots(Signature97)
+        decisionWritesKnowledge(decision: CaptureDecision) boolean
+        resolveReuseSelections(Signature98)
+        applyReuseSelections(proposals: T[], selected: Type159) Type158
+        pendingReuseDependencies(Signature99)
+        hasProtectedTargetMemory(outcome: Type123) boolean
+        candidateReuseDependencies(Signature100)
+        validateReuseItem(Signature101)
+        assertAttachmentKeysReceipted(Signature102)
+        savedReceiptSlots(state: Type10, kind: Type160) Type161
+        assertReceiptedAttachmentsRetained(Signature103)
+        validateMergeAttachmentCorrection(Signature104)
+        correctedDecisionForOutcome(Signature105)
         clone(value: T) T
-        record(value: unknown) Type121
-        stringValue(value: unknown, max: number) Type154
+        record(value: unknown) Type123
+        stringValue(value: unknown, max: number) Type162
         strings(value: unknown, max: unknown, itemMax: number) string[]
         projectId(value: unknown) Type38
         snapshotForPersistence(snapshot: CaptureSnapshot) CaptureSnapshot
         eligibleEvidenceFor(snapshot: CaptureSnapshot, citedIds: ReadonlySet~string~) unknown
-        newEvidenceIdsSinceProcessed(snapshot: CaptureSnapshot) Type155
+        newEvidenceIdsSinceProcessed(snapshot: CaptureSnapshot) Type163
         captureWorkMetadata(snapshot: CaptureSnapshot) unknown
-        citedEntryIds(candidates: Type156, decisions: Type157) Set~string~
+        citedEntryIds(candidates: Type164, decisions: Type165) Set~string~
         evidenceForIds(citedIds: ReadonlySet~string~, snapshot: CaptureSnapshot) EvidenceEntry[]
         containsImageBlock(value: unknown) boolean
-        citedImageConversation(citedIds: ReadonlySet~string~, snapshot: CaptureSnapshot) Type158
+        citedImageConversation(citedIds: ReadonlySet~string~, snapshot: CaptureSnapshot) Type166
         stripCreationInput(value: Type10) Type10
         slimExecutionResult(entry: unknown) unknown
         plannedMemoryIds(memories: unknown) Set~number~
         unselectedOverlaps(overlaps: unknown[], plannedIds: ReadonlySet~number~) unknown[]
         correctionOutcomeForModel(outcome: Type10) Type10
         sourceEvidence(candidate: CaptureCandidate, snapshot: CaptureSnapshot) EvidenceEntry[]
-        sharedSourceEvidence(Signature92)
+        sharedSourceEvidence(Signature106)
         invalidCandidate(reason: string) CandidateValidation~T~
         validCandidate(value: T) CandidateValidation~T~
         captureResource(raw: unknown, kind: string, index: number) Type10
-        captureEvidenceError(ids: string[], snapshot: CaptureSnapshot) Type154
+        captureEvidenceError(ids: string[], snapshot: CaptureSnapshot) Type162
         missingMemoryFields(value: Type10) string[]
         hasCandidateResources(candidate: CaptureCandidate) boolean
         stripMaintenanceEnvelope(candidate: CaptureCandidate) CaptureCandidate
-        overlapSearchQuery(candidate: CaptureCandidate, destination: number) Type159
-        validateMaintenanceCandidateFields(item: Type10) Type154
-        validateMemoryCandidateFields(item: Type10) Type154
-        populateCandidateResources(item: Type10, candidate: CaptureCandidate) Type154
-        eligibleCandidate(Signature93)
-        allocateCandidateId(Signature94)
-        parseCandidates(Signature95)
+        overlapSearchQuery(candidate: CaptureCandidate, destination: number) Type167
+        validateMaintenanceCandidateFields(item: Type10) Type162
+        validateMemoryCandidateFields(item: Type10) Type162
+        populateCandidateResources(item: Type10, candidate: CaptureCandidate) Type162
+        eligibleCandidate(Signature107)
+        allocateCandidateId(Signature108)
+        parseCandidates(Signature109)
         boundedSubmissionRejections(value: readonly string[]) string[]
         appendSubmissionRejection(rejections: string[], reason: string) void
-        captureCandidateSubmission(Signature96)
+        captureCandidateSubmission(Signature110)
         decisionMemoryId(response: Type10) Type38
         decisionTargetMemoryId(response: Type10) Type38
-        decisionMemoryIds(response: Type10) Type163
-        decisionEvidenceIds(response: Type10) Type155
-        decisionText(response: Type10, field: Type164) Type154
+        decisionMemoryIds(response: Type10) Type171
+        decisionEvidenceIds(response: Type10) Type163
+        decisionText(response: Type10, field: Type172) Type162
         decisionPartial(response: Type10) boolean
         applyEnrichmentDecision(response: Type10, decision: CaptureDecision) void
         applyEquivalentCandidate(response: Type10, decision: CaptureDecision) void
@@ -1201,20 +1240,20 @@ classDiagram
         firstConflictId(decision: CaptureDecision) Type38
         currentProjectId(context: WorkContext) Type38
         captureProvenance(candidate: CaptureCandidate, context: WorkContext) unknown
-        memoryInput(Signature97)
+        memoryInput(Signature111)
         resourceInput(input: T, defaults: Type10) T
-        captureKnowledgePlan(Signature98)
+        captureKnowledgePlan(Signature112)
         overlapCandidate(candidate: CaptureCandidate) Type10
         errorMessage(error: unknown) string
         scrubError(error: unknown) string
         isFinalOutcome(outcome: unknown) boolean
         trustedAdditionalEntries(value: unknown) EvidenceEntry[]
     }
-    class c0090["src/concurrency.ts"] {
+    class c0093["src/concurrency.ts"] {
         <<module>>
-        mapConcurrent(items: readonly T[], concurrency: number, operation: Type166) Promise~R[]~
+        mapConcurrent(items: readonly T[], concurrency: number, operation: Type174) Promise~R[]~
     }
-    class c0091["ForgetfulConfig"] {
+    class c0094["ForgetfulConfig"] {
         <<interface>>
         planningPanel: boolean
         enabled: boolean
@@ -1232,22 +1271,22 @@ classDiagram
         model: ModelSelection
         prompts: PromptOverlays
         warnings: string[]
-        paths: Type167
+        paths: Type175
     }
-    class c0092["ForgetfulInstanceConfig"] {
+    class c0095["ForgetfulInstanceConfig"] {
         <<interface>>
         baseUrl: string
         token: string
         tokenEnv: string
         timeoutMs: number
     }
-    class c0093["JsonReadResult"] {
+    class c0096["JsonReadResult"] {
         <<interface>>
         value: unknown
         exists: boolean
         malformed: boolean
     }
-    class c0094["LoadConfigOptions"] {
+    class c0097["LoadConfigOptions"] {
         <<interface>>
         agentDir: string
         cwd: string
@@ -1258,16 +1297,16 @@ classDiagram
         userPromptDir: string
         projectPromptDir: string
     }
-    class c0095["ModelSelection"] {
+    class c0098["ModelSelection"] {
         <<interface>>
         provider: string
         id: string
     }
-    class c0096["PersistedProjectSettings"] {
+    class c0099["PersistedProjectSettings"] {
         <<interface>>
         scope: unknown
     }
-    class c0097["PersistedUserSettings"] {
+    class c0100["PersistedUserSettings"] {
         <<interface>>
         base_url: unknown
         token: unknown
@@ -1286,25 +1325,25 @@ classDiagram
         context_limit_tokens: unknown
         model: unknown
     }
-    class c0098["PromptName"] {
+    class c0101["PromptName"] {
         <<type_alias>>
-        alias: Type168
+        alias: Type176
     }
-    class c0099["PromptOverlays"] {
+    class c0102["PromptOverlays"] {
         <<interface>>
         classification: string
         recall: string
         capture: string
     }
-    class c0100["ScopeSource"] {
+    class c0103["ScopeSource"] {
         <<type_alias>>
-        alias: Type169
+        alias: Type177
     }
-    class c0101["Verbosity"] {
+    class c0104["Verbosity"] {
         <<type_alias>>
-        alias: Type170
+        alias: Type178
     }
-    class c0102["src/config.ts"] {
+    class c0105["src/config.ts"] {
         <<module>>
         isRecallConcurrency(value: unknown) value is number
         resolveRecallConcurrency(value: unknown, warnings: string[]) number
@@ -1313,44 +1352,44 @@ classDiagram
         resolveLogDirectory(value: unknown, agentDir: string, warnings: string[]) string
         isVerbosity(value: unknown) value is Verbosity
         resolveVerbosity(user: PersistedUserSettings, warnings: string[]) Verbosity
-        isRecord(value: unknown) Type171
-        parseModel(value: unknown) Type172
+        isRecord(value: unknown) Type179
+        parseModel(value: unknown) Type180
         asBoolean(value: unknown, fallback: boolean) boolean
         asPositiveInteger(value: unknown, fallback: number) number
-        asString(value: unknown) Type154
+        asString(value: unknown) Type162
         readJson(path: string) Promise~JsonReadResult~
-        readPromptDirectory(Signature99)
-        mergePrompts(Signature100)
+        readPromptDirectory(Signature113)
+        mergePrompts(Signature114)
         resolveCaptureMode(value: unknown, warnings: string[]) CaptureMode
-        resolveScope(Signature101)
+        resolveScope(Signature115)
         defaultAgentDir() string
         userSettingsPath(agentDir: unknown) string
         projectSettingsPath(cwd: string) string
         loadForgetfulConfig(options: LoadConfigOptions) Promise~ForgetfulConfig~
         writeJson(path: string, value: unknown) Promise~void~
         writeProjectScope(cwd: string, scope: Scope) Promise~void~
-        updateUserSettings(path: string, update: Type174) Promise~void~
-        updateForgetfulConnection(path: string, connection: Type175) Promise~void~
-        modelToString(model: Type172) Type154
+        updateUserSettings(path: string, update: Type182) Promise~void~
+        updateForgetfulConnection(path: string, connection: Type183) Promise~void~
+        modelToString(model: Type180) Type162
         readPlanningPanel(path: string) Promise~boolean~
     }
-    class c0103["CaptureHistorySummary"] {
+    class c0106["CaptureHistorySummary"] {
         <<interface>>
         throughEntryId: string
         text: string
     }
-    class c0104["CaptureMode"] {
+    class c0107["CaptureMode"] {
         <<type_alias>>
-        alias: Type176
+        alias: Type184
     }
-    class c0105["CaptureSnapshot"] {
+    class c0108["CaptureSnapshot"] {
         <<interface>>
         id: string
         context: WorkContext
         instanceId: string
         entries: EvidenceEntry[]
         conversation: readonly unknown[]
-        conversationCoverage: Type177
+        conversationCoverage: Type185
         sourceConversation: readonly unknown[]
         historySummary: CaptureHistorySummary
         processedThroughEntryId: Type11
@@ -1362,54 +1401,54 @@ classDiagram
         modelVersion: string
         createdAt: string
     }
-    class c0106["CodeArtifact"] {
+    class c0109["CodeArtifact"] {
         <<interface>>
         id: number
         updated_at: string
     }
-    class c0107["CodeArtifactInput"] {
+    class c0110["CodeArtifactInput"] {
         <<interface>>
         title: string
         description: string
         code: string
         language: string
         tags: string[]
-        project_id: Type178
+        project_id: Type186
     }
-    class c0108["CodeArtifactSummary"] {
+    class c0111["CodeArtifactSummary"] {
         <<type_alias>>
-        alias: Type179
+        alias: Type187
     }
-    class c0109["CompactedConversation"] {
+    class c0112["CompactedConversation"] {
         <<interface>>
         summary: string
         summarizedThroughEntryId: string
         retainedConversation: readonly unknown[]
     }
-    class c0110["Document"] {
+    class c0113["Document"] {
         <<interface>>
         id: number
         updated_at: string
     }
-    class c0111["DocumentInput"] {
+    class c0114["DocumentInput"] {
         <<interface>>
         title: string
         description: string
         content: string
         document_type: string
         tags: string[]
-        project_id: Type178
+        project_id: Type186
     }
-    class c0112["DocumentSummary"] {
+    class c0115["DocumentSummary"] {
         <<type_alias>>
-        alias: Type180
+        alias: Type188
     }
-    class c0113["Entity"] {
+    class c0116["Entity"] {
         <<interface>>
         id: number
         updated_at: string
     }
-    class c0114["EntityInput"] {
+    class c0117["EntityInput"] {
         <<interface>>
         name: string
         entity_type: EntityType
@@ -1419,31 +1458,31 @@ classDiagram
         aka: string[]
         project_ids: number[]
     }
-    class c0115["EntityRelationship"] {
+    class c0118["EntityRelationship"] {
         <<interface>>
         id: number
     }
-    class c0116["EntityRelationshipInput"] {
+    class c0119["EntityRelationshipInput"] {
         <<interface>>
         source_entity_id: number
         target_entity_id: number
         relationship_type: string
     }
-    class c0117["EntityType"] {
+    class c0120["EntityType"] {
         <<type_alias>>
-        alias: Type181
+        alias: Type189
     }
-    class c0118["EvidenceEntry"] {
+    class c0121["EvidenceEntry"] {
         <<interface>>
         id: string
-        role: Type182
+        role: Type190
         text: string
         toolName: string
         toolCallId: string
         isError: boolean
         details: unknown
     }
-    class c0119["FileSummary"] {
+    class c0122["FileSummary"] {
         <<interface>>
         id: number
         filename: string
@@ -1451,9 +1490,9 @@ classDiagram
         mime_type: string
         size_bytes: number
         tags: string[]
-        project_id: Type178
+        project_id: Type186
     }
-    class c0120["ForgetfulClient"] {
+    class c0123["ForgetfulClient"] {
         <<interface>>
         knowledge: KnowledgeClient
         +fieldLimits(signal: AbortSignal) Type116
@@ -1465,53 +1504,53 @@ classDiagram
         +linkProject(id: number, repoName: string, signal: AbortSignal) Promise~Project~
         +create(input: MemoryInput, signal: AbortSignal) Promise~MemoryCreateResult~
         +get(id: number, signal: AbortSignal) Promise~Memory~
-        +obsolete(Signature102)
-        +supersede(Signature103)
+        +obsolete(Signature116)
+        +supersede(Signature117)
     }
-    class c0121["ForgetfulFieldBound"] {
+    class c0124["ForgetfulFieldBound"] {
         <<interface>>
         max_length: number
         max_items: number
         max_decoded_bytes: number
     }
-    class c0122["ForgetfulFieldLimits"] {
+    class c0125["ForgetfulFieldLimits"] {
         <<type_alias>>
-        alias: Type183
+        alias: Type191
     }
-    class c0123["KnowledgeClient"] {
+    class c0126["KnowledgeClient"] {
         <<interface>>
         +searchEntities(query: string, limit: number, signal: AbortSignal) Promise~Entity[]~
         +getEntity(id: number, signal: AbortSignal) Promise~Entity~
         +createEntity(input: EntityInput, signal: AbortSignal) Promise~Entity~
-        +updateEntity(Signature104)
-        +getEntityMemories(id: number, signal: AbortSignal) Type184
+        +updateEntity(Signature118)
+        +getEntityMemories(id: number, signal: AbortSignal) Type192
         +linkEntityMemory(entityId: number, memoryId: number, signal: AbortSignal) Promise~void~
         +getRelationships(id: number, signal: AbortSignal) Promise~EntityRelationship[]~
-        +createRelationship(Signature105)
+        +createRelationship(Signature119)
         +listDocuments(projectId: number, signal: AbortSignal) Promise~DocumentSummary[]~
         +getDocument(id: number, signal: AbortSignal) Promise~Document~
         +createDocument(input: DocumentInput, signal: AbortSignal) Promise~Document~
-        +updateDocument(Signature106)
-        +listCodeArtifacts(Signature107)
+        +updateDocument(Signature120)
+        +listCodeArtifacts(Signature121)
         +getCodeArtifact(id: number, signal: AbortSignal) Promise~CodeArtifact~
         +createCodeArtifact(input: CodeArtifactInput, signal: AbortSignal) Promise~CodeArtifact~
-        +updateCodeArtifact(Signature108)
+        +updateCodeArtifact(Signature122)
         +listFiles(projectId: number, signal: AbortSignal) Promise~FileSummary[]~
         +getFile(id: number, signal: AbortSignal) Promise~StoredFile~
-        +updateMemory(Signature109)
+        +updateMemory(Signature123)
         +linkMemories(id: number, relatedIds: number[], signal: AbortSignal) Promise~void~
         +unlinkMemories(id: number, targetId: number, signal: AbortSignal) Promise~void~
     }
-    class c0124["LinkedMemory"] {
+    class c0127["LinkedMemory"] {
         <<interface>>
         memory: Memory
         link_source_id: number
     }
-    class c0125["Memory"] {
+    class c0128["Memory"] {
         <<interface>>
         id: number
         is_obsolete: boolean
-        superseded_by: Type178
+        superseded_by: Type186
         obsolete_reason: Type11
         obsoleted_at: Type11
         linked_memory_ids: number[]
@@ -1519,12 +1558,12 @@ classDiagram
         last_accessed_at: Type11
         updated_at: string
     }
-    class c0126["MemoryCreateResult"] {
+    class c0129["MemoryCreateResult"] {
         <<interface>>
         id: number
         autoLinkedMemoryIds: number[]
     }
-    class c0127["MemoryInput"] {
+    class c0130["MemoryInput"] {
         <<interface>>
         title: string
         content: string
@@ -1541,12 +1580,12 @@ classDiagram
         code_artifact_ids: number[]
         file_ids: number[]
     }
-    class c0128["MemoryModelClient"] {
+    class c0131["MemoryModelClient"] {
         <<interface>>
-        +prepareCapture(request: ModelRequest) Type185
+        +prepareCapture(request: ModelRequest) Type193
         +complete(request: ModelRequest) Promise~unknown~
     }
-    class c0129["MemorySearchResult"] {
+    class c0132["MemorySearchResult"] {
         <<interface>>
         query: string
         primary_memories: Memory[]
@@ -1555,7 +1594,7 @@ classDiagram
         token_count: number
         truncated: boolean
     }
-    class c0130["ModelEvidencePage"] {
+    class c0133["ModelEvidencePage"] {
         <<class>>
         constructor(entryId: string, record: unknown, offset: number, limit: number) unknown
         entryId: string
@@ -1563,38 +1602,38 @@ classDiagram
         offset: number
         limit: number
     }
-    class c0131["ModelReadErrorResult"] {
+    class c0134["ModelReadErrorResult"] {
         <<class>>
         constructor(value: unknown) unknown
         value: unknown
     }
-    class c0132["ModelReadTool"] {
+    class c0135["ModelReadTool"] {
         <<interface>>
         name: string
         description: string
         parameters: unknown
         +execute(input: unknown, signal: AbortSignal) Promise~unknown~
     }
-    class c0133["ModelRequest"] {
+    class c0136["ModelRequest"] {
         <<interface>>
-        purpose: Type186
+        purpose: Type194
         policy: string
         input: unknown
         conversation: readonly unknown[]
-        onConversationCompacted: Type187
+        onConversationCompacted: Type195
         signal: AbortSignal
         submission: ModelSubmissionTool
         readTools: ModelReadTool[]
         readConcurrency: number
-        readBatchContext: Type188
-        diagnosticContext: Type189
+        readBatchContext: Type196
+        diagnosticContext: Type197
     }
-    class c0134["ModelSubmissionError"] {
+    class c0137["ModelSubmissionError"] {
         <<class>>
         constructor(message: string, rejectionReasons: string[]) unknown
         rejectionReasons: string[]
     }
-    class c0135["ModelSubmissionTool"] {
+    class c0138["ModelSubmissionTool"] {
         <<interface>>
         name: string
         description: string
@@ -1602,34 +1641,34 @@ classDiagram
         +validate(input: unknown) unknown
         +onRejection(reason: string, input: unknown) void
     }
-    class c0136["ModelTaskPause"] {
+    class c0139["ModelTaskPause"] {
         <<class>>
     }
-    class c0137["Project"] {
+    class c0140["Project"] {
         <<interface>>
         id: number
         name: string
         repo_name: Type11
         description: string
     }
-    class c0138["ProjectInput"] {
+    class c0141["ProjectInput"] {
         <<interface>>
         name: string
         description: string
         repo_name: string
     }
-    class c0139["Provenance"] {
+    class c0142["Provenance"] {
         <<interface>>
         source_repo: string
         source_files: string[]
         source_url: string
         encoding_version: string
     }
-    class c0140["Scope"] {
+    class c0143["Scope"] {
         <<type_alias>>
-        alias: Type190
+        alias: Type198
     }
-    class c0141["SearchRequest"] {
+    class c0144["SearchRequest"] {
         <<interface>>
         query: string
         query_context: string
@@ -1640,11 +1679,11 @@ classDiagram
         max_links: number
         max_links_per_primary: number
     }
-    class c0142["StoredFile"] {
+    class c0145["StoredFile"] {
         <<interface>>
         data: string
     }
-    class c0143["WorkContext"] {
+    class c0146["WorkContext"] {
         <<interface>>
         cwd: string
         repoName: string
@@ -1653,34 +1692,34 @@ classDiagram
         sessionId: string
         branchId: string
     }
-    class c0144["src/contracts.ts"] {
+    class c0147["src/contracts.ts"] {
         <<module>>
         rejectedHttpStatus(status: unknown) boolean
         rejectedHttpError(error: unknown) boolean
     }
-    class c0145["GroupedTask"] {
+    class c0148["GroupedTask"] {
         <<interface>>
         queued: boolean
     }
-    class c0146["PlanFilter"] {
+    class c0149["PlanFilter"] {
         <<type_alias>>
-        alias: Type191
+        alias: Type199
     }
-    class c0147["PlanStatus"] {
+    class c0150["PlanStatus"] {
         <<type_alias>>
-        alias: Type192
+        alias: Type200
     }
-    class c0148["PlanningCapability"] {
+    class c0151["PlanningCapability"] {
         <<type_alias>>
-        alias: Type193
+        alias: Type201
     }
-    class c0149["PlanningCounts"] {
+    class c0152["PlanningCounts"] {
         <<interface>>
         cancelled: number
         done: number
         total: number
     }
-    class c0150["PlanningCriterion"] {
+    class c0153["PlanningCriterion"] {
         <<interface>>
         id: number
         task_id: number
@@ -1688,12 +1727,12 @@ classDiagram
         met: boolean
         met_at: Type11
     }
-    class c0151["PlanningPlan"] {
+    class c0154["PlanningPlan"] {
         <<interface>>
         goal: Type11
         context: Type11
     }
-    class c0152["PlanningPlanSummary"] {
+    class c0155["PlanningPlanSummary"] {
         <<interface>>
         id: number
         title: string
@@ -1702,19 +1741,19 @@ classDiagram
         task_count: number
         external_ref: Type11
     }
-    class c0153["PlanningProject"] {
+    class c0156["PlanningProject"] {
         <<interface>>
         id: number
         name: string
         repo_name: Type11
     }
-    class c0154["PlanningTask"] {
+    class c0157["PlanningTask"] {
         <<interface>>
         description: Type11
         criteria: PlanningCriterion[]
         dependency_ids: number[]
     }
-    class c0155["PlanningTaskRecord"] {
+    class c0158["PlanningTaskRecord"] {
         <<interface>>
         id: number
         title: string
@@ -1724,91 +1763,91 @@ classDiagram
         assigned_agent: Type11
         version: number
     }
-    class c0156["PlanningTaskSummary"] {
+    class c0159["PlanningTaskSummary"] {
         <<interface>>
         criteria_met: number
         criteria_total: number
         blocked: boolean
     }
-    class c0157["TaskGroups"] {
+    class c0160["TaskGroups"] {
         <<interface>>
         now: GroupedTask[]
         next: GroupedTask[]
         done: GroupedTask[]
     }
-    class c0158["TaskPriority"] {
+    class c0161["TaskPriority"] {
         <<type_alias>>
-        alias: Type194
+        alias: Type202
     }
-    class c0159["TaskSegment"] {
+    class c0162["TaskSegment"] {
         <<type_alias>>
-        alias: Type195
+        alias: Type203
     }
-    class c0160["TaskState"] {
+    class c0163["TaskState"] {
         <<type_alias>>
-        alias: Type196
+        alias: Type204
     }
-    class c0161["src/domain/planning.ts"] {
+    class c0164["src/domain/planning.ts"] {
         <<module>>
-        shortExternalRef(ref: Type11) Type154
+        shortExternalRef(ref: Type11) Type162
         isUuidClaim(agent: Type11) boolean
-        displayClaim(agent: Type11) Type154
+        displayClaim(agent: Type11) Type162
         taskCounts(tasks: PlanningTaskSummary[]) PlanningCounts
-        countSegments(tasks: PlanningTaskSummary[]) Type197
-        scaleSegmentCounts(counts: Type197, total: number, maxSegments: number) Type197
-        taskSegments(Signature110)
+        countSegments(tasks: PlanningTaskSummary[]) Type205
+        scaleSegmentCounts(counts: Type205, total: number, maxSegments: number) Type205
+        taskSegments(Signature124)
         groupTasks(tasks: PlanningTaskSummary[]) TaskGroups
         groupedTaskOrder(tasks: PlanningTaskSummary[]) GroupedTask[]
         activeTasks(tasks: PlanningTaskSummary[]) PlanningTaskSummary[]
         sortPlans(plans: PlanningPlanSummary[], filter: PlanFilter) PlanningPlanSummary[]
         mappedProject(projects: PlanningProject[], repoName: string) Type38
     }
-    class c0162["AutomaticCaptureJobOutcome"] {
+    class c0165["AutomaticCaptureJobOutcome"] {
         <<interface>>
         ready: boolean
         terminal: boolean
         noCandidates: boolean
-        candidateStages: Type198
-        failure: Type199
+        candidateStages: Type206
+        failure: Type207
     }
-    class c0163["AutomaticRecall"] {
+    class c0166["AutomaticRecall"] {
         <<type_alias>>
         alias: RecallJob
     }
-    class c0164["BoundedWaitOutcome"] {
+    class c0167["BoundedWaitOutcome"] {
         <<type_alias>>
-        alias: Type200
-        kind: Type201
+        alias: Type208
+        kind: Type209
         value: T
-        kind: Type202
-        kind: Type203
+        kind: Type210
+        kind: Type211
         error: unknown
-        kind: Type204
+        kind: Type212
     }
-    class c0165["CaptureFeedbackItem"] {
+    class c0168["CaptureFeedbackItem"] {
         <<interface>>
         jobId: string
         state: CaptureFeedbackState
         outcome: AutomaticCaptureJobOutcome
     }
-    class c0166["CaptureFeedbackState"] {
+    class c0169["CaptureFeedbackState"] {
         <<interface>>
         reportedCandidateKeys: Set~string~
         lastFailureKey: string
         lastUnavailable: boolean
         retried: boolean
     }
-    class c0167["CaptureServicePort"] {
+    class c0170["CaptureServicePort"] {
         <<interface>>
         +enqueue(snapshot: CaptureSnapshot) Promise~unknown~
         +checkpoint(options: CaptureCheckpointOptions) Promise~CaptureCheckpointResult~
-        +advanceWatermark(update: Type205) Promise~unknown~
-        +stop(sessionId: string, branchId: string) Type206
-        +pendingConflicts(options: Type145) Promise~unknown[]~
-        +diagnostics(options: Type144) Promise~unknown~
-        +resolveConflict(conflictId: string, resolution: Type207) Promise~unknown~
+        +advanceWatermark(update: Type213) Promise~unknown~
+        +stop(sessionId: string, branchId: string) Type214
+        +pendingConflicts(options: Type148) Promise~unknown[]~
+        +diagnostics(options: Type147) Promise~unknown~
+        +resolveConflict(conflictId: string, resolution: Type215) Promise~unknown~
     }
-    class c0168["DiagnosticCandidate"] {
+    class c0171["DiagnosticCandidate"] {
         <<interface>>
         id: unknown
         stage: unknown
@@ -1821,42 +1860,42 @@ classDiagram
         content: unknown
         durationMs: unknown
     }
-    class c0169["DiagnosticParts"] {
+    class c0172["DiagnosticParts"] {
         <<interface>>
         candidates: number
-        stages: Type208
+        stages: Type216
         outcomes: string[]
     }
-    class c0170["ExtensionWorkContext"] {
+    class c0173["ExtensionWorkContext"] {
         <<interface>>
         projects: Project[]
     }
-    class c0171["ForgetfulExtensionDependencies"] {
+    class c0174["ForgetfulExtensionDependencies"] {
         <<interface>>
         client: ForgetfulClient
-        createClient: Type209
+        createClient: Type217
         recall: RecallServicePort
         capture: CaptureServicePort
-        createRecall: Type210
-        createCapture: Type211
-        resolveWorkContext: Type212
+        createRecall: Type218
+        createCapture: Type219
+        resolveWorkContext: Type220
     }
-    class c0172["ForgetfulExtensionOptions"] {
+    class c0175["ForgetfulExtensionOptions"] {
         <<interface>>
         agentDir: string
-        config: Type213
+        config: Type221
         dependencies: ForgetfulExtensionDependencies
-        policies: Type214
+        policies: Type222
     }
-    class c0173["PendingQueuedRecall"] {
+    class c0176["PendingQueuedRecall"] {
         <<type_alias>>
         alias: RecallJob
     }
-    class c0174["PolicyName"] {
+    class c0177["PolicyName"] {
         <<type_alias>>
-        alias: Type215
+        alias: Type223
     }
-    class c0175["PreparedRuntime"] {
+    class c0178["PreparedRuntime"] {
         <<interface>>
         logger: FileLogger
         config: ForgetfulConfig
@@ -1869,24 +1908,24 @@ classDiagram
         branchId: string
         queueDirectory: string
     }
-    class c0176["RecallActivity"] {
+    class c0179["RecallActivity"] {
         <<interface>>
         memoryCount: number
         scope: Scope
         reason: string
     }
-    class c0177["RecallContextMessage"] {
+    class c0180["RecallContextMessage"] {
         <<interface>>
         role: string
         content: unknown
         customType: unknown
         details: unknown
     }
-    class c0178["RecallJob"] {
+    class c0181["RecallJob"] {
         <<interface>>
         key: string
         jobId: string
-        kind: Type216
+        kind: Type224
         runtime: Runtime
         branchId: string
         generation: number
@@ -1894,18 +1933,18 @@ classDiagram
         controller: AbortController
         promise: Promise~RecallResult~
         userEntryId: string
-        phase: Type217
+        phase: Type225
         result: RecallResult
         boundarySeen: boolean
         terminalConsumed: boolean
         resultSent: boolean
     }
-    class c0179["RecallServicePort"] {
+    class c0182["RecallServicePort"] {
         <<interface>>
-        +recall(request: Type218) Promise~RecallResult~
+        +recall(request: Type226) Promise~RecallResult~
         +deeper(request: DeeperRecallRequest) Promise~RecallResult~
     }
-    class c0180["Runtime"] {
+    class c0183["Runtime"] {
         <<interface>>
         logger: FileLogger
         activity: ForgetfulActivity
@@ -1923,13 +1962,13 @@ classDiagram
         branchId: string
         baselineEntryId: Type11
         lastCaptureEntryId: string
-        pendingCaptureJobs: Type219
+        pendingCaptureJobs: Type227
         recoveryResult: CaptureCheckpointResult
         captureFeedbackFlush: Promise~void~
         captureCheckpointTail: Promise~void~
         captureRetryScheduled: boolean
         captureTriggerId: number
-        captureDeferrals: Type220
+        captureDeferrals: Type228
         settledCaptureTail: Promise~void~
         lifecycleController: AbortController
         initialization: Promise~void~
@@ -1938,83 +1977,83 @@ classDiagram
         lastRecall: RecallActivity
         skipNextCapture: boolean
     }
-    class c0181["SetupAuthentication"] {
+    class c0184["SetupAuthentication"] {
         <<interface>>
         tokenEnv: string
         token: string
     }
-    class c0182["State"] {
+    class c0185["State"] {
         <<interface>>
         runtime: Runtime
-        pendingQueuedRecall: Type221
-        automaticRecalls: Type222
-        recallJobs: Type223
+        pendingQueuedRecall: Type229
+        automaticRecalls: Type230
+        recallJobs: Type231
         skipNextCapture: boolean
         shownWarnings: Set~string~
         generation: number
         loading: Promise~Runtime~
     }
-    class c0183["src/extension.ts"] {
+    class c0186["src/extension.ts"] {
         <<module>>
-        boundedWait(Signature111)
+        boundedWait(Signature125)
         setupEndpointSuggestion(value: string) string
-        promptSetupEndpoint(ctx: ExtensionContext, config: ForgetfulConfig) Type225
-        promptSetupAuthentication(ctx: ExtensionContext) Type226
+        promptSetupEndpoint(ctx: ExtensionContext, config: ForgetfulConfig) Type233
+        promptSetupAuthentication(ctx: ExtensionContext) Type234
         makeInstanceId(config: ForgetfulConfig) string
-        policyText(config: ForgetfulConfig, policies: Type214, name: PolicyName) string
+        policyText(config: ForgetfulConfig, policies: Type222, name: PolicyName) string
         sessionKey(ctx: ExtensionContext, branchId: string) string
         boundedErrorDiagnostic(error: unknown) string
         textMessage(text: string) UserMessage
         snapshotWorkContext(context: ExtensionWorkContext) ExtensionWorkContext
         messageContentText(content: unknown) string
         usefulRecallText(result: RecallResult) string
-        savedRecallResultText(result: RecallResult, kind: Type216) string
-        automaticRecallTerminalText(Signature112)
-        automaticRecallResultStatus(result: RecallResult) Type227
+        savedRecallResultText(result: RecallResult, kind: Type224) string
+        automaticRecallTerminalText(Signature126)
+        automaticRecallResultStatus(result: RecallResult) Type235
         recallActivitySummary(activity: RecallActivity) string
-        recordRecallActivity(Signature113)
+        recordRecallActivity(Signature127)
         recallContextEntries(ctx: ExtensionContext) EvidenceEntry[]
-        latestBranchUserEntry(ctx: ExtensionContext) Type228
-        latestContextUserPrompt(messages: Type229) Type154
-        conflictBelongsToActiveBranch(Signature114)
+        latestBranchUserEntry(ctx: ExtensionContext) Type236
+        latestContextUserPrompt(messages: Type237) Type162
+        conflictBelongsToActiveBranch(Signature128)
         defaultWorkContext(ctx: ExtensionContext, branchId: string) ExtensionWorkContext
-        canonicalRepository(remote: string) Type154
-        qualifiedRepository(host: string, path: string) Type154
-        discoverWorkContext(Signature115)
-        parseSelection(value: string) Type172
-        pickMemoryModel(ctx: ExtensionContext, currentModel: Type231) Type230
-        notify(ctx: ExtensionContext, message: string, type: Type232) void
-        log(Signature116)
-        logFailure(Signature117)
+        canonicalRepository(remote: string) Type162
+        qualifiedRepository(host: string, path: string) Type162
+        discoverWorkContext(Signature129)
+        parseSelection(value: string) Type180
+        pickMemoryModel(ctx: ExtensionContext, currentModel: Type239) Type238
+        notify(ctx: ExtensionContext, message: string, type: Type240) void
+        log(Signature130)
+        logFailure(Signature131)
         diagnosticSourceIds(value: unknown) string
         claimText(value: unknown) string
-        diagnosticCandidateDetail(value: unknown, stages: Type208) Type154
+        diagnosticCandidateDetail(value: unknown, stages: Type216) Type162
         collectDiagnosticParts(jobs: unknown[]) DiagnosticParts
         diagnosticSummary(value: unknown) string
-        captureJobId(value: unknown) Type154
+        captureJobId(value: unknown) Type162
         captureWasQueued(value: unknown) boolean
-        captureProcessedJobIds(value: Type234) string[]
-        captureFeedbackReason(value: unknown) Type154
-        automaticCaptureJobOutcome(value: unknown, jobId: string) Type235
-        readCaptureOutcome(Signature118)
-        recordCaptureRetry(#123; state#44; outcome #125;: CaptureFeedbackItem) Type237
+        captureProcessedJobIds(value: Type242) string[]
+        captureFeedbackReason(value: unknown) Type162
+        automaticCaptureJobOutcome(value: unknown, jobId: string) Type243
+        readCaptureOutcome(Signature132)
+        recordCaptureRetry(#123; state#44; outcome #125;: CaptureFeedbackItem) Type245
         collectCaptureFeedback(items: CaptureFeedbackItem[]) unknown
         captureCount(count: number, singular: string, plural: string) string
-        skippedReasonBreakdown(reasons: Type208) string
-        captureFailurePart(summary: Type238, noOtherParts: boolean) Type154
-        captureFeedbackParts(summary: Type238) string[]
-        automaticCaptureFeedback(items: CaptureFeedbackItem[], unavailable: number) Type239
+        skippedReasonBreakdown(reasons: Type216) string
+        captureFailurePart(summary: Type246, noOtherParts: boolean) Type162
+        captureFeedbackParts(summary: Type246) string[]
+        automaticCaptureFeedback(items: CaptureFeedbackItem[], unavailable: number) Type247
         createForgetfulExtension(options: ForgetfulExtensionOptions) ExtensionFactory
     }
-    class c0184["src/foreground-tools.ts"] {
+    class c0187["src/foreground-tools.ts"] {
         <<module>>
         registerForegroundTool(pi: ExtensionAPI, definition: ToolDefinition~T~) void
     }
-    class c0185["ApiKnowledgeClient"] {
+    class c0188["ApiKnowledgeClient"] {
         <<class>>
-        constructor(request: KnowledgeRequest, parseMemory: Type240) unknown
+        constructor(request: KnowledgeRequest, parseMemory: Type248) unknown
         -request: KnowledgeRequest
-        -parseMemory: Type240
+        -parseMemory: Type248
         searchEntities(query: string, limit: unknown, signal: AbortSignal) Promise~Entity[]~
         getEntity(entityId: number, signal: AbortSignal) Promise~Entity~
         createEntity(input: EntityInput, signal: AbortSignal) Promise~Entity~
@@ -2026,22 +2065,22 @@ classDiagram
         listDocuments(projectId: number, signal: AbortSignal) Promise~DocumentSummary[]~
         getDocument(documentId: number, signal: AbortSignal) Promise~Document~
         createDocument(input: DocumentInput, signal: AbortSignal) Promise~Document~
-        updateDocument(Signature119)
+        updateDocument(Signature133)
         listCodeArtifacts(projectId: number, signal: AbortSignal) Promise~CodeArtifactSummary[]~
         getCodeArtifact(artifactId: number, signal: AbortSignal) Promise~CodeArtifact~
         createCodeArtifact(input: CodeArtifactInput, signal: AbortSignal) Promise~CodeArtifact~
-        updateCodeArtifact(Signature120)
+        updateCodeArtifact(Signature134)
         updateMemory(memoryId: number, input: Partial~MemoryInput~, signal: AbortSignal) unknown
         linkMemories(memoryId: number, relatedIds: number[], signal: AbortSignal) Promise~void~
         unlinkMemories(memoryId: number, targetId: number, signal: AbortSignal) Promise~void~
         listFiles(projectId: number, signal: AbortSignal) Promise~FileSummary[]~
         getFile(fileId: number, signal: AbortSignal) Promise~StoredFile~
     }
-    class c0186["KnowledgeRequest"] {
+    class c0189["KnowledgeRequest"] {
         <<type_alias>>
-        alias: Type241
+        alias: Type249
     }
-    class c0187["src/http-knowledge.ts"] {
+    class c0190["src/http-knowledge.ts"] {
         <<module>>
         object(value: unknown) Type10
         text(value: unknown, empty: unknown, field: unknown) string
@@ -2055,20 +2094,20 @@ classDiagram
         relationshipBody(input: EntityRelationshipInput) Type10
         relationship(value: unknown) EntityRelationship
         memoryMetadata(value: Type10) Type10
-        resourceBody(input: Type242, code: boolean, partial: unknown) Type10
+        resourceBody(input: Type250, code: boolean, partial: unknown) Type10
         document(value: unknown) Document
         artifact(value: unknown) CodeArtifact
-        summary(value: unknown, code: boolean) Type243
+        summary(value: unknown, code: boolean) Type251
         requestSegment(value: unknown) string
         projectPath(path: string, projectId: number) string
         fileSummary(value: unknown) FileSummary
     }
-    class c0188["ApiForgetfulClient"] {
+    class c0191["ApiForgetfulClient"] {
         <<class>>
         knowledge: unknown
         search(request: SearchRequest, signal: AbortSignal) Promise~Memory[]~
         queryMemory(request: SearchRequest, signal: AbortSignal) Promise~MemorySearchResult~
-        -parseProjectsPage(payload: unknown, expectedOffset: number) Type244
+        -parseProjectsPage(payload: unknown, expectedOffset: number) Type252
         -appendUniqueProjects(collected: Project[], seen: Set~number~, page: Project[]) void
         listProjects(repoName: string, signal: AbortSignal) Promise~Project[]~
         createProject(input: ProjectInput, signal: AbortSignal) Promise~Project~
@@ -2076,11 +2115,11 @@ classDiagram
         create(input: MemoryInput, signal: AbortSignal) Promise~MemoryCreateResult~
         get(id: number, signal: AbortSignal) Promise~Memory~
         getMemoryEntityIds(id: number, signal: AbortSignal) Promise~number[]~
-        supersede(Signature121)
-        obsolete(Signature122)
+        supersede(Signature135)
+        obsolete(Signature136)
         -validId(id: number) number
     }
-    class c0189["ApiForgetfulClientOptions"] {
+    class c0192["ApiForgetfulClientOptions"] {
         <<interface>>
         baseUrl: string
         token: string
@@ -2088,17 +2127,17 @@ classDiagram
         maxResponseBytes: number
         fetchImpl: typeof fetch
     }
-    class c0190["ForgetfulAbortError"] {
+    class c0193["ForgetfulAbortError"] {
         <<class>>
         constructor(message: unknown) unknown
     }
-    class c0191["ForgetfulHttpError"] {
+    class c0194["ForgetfulHttpError"] {
         <<class>>
         status: number
         responseBody: string
         constructor(message: string, status: number, responseBody: string) unknown
     }
-    class c0192["ForgetfulHttpTransport"] {
+    class c0195["ForgetfulHttpTransport"] {
         <<class>>
         -baseUrl: URL
         -token: string
@@ -2112,27 +2151,27 @@ classDiagram
         fieldLimits(signal: AbortSignal) Type116
         #endpoint(path: string) string
         -responseByteLimit(method: string, url: URL) number
-        #request(Signature123)
-        -throwResponseError(Signature124)
+        #request(Signature137)
+        -throwResponseError(Signature138)
         -readResponse(response: Response, signal: AbortSignal, maxBytes: number) Promise~string~
     }
-    class c0193["ForgetfulSchemaError"] {
+    class c0196["ForgetfulSchemaError"] {
         <<class>>
         constructor(message: string) unknown
     }
-    class c0194["ForgetfulTimeoutError"] {
+    class c0197["ForgetfulTimeoutError"] {
         <<class>>
         constructor(message: unknown) unknown
     }
-    class c0195["src/http.ts"] {
+    class c0198["src/http.ts"] {
         <<module>>
-        plainObject(value: unknown) Type121
+        plainObject(value: unknown) Type123
         parseFieldLimits(payload: unknown) Type67
-        isObject(value: unknown) Type171
+        isObject(value: unknown) Type179
         directEntityId(edge: unknown, memoryId: number) Type38
         requiredString(value: unknown, field: string, allowEmpty: unknown) string
         projectText(value: string, field: string, max: number) string
-        optionalString(value: unknown, field: string) Type154
+        optionalString(value: unknown, field: string) Type162
         requiredInteger(value: unknown, field: string) number
         nonNegativeInteger(value: unknown, field: string) number
         integerArray(value: unknown, field: string) number[]
@@ -2143,25 +2182,25 @@ classDiagram
         localHost(hostname: string) boolean
         trimTrailingSlashes(pathname: string) string
         makeAbortError() ForgetfulAbortError
-        defaultWhenOmitted(value: Type247, fallback: T) T
+        defaultWhenOmitted(value: Type255, fallback: T) T
         searchBody(request: SearchRequest) Type10
         uniqueMemories(memories: Memory[]) Memory[]
         parseLinkedMemories(value: unknown) LinkedMemory[]
-        parseSearchPayload(Signature125)
+        parseSearchPayload(Signature139)
         flattenSearchResult(result: MemorySearchResult) Memory[]
     }
-    class c0196["Attachments"] {
+    class c0199["Attachments"] {
         <<interface>>
         documents: Document[]
         artifacts: CodeArtifact[]
         files: FileSummary[]
         fileIds: number[]
     }
-    class c0197["ExpansionContext"] {
+    class c0200["ExpansionContext"] {
         <<interface>>
-        failures: Type248
+        failures: Type256
     }
-    class c0198["KnowledgeExpansionRequest"] {
+    class c0201["KnowledgeExpansionRequest"] {
         <<interface>>
         memories: Memory[]
         entityNames: string[]
@@ -2169,7 +2208,7 @@ classDiagram
         projectId: number
         signal: AbortSignal
     }
-    class c0199["KnowledgeExpansionResult"] {
+    class c0202["KnowledgeExpansionResult"] {
         <<interface>>
         text: string
         memoryIds: number[]
@@ -2178,24 +2217,24 @@ classDiagram
         documentIds: number[]
         codeArtifactIds: number[]
         fileIds: number[]
-        failures: Type249
+        failures: Type257
     }
-    class c0200["KnowledgeReadService"] {
+    class c0203["KnowledgeReadService"] {
         <<class>>
         -readMemory: MemoryReader
-        constructor(client: KnowledgeClient, options: Type250) unknown
+        constructor(client: KnowledgeClient, options: Type258) unknown
         -client: KnowledgeClient
         expand(request: KnowledgeExpansionRequest) Promise~KnowledgeExpansionResult~
         -findEntities(request: ExpansionContext) Promise~Entity[]~
-        -findRelationships(Signature126)
-        -collectRelationships(Signature127)
-        -resolveRelationshipEndpoints(Signature128)
-        -formatRelationships(Signature129)
-        -findEntityMemories(Signature130)
-        -collectEntityMemories(Signature131)
+        -findRelationships(Signature140)
+        -collectRelationships(Signature141)
+        -resolveRelationshipEndpoints(Signature142)
+        -formatRelationships(Signature143)
+        -findEntityMemories(Signature144)
+        -collectEntityMemories(Signature145)
         -isAllowedEntityMemory(id: number, request: ExpansionContext) Promise~boolean~
         -findAttachments(request: ExpansionContext) Promise~Attachments~
-        -formatExpansion(Signature132)
+        -formatExpansion(Signature146)
         -appendEntityLines(lines: string[], entities: Entity[]) void
         -appendRelationshipLines(lines: string[], relationships: RelationshipExpansion[]) void
         -appendLinkedMemoryLines(lines: string[], linkedMemories: LinkedMemoryExpansion[]) void
@@ -2204,27 +2243,27 @@ classDiagram
         -appendFileLines(lines: string[], files: FileSummary[], fileIds: number[]) void
         -emptyExpansion() KnowledgeExpansionResult
     }
-    class c0201["KnowledgeReadServiceOptions"] {
+    class c0204["KnowledgeReadServiceOptions"] {
         <<interface>>
         readMemory: MemoryReader
     }
-    class c0202["LinkedMemoryExpansion"] {
+    class c0205["LinkedMemoryExpansion"] {
         <<type_alias>>
         entity: Entity
         id: number
         title: string
     }
-    class c0203["MemoryReader"] {
+    class c0206["MemoryReader"] {
         <<type_alias>>
-        alias: Type254
+        alias: Type262
     }
-    class c0204["RelationshipExpansion"] {
+    class c0207["RelationshipExpansion"] {
         <<type_alias>>
         relationship: EntityRelationship
         source: Entity
         target: Entity
     }
-    class c0205["src/knowledge-read.ts"] {
+    class c0208["src/knowledge-read.ts"] {
         <<module>>
         validId(value: unknown) value is number
         validEntity(value: unknown) value is Entity
@@ -2233,9 +2272,9 @@ classDiagram
         inEntityScope(entity: Entity, scope: Scope, projectId: number) boolean
         inProjectScope(resourceProjectId: Type91, scope: Scope, projectId: number) boolean
         clean(value: string) string
-        safeCall(operation: Type3, request: ExpansionContext, operationName: string) Type255
+        safeCall(operation: Type3, request: ExpansionContext, operationName: string) Type263
     }
-    class c0206["KnowledgeReadContext"] {
+    class c0209["KnowledgeReadContext"] {
         <<interface>>
         client: ForgetfulClient
         knowledge: KnowledgeClient
@@ -2244,26 +2283,26 @@ classDiagram
         projectId: number
         signal: AbortSignal
     }
-    class c0207["KnowledgeReadRequest"] {
+    class c0210["KnowledgeReadRequest"] {
         <<type_alias>>
-        alias: Type256
+        alias: Type264
         operation: string
     }
-    class c0208["KnowledgeToolContext"] {
+    class c0211["KnowledgeToolContext"] {
         <<interface>>
         cwd: string
         repoName: string
         commit: string
-        project: Type257
+        project: Type265
         scope: Scope
     }
-    class c0209["KnowledgeToolResult"] {
+    class c0212["KnowledgeToolResult"] {
         <<interface>>
-        content: Type258
+        content: Type266
         details: Type10
         file: StoredFile
     }
-    class c0210["KnowledgeWriteContext"] {
+    class c0213["KnowledgeWriteContext"] {
         <<interface>>
         client: ForgetfulClient
         knowledge: KnowledgeClient
@@ -2274,47 +2313,47 @@ classDiagram
         beforeWrite: Type87
         checkWriteState: Type42
     }
-    class c0211["KnowledgeWriteRequest"] {
+    class c0214["KnowledgeWriteRequest"] {
         <<type_alias>>
-        alias: Type256
+        alias: Type264
         operation: string
     }
-    class c0212["ResolvedWriteProject"] {
+    class c0215["ResolvedWriteProject"] {
         <<interface>>
         id: number
         repoName: string
     }
-    class c0213["ToolImage"] {
+    class c0216["ToolImage"] {
         <<type_alias>>
         data: string
         mimeType: string
-        type: Type259
+        type: Type267
     }
-    class c0214["ToolText"] {
+    class c0217["ToolText"] {
         <<type_alias>>
         text: string
-        type: Type260
+        type: Type268
     }
-    class c0215["src/knowledge-tools.ts"] {
+    class c0218["src/knowledge-tools.ts"] {
         <<module>>
         leftoverSearchField(description: string) unknown
         isEntityType(value: unknown) value is EntityType
         record(value: unknown, label: string) Type10
         requiredText(value: unknown, field: string, max: number) string
-        optionalText(value: unknown, field: string, max: number) Type154
+        optionalText(value: unknown, field: string, max: number) Type162
         requiredId(value: unknown, field: string) number
         optionalId(value: unknown, field: string) Type38
         boundedId(value: unknown, field: string, maximum: number) Type38
         requiredIds(value: unknown, field: string) number[]
-        optionalIds(value: unknown, field: string) Type163
+        optionalIds(value: unknown, field: string) Type171
         requiredStrings(value: unknown, field: string, maxItems: unknown) string[]
-        optionalStrings(value: unknown, field: string, maxItems: unknown) Type155
+        optionalStrings(value: unknown, field: string, maxItems: unknown) Type163
         optionalImportance(value: unknown) Type38
-        commit(value: unknown) Type154
+        commit(value: unknown) Type162
         checkOperation(value: unknown, choices: Set~string~) string
         containsSensitiveData(value: unknown) boolean
         rejectSensitiveInput(value: unknown) void
-        need(input: Type10, fields: Type261) void
+        need(input: Type10, fields: Type269) void
         validateReadSearch(input: Type10, op: string) void
         validateReadPagination(input: Type10, op: string) void
         validateKnowledgeReadRequest(value: unknown) KnowledgeReadRequest
@@ -2322,17 +2361,17 @@ classDiagram
         validateKnowledgeWriteRequest(value: unknown) KnowledgeWriteRequest
         rich(client: ForgetfulClient) KnowledgeClient
         currentProject(context: KnowledgeToolContext, requested: number) number
-        resolveWriteProject(Signature133)
+        resolveWriteProject(Signature147)
         inMemoryProject(memory: Memory, projectId: number) boolean
         inEntityProject(entity: Entity, projectId: number) boolean
         json(value: unknown) string
-        page(value: Type262, field: Type263, offset: number, limit: number) unknown
-        listPage(values: T[], offset: number, limit: number) Type264
-        boundedListPage(values: T[], offset: number, limit: number) Type265
-        fileContent(file: StoredFile, offset: number, limit: number) Type266
+        page(value: Type270, field: Type271, offset: number, limit: number) unknown
+        listPage(values: T[], offset: number, limit: number) Type272
+        boundedListPage(values: T[], offset: number, limit: number) Type273
+        fileContent(file: StoredFile, offset: number, limit: number) Type274
         readResult(value: unknown, details: Type10) KnowledgeToolResult
-        assertReadMemory(Signature134)
-        assertReadEntity(Signature135)
+        assertReadMemory(Signature148)
+        assertReadEntity(Signature149)
         requireReadKnowledge(read: KnowledgeReadContext) KnowledgeClient
         requestedReadProject(read: KnowledgeReadContext) Type38
         readProjects(read: KnowledgeReadContext) Promise~KnowledgeToolResult~
@@ -2348,23 +2387,23 @@ classDiagram
         readCodeArtifact(read: KnowledgeReadContext) Promise~KnowledgeToolResult~
         readFiles(read: KnowledgeReadContext) Promise~KnowledgeToolResult~
         readFile(read: KnowledgeReadContext) Promise~KnowledgeToolResult~
-        executeKnowledgeRead(Signature136)
-        provenance(context: KnowledgeToolContext, request: Type10) Type267
-        effectiveCommit(context: KnowledgeToolContext, request: Type10) Type154
-        updateProvenance(Signature137)
-        beforeMutation(beforeWrite: Type268, signal: AbortSignal) Promise~void~
-        memoryInProject(Signature138)
-        entityInProject(Signature139)
-        hydrateEntities(Signature140)
-        validateAttachments(Signature141)
+        executeKnowledgeRead(Signature150)
+        provenance(context: KnowledgeToolContext, request: Type10) Type275
+        effectiveCommit(context: KnowledgeToolContext, request: Type10) Type162
+        updateProvenance(Signature151)
+        beforeMutation(beforeWrite: Type276, signal: AbortSignal) Promise~void~
+        memoryInProject(Signature152)
+        entityInProject(Signature153)
+        hydrateEntities(Signature154)
+        validateAttachments(Signature155)
         compactString(value: unknown) unknown
         compactObjectEntry(key: string, value: unknown, depth: number) unknown
         compactWriteValue(value: unknown, depth: unknown) unknown
         writeResult(value: unknown, operation: string) KnowledgeToolResult
-        createMemory(Signature142)
-        createEntity(Signature143)
-        createDocument(Signature144)
-        createCodeArtifact(Signature145)
+        createMemory(Signature156)
+        createEntity(Signature157)
+        createDocument(Signature158)
+        createCodeArtifact(Signature159)
         replacementMemory(write: KnowledgeWriteContext) Promise~Memory~
         updateMemory(write: KnowledgeWriteContext) Promise~KnowledgeToolResult~
         supersedeMemory(write: KnowledgeWriteContext) Promise~KnowledgeToolResult~
@@ -2374,40 +2413,40 @@ classDiagram
         createRelationship(write: KnowledgeWriteContext) Promise~KnowledgeToolResult~
         updateDocument(write: KnowledgeWriteContext) Promise~KnowledgeToolResult~
         updateCodeArtifact(write: KnowledgeWriteContext) Promise~KnowledgeToolResult~
-        executeKnowledgeWrite(Signature146)
+        executeKnowledgeWrite(Signature160)
     }
-    class c0216["KnowledgeAttachmentIds"] {
+    class c0219["KnowledgeAttachmentIds"] {
         <<interface>>
         documentIds: number[]
         codeArtifactIds: number[]
     }
-    class c0217["KnowledgeCodeArtifactPlan"] {
+    class c0220["KnowledgeCodeArtifactPlan"] {
         <<interface>>
         key: string
         existingId: number
         input: CodeArtifactInput
     }
-    class c0218["KnowledgeDocumentPlan"] {
+    class c0221["KnowledgeDocumentPlan"] {
         <<interface>>
         key: string
         existingId: number
         input: DocumentInput
     }
-    class c0219["KnowledgeEntityMemoryLinkPlan"] {
+    class c0222["KnowledgeEntityMemoryLinkPlan"] {
         <<interface>>
         entityKey: string
     }
-    class c0220["KnowledgeEntityPlan"] {
+    class c0223["KnowledgeEntityPlan"] {
         <<interface>>
         key: string
         existingId: number
         input: EntityInput
     }
-    class c0221["KnowledgeMemoryReader"] {
+    class c0224["KnowledgeMemoryReader"] {
         <<type_alias>>
-        alias: Type254
+        alias: Type262
     }
-    class c0222["KnowledgeRelationshipPlan"] {
+    class c0225["KnowledgeRelationshipPlan"] {
         <<interface>>
         key: string
         existingId: number
@@ -2415,20 +2454,20 @@ classDiagram
         targetEntityKey: string
         input: EntityRelationshipInput
     }
-    class c0223["KnowledgeWriteCheckpoint"] {
+    class c0226["KnowledgeWriteCheckpoint"] {
         <<type_alias>>
-        alias: Type269
+        alias: Type277
     }
-    class c0224["KnowledgeWriteGuard"] {
+    class c0227["KnowledgeWriteGuard"] {
         <<type_alias>>
         alias: Type87
     }
-    class c0225["KnowledgeWritePlan"] {
+    class c0228["KnowledgeWritePlan"] {
         <<interface>>
         operationId: string
         projectId: number
         memoryId: number
-        expectedClaim: Type270
+        expectedClaim: Type278
         attachResources: boolean
         existingDocumentIds: number[]
         existingCodeArtifactIds: number[]
@@ -2439,19 +2478,19 @@ classDiagram
         entityMemoryLinks: KnowledgeEntityMemoryLinkPlan[]
         linkedMemoryIds: number[]
     }
-    class c0226["KnowledgeWriteReceipt"] {
+    class c0229["KnowledgeWriteReceipt"] {
         <<interface>>
         key: string
         id: number
         occurrence: number
     }
-    class c0227["KnowledgeWriteSave"] {
+    class c0230["KnowledgeWriteSave"] {
         <<type_alias>>
         alias: Type87
     }
-    class c0228["KnowledgeWriteState"] {
+    class c0231["KnowledgeWriteState"] {
         <<interface>>
-        failure: Type271
+        failure: Type279
         instructionId: string
         entities: KnowledgeWriteReceipt[]
         documents: KnowledgeWriteReceipt[]
@@ -2462,69 +2501,69 @@ classDiagram
         attachmentsApplied: boolean
         pendingCreates: string[]
     }
-    class c0229["KnowledgeWriter"] {
+    class c0232["KnowledgeWriter"] {
         <<class>>
-        constructor(Signature147)
+        constructor(Signature161)
         -client: WriteClient
         -readMemory: KnowledgeMemoryReader
         -assertCanWrite: Type42
         -attachmentMemory(plan: KnowledgeWritePlan, signal: AbortSignal) Promise~Memory~
-        -recordCreateFailure(Signature148)
-        -createOnce(Signature149)
-        -writeEntity(Signature150)
-        -writeEntities(Signature151)
-        -writeDocument(Signature152)
-        -writeDocuments(Signature153)
-        -writeCodeArtifact(Signature154)
-        -writeCodeArtifacts(Signature155)
-        -requestedAttachmentIds(Signature156)
+        -recordCreateFailure(Signature162)
+        -createOnce(Signature163)
+        -writeEntity(Signature164)
+        -writeEntities(Signature165)
+        -writeDocument(Signature166)
+        -writeDocuments(Signature167)
+        -writeCodeArtifact(Signature168)
+        -writeCodeArtifacts(Signature169)
+        -requestedAttachmentIds(Signature170)
         -attachmentIds(memory: Memory, requested: KnowledgeAttachmentIds) KnowledgeAttachmentIds
         -attachmentsDiffer(memory: Memory, ids: KnowledgeAttachmentIds) boolean
-        -attachmentPatch(ids: KnowledgeAttachmentIds) Type274
-        -writeConnection(Signature157)
-        -writeAttachments(Signature158)
-        -writeRelationship(Signature159)
-        -writeRelationships(Signature160)
-        -writeEntityMemoryLink(Signature161)
-        -writeEntityMemoryLinks(Signature162)
-        -writeLinkedMemory(Signature163)
-        -writeLinkedMemories(Signature164)
-        execute(Signature165)
+        -attachmentPatch(ids: KnowledgeAttachmentIds) Type282
+        -writeConnection(Signature171)
+        -writeAttachments(Signature172)
+        -writeRelationship(Signature173)
+        -writeRelationships(Signature174)
+        -writeEntityMemoryLink(Signature175)
+        -writeEntityMemoryLinks(Signature176)
+        -writeLinkedMemory(Signature177)
+        -writeLinkedMemories(Signature178)
+        execute(Signature179)
     }
-    class c0230["ResourceSlot"] {
+    class c0233["ResourceSlot"] {
         <<type_alias>>
-        alias: Type276
+        alias: Type284
         occurrence: number
     }
-    class c0231["WriteClient"] {
+    class c0234["WriteClient"] {
         <<type_alias>>
-        alias: Type277
+        alias: Type285
     }
-    class c0232["src/knowledge-write.ts"] {
+    class c0235["src/knowledge-write.ts"] {
         <<module>>
         resourceSlots(resources: T[]) ResourceSlot~T~[]
         copyState(value: KnowledgeWriteState) KnowledgeWriteState
         positiveId(value: unknown) value is number
-        stateWithNumber(Signature166)
+        stateWithNumber(Signature180)
         stateId(values: KnowledgeWriteReceipt[], key: string, occurrence: unknown) Type38
-        selectedIds(values: KnowledgeWriteReceipt[], resources: Type278) number[]
+        selectedIds(values: KnowledgeWriteReceipt[], resources: Type286) number[]
         uniqueIds(values: number[]) number[]
-        sameIds(left: Type163, right: number[]) boolean
+        sameIds(left: Type171, right: number[]) boolean
         receipts(value: unknown) KnowledgeWriteReceipt[]
         normalizedState(previous: Partial~KnowledgeWriteState~) KnowledgeWriteState
         hasValue(values: string[], value: string) boolean
         instructionId(plan: KnowledgeWritePlan) string
     }
-    class c0233["DiagnosticLogger"] {
+    class c0236["DiagnosticLogger"] {
         <<interface>>
         +emit(level: Type114, event: string, data: Type10) void
         +flush() Promise~void~
     }
-    class c0234["FileLogLevel"] {
+    class c0237["FileLogLevel"] {
         <<type_alias>>
-        alias: Type279
+        alias: Type287
     }
-    class c0235["FileLogger"] {
+    class c0238["FileLogger"] {
         <<class>>
         filePath: string
         -level: FileLogLevel
@@ -2540,22 +2579,22 @@ classDiagram
         -fileCount: unknown
         -pendingBytes: unknown
         -debugPendingBytes: unknown
-        constructor(options: Type280) unknown
-        -options: Type280
+        constructor(options: Type288) unknown
+        -options: Type288
         setLevel(level: FileLogLevel) void
         emit(level: Type114, event: string, data: Type10) void
         -enqueue(level: Type114, event: string, data: Type10) void
-        -encode(level: Type114, row: Type10) Type281
+        -encode(level: Type114, row: Type10) Type289
         -fitLine(row: Type10) string
         -write(lines: string[], trace: boolean, generation: number) Promise~void~
-        -traceLines(row: Type10, payload: string) Type155
+        -traceLines(row: Type10, payload: string) Type163
         -traceFileCount(lines: string[], used: unknown) number
         -rotate() Promise~void~
         -warn(error: unknown) void
         close() Promise~void~
         flush() Promise~void~
     }
-    class c0236["src/logging.ts"] {
+    class c0239["src/logging.ts"] {
         <<module>>
         processExited(pid: number) boolean
         listLogFiles(directory: string) unknown
@@ -2564,22 +2603,22 @@ classDiagram
         excludeCredentials(value: unknown) unknown
         correlation(data: unknown) Type10
     }
-    class c0237["src/memory-context.ts"] {
+    class c0240["src/memory-context.ts"] {
         <<module>>
         storedMemoryContext(context: string) string
         replacementMemoryContext(context: string) string
         replacementMemoryInput(input: MemoryInput) MemoryInput
     }
-    class c0238["CompactedMemoryHistory"] {
+    class c0241["CompactedMemoryHistory"] {
         <<interface>>
         summary: string
         retainedMessages: Message[]
         condensedPriorSummary: boolean
     }
-    class c0239["ContextWindowError"] {
+    class c0242["ContextWindowError"] {
         <<class>>
     }
-    class c0240["MemoryHistorySummaryOptions"] {
+    class c0243["MemoryHistorySummaryOptions"] {
         <<interface>>
         model: Model~any~
         compactionSettings: CompactionSettings
@@ -2588,37 +2627,37 @@ classDiagram
         sessionId: string
         complete: SummaryCompletion
     }
-    class c0241["MemoryTaskContext"] {
+    class c0244["MemoryTaskContext"] {
         <<class>>
         -settings: typeof DEFAULT_COMPACTION_SETTINGS
         -contextWindow: number
         -originalHistory: Set~Message~
         -compactedHistory: CompactedMemoryHistory
         -summaryMessage: Message
-        constructor(Signature167)
+        constructor(Signature181)
         -model: Model~any~
         -task: Message
-        getCompactedHistory() Type283
-        prepare(Signature168)
-        prepareCapture(Signature169)
-        -prepareContext(Signature170)
+        getCompactedHistory() Type291
+        prepare(Signature182)
+        prepareCapture(Signature183)
+        -prepareContext(Signature184)
         -applyCondensedSummary(context: Context, summary: string, previousSize: number) number
-        -applySummary(Signature171)
+        -applySummary(Signature185)
         -outputAllowance(context: Context) number
     }
-    class c0242["SummaryCompletion"] {
+    class c0245["SummaryCompletion"] {
         <<type_alias>>
-        alias: Type286
+        alias: Type294
     }
-    class c0243["src/model-context.ts"] {
+    class c0246["src/model-context.ts"] {
         <<module>>
-        objectRecord(value: unknown) Type171
-        modelEvidence(record: unknown, options: Type287) unknown
-        evidenceMessage(Signature172)
-        evidencePageContent(page: ModelEvidencePage) Type288
+        objectRecord(value: unknown) Type179
+        modelEvidence(record: unknown, options: Type295) unknown
+        evidenceMessage(Signature186)
+        evidencePageContent(page: ModelEvidencePage) Type296
         textTokens(text: string) number
         contextTokens(context: Context) number
-        assertFits(Signature173)
+        assertFits(Signature187)
         validatePositiveSafeInteger(value: unknown, label: string) number
         entriesFor(messages: Message[]) SessionMessageEntry[]
         recentCutIndex(messages: Message[], keepRecentTokens: number) number
@@ -2627,31 +2666,31 @@ classDiagram
         privateContextWindow(model: Model~any~, contextLimitTokens: unknown) number
         compactedSummaryMessage(summary: string, timestamp: unknown) UserMessage
         compactionSettings(settings: CompactionSettings) typeof DEFAULT_COMPACTION_SETTINGS
-        outputCeiling(Signature174)
-        summaryReplyAllowance(Signature175)
-        summaryBudget(model: Model~any~, settings: typeof DEFAULT_COMPACTION_SETTINGS) Type289
-        shouldCondenseSummary(Signature176)
+        outputCeiling(Signature188)
+        summaryReplyAllowance(Signature189)
+        summaryBudget(model: Model~any~, settings: typeof DEFAULT_COMPACTION_SETTINGS) Type297
+        shouldCondenseSummary(Signature190)
         summaryFocusInstructions(targetTokens: number, updating: boolean) string
-        resolvedOutputAllowance(Signature177)
+        resolvedOutputAllowance(Signature191)
         smallerSummaryBatch(messages: Message[], count: number) number
-        condenseMemorySummary(Signature178)
-        summarizeMemoryHistory(Signature179)
+        condenseMemorySummary(Signature192)
+        summarizeMemoryHistory(Signature193)
     }
-    class c0244["MemoryModelHeaderTransform"] {
+    class c0247["MemoryModelHeaderTransform"] {
         <<type_alias>>
-        alias: Type291
+        alias: Type299
     }
-    class c0245["ModelPickerContext"] {
+    class c0248["ModelPickerContext"] {
         <<interface>>
-        modelRegistry: Type292
-        scopedModels: Type293
+        modelRegistry: Type300
+        scopedModels: Type301
     }
-    class c0246["ModelRegistryPort"] {
+    class c0249["ModelRegistryPort"] {
         <<interface>>
-        +find(provider: string, modelId: string) Type231
-        +complete(Signature180)
+        +find(provider: string, modelId: string) Type239
+        +complete(Signature194)
     }
-    class c0247["PiMemoryModel"] {
+    class c0250["PiMemoryModel"] {
         <<class>>
         version: string
         -classificationTimeoutMs: number
@@ -2660,19 +2699,19 @@ classDiagram
         -logger: DiagnosticLogger
         -compactionSettings: CompactionSettings
         -contextLimitTokens: number
-        constructor(Signature181)
+        constructor(Signature195)
         -registry: ModelRegistryPort
         -selection: ModelSelection
         complete(request: ModelRequest) Promise~unknown~
-        prepareCapture(request: ModelRequest) Type185
+        prepareCapture(request: ModelRequest) Type193
         -emit(level: Type114, event: string, request: ModelRequest, data: Type10) void
         -completeRequest(request: ModelRequest, preparationOnly: unknown) Promise~unknown~
-        -completeAttempt(Signature182)
-        -executeRead(Signature183)
+        -completeAttempt(Signature196)
+        -executeRead(Signature197)
         -validateSubmission(submission: ModelSubmissionTool, tool: Tool, call: ToolCall) unknown
-        -completeWithSubmission(Signature184)
+        -completeWithSubmission(Signature198)
     }
-    class c0248["PiMemoryModelOptions"] {
+    class c0251["PiMemoryModelOptions"] {
         <<interface>>
         logger: DiagnosticLogger
         classificationTimeoutMs: number
@@ -2682,7 +2721,7 @@ classDiagram
         compactionSettings: CompactionSettings
         contextLimitTokens: number
     }
-    class c0249["RequestDeadline"] {
+    class c0252["RequestDeadline"] {
         <<interface>>
         controller: AbortController
         callerAbort: Promise~never~
@@ -2692,29 +2731,29 @@ classDiagram
         compactionCalls: number
         +cleanup() void
     }
-    class c0250["src/model.ts"] {
+    class c0253["src/model.ts"] {
         <<module>>
         serializeInput(input: unknown) string
-        ensureCompletionFinished(Signature185)
+        ensureCompletionFinished(Signature199)
         modelLabel(model: ModelSelection) string
         isOpenCodeModel(model: Model~any~) boolean
-        openCodeSessionHeaders(model: Model~any~, sessionId: Type154) Type296
+        openCodeSessionHeaders(model: Model~any~, sessionId: Type162) Type304
         requestTimeout(request: ModelRequest, classificationTimeoutMs: number) number
-        requestOptions(Signature186)
+        requestOptions(Signature200)
         textBlock(text: string) TextContent
-        submissionTool(submission: Type298) Tool
+        submissionTool(submission: Type306) Tool
         toolCalls(message: AssistantMessage) ToolCall[]
         rejectionText(error: unknown) string
         sanitizedAssistantForHistory(message: AssistantMessage) AssistantMessage
         errorToolResult(call: ToolCall, error: string) ToolResultMessage
-        appendCallCountCorrection(Signature187)
+        appendCallCountCorrection(Signature201)
         requestDeadline(request: ModelRequest, timeoutMs: number) RequestDeadline
-        throwRequestFailure(Signature188)
-        resolveMemoryModel(Signature189)
+        throwRequestFailure(Signature202)
+        resolveMemoryModel(Signature203)
         modelSelectionFromModel(model: Model~any~) ModelSelection
         availableMemoryModels(ctx: ModelPickerContext) Model~any~[]
     }
-    class c0251["src/privacy.ts"] {
+    class c0254["src/privacy.ts"] {
         <<module>>
         sanitizeText(text: string) string
         diagnosticMessage(error: unknown) string
@@ -2723,25 +2762,25 @@ classDiagram
         isMemoryOperation(toolName: string) boolean
         sanitizeValue(value: unknown) unknown
     }
-    class c0252["AgentProjectInitInput"] {
+    class c0255["AgentProjectInitInput"] {
         <<interface>>
         name: string
         description: string
         projectId: number
     }
-    class c0253["ProjectInitError"] {
+    class c0256["ProjectInitError"] {
         <<class>>
     }
-    class c0254["src/project-init.ts"] {
+    class c0257["src/project-init.ts"] {
         <<module>>
-        existingMapping(projects: Project[], repoName: string) Type300
+        existingMapping(projects: Project[], repoName: string) Type308
         validateAgentProjectDetails(repoName: string, input: AgentProjectInitInput) ProjectInput
-        promptNewProject(ctx: ExtensionContext, repoName: string) Type301
-        promptExistingProject(Signature190)
-        initialiseProject(Signature191)
-        initialiseProjectForAgent(Signature192)
+        promptNewProject(ctx: ExtensionContext, repoName: string) Type309
+        promptExistingProject(Signature204)
+        initialiseProject(Signature205)
+        initialiseProjectForAgent(Signature206)
     }
-    class c0255["DurableQueueStore"] {
+    class c0258["DurableQueueStore"] {
         <<class>>
         filePath: string
         lockPath: string
@@ -2755,7 +2794,7 @@ classDiagram
         -retentionMs: number
         -now: Type110
         -snapshotPrefix: string
-        constructor(options: Type303) unknown
+        constructor(options: Type311) unknown
         -defaultIdentity() QueueIdentity
         -ensureDirectory() Promise~void~
         -snapshotPath(digest: string) string
@@ -2775,47 +2814,47 @@ classDiagram
         -removeAbandonedLock(path: string) Promise~void~
         -withFileLock(path: string, operation: Type3) Promise~T~
         -withMutationFileLock(operation: Type3) Promise~T~
-        -mutate(operation: Type304) Promise~T~
+        -mutate(operation: Type312) Promise~T~
         -pruneFailedJobs(state: QueueState) boolean
         -prune(state: QueueState) void
         -updateWatermark(state: QueueState, update: WatermarkAdvance) QueueWatermark
         enqueue(snapshot: CaptureSnapshot) Promise~QueueEnqueueResult~
         enqueueSnapshot(snapshot: CaptureSnapshot) Promise~QueueEnqueueResult~
-        advanceWatermark(update: Type305) Promise~QueueWatermark~
+        advanceWatermark(update: Type313) Promise~QueueWatermark~
         getWatermark(sessionId: string, branchId: string) Promise~QueueWatermark~
-        resolveBranchId(Signature193)
-        currentWatermark(context: Type149) Promise~QueueWatermark~
-        completeProjectDiscovery(context: Type306) Promise~void~
+        resolveBranchId(Signature207)
+        currentWatermark(context: Type152) Promise~QueueWatermark~
+        completeProjectDiscovery(context: Type314) Promise~void~
         listPending(identity: QueueIdentity) Promise~QueueJob[]~
         listJobs(identity: QueueIdentity) Promise~QueueJob[]~
         listJobMetadata(identity: QueueIdentity) Promise~QueueJobMetadata[]~
-        getJob(jobId: string) Type134
-        refreshCaptureHistory(jobId: string) Type307
-        -reusableHistory(snapshot: CaptureSnapshot, watermark: QueueWatermark) Type308
-        hasClaimableWork(identity: QueueIdentity, excludeBranches: Type309) Promise~boolean~
-        claimNext(identity: QueueIdentity, branch: Type310, onDiscarded: Type311) Type134
-        -matchesBranch(job: QueueJob, branch: Type312) boolean
+        getJob(jobId: string) Type137
+        refreshCaptureHistory(jobId: string) Type315
+        -reusableHistory(snapshot: CaptureSnapshot, watermark: QueueWatermark) Type316
+        hasClaimableWork(identity: QueueIdentity, excludeBranches: Type317) Promise~boolean~
+        claimNext(identity: QueueIdentity, branch: Type318, onDiscarded: Type319) Type137
+        -matchesBranch(job: QueueJob, branch: Type320) boolean
         -runningJobCanBeRecovered(job: QueueJob, currentTime: number) boolean
         -claimJob(job: QueueJob) void
         releaseProgress(jobId: string, replenishModelCalls: unknown) Promise~void~
-        cancel(Signature194)
+        cancel(Signature208)
         checkpoint(jobId: string, patch: QueueCheckpoint) Promise~QueueJob~
         checkpoint(jobId: string, candidateId: string, outcome: unknown) Promise~QueueJob~
-        checkpoint(jobId: string, patchOrCandidate: Type313, outcome: unknown) Promise~QueueJob~
-        -compactJobSnapshot(Signature195)
+        checkpoint(jobId: string, patchOrCandidate: Type321, outcome: unknown) Promise~QueueJob~
+        -compactJobSnapshot(Signature209)
         -recordCompletedCapture(state: QueueState, job: StoredQueueJob) Promise~void~
         -applyCheckpointPatch(job: StoredQueueJob, patch: QueueCheckpoint) void
         complete(jobId: string) Promise~QueueJob~
         addConflict(conflict: PendingConflict) Promise~PendingConflict~
-        getConflict(conflictId: string) Type314
-        pendingConflicts(Signature196)
-        listPendingConflicts(Signature197)
+        getConflict(conflictId: string) Type322
+        pendingConflicts(Signature210)
+        listPendingConflicts(Signature211)
         markConflictHandedOff(conflictId: string, entryId: string) Promise~void~
-        updateConflict(Signature198)
-        withWorkerLock(identity: QueueIdentity, branch: Type310, operation: Type3) Type255
+        updateConflict(Signature212)
+        withWorkerLock(identity: QueueIdentity, branch: Type318, operation: Type3) Type263
         close() Promise~void~
     }
-    class c0256["DurableQueueStoreOptions"] {
+    class c0259["DurableQueueStoreOptions"] {
         <<interface>>
         directory: string
         filePath: string
@@ -2829,18 +2868,18 @@ classDiagram
         retentionMs: number
         now: Type110
     }
-    class c0257["FileLock"] {
+    class c0260["FileLock"] {
         <<interface>>
         token: string
         +release() Promise~void~
     }
-    class c0258["HistoryCache"] {
+    class c0261["HistoryCache"] {
         <<interface>>
         digest: string
         throughEntryId: string
         entryIds: string[]
     }
-    class c0259["PendingConflict"] {
+    class c0262["PendingConflict"] {
         <<interface>>
         id: string
         jobId: string
@@ -2860,21 +2899,21 @@ classDiagram
         evidence: string[]
         partial: boolean
         reason: string
-        status: Type315
+        status: Type323
         handoffEntryId: string
         replacementId: number
         uncertainWrite: string
         supersession: SupersessionReceipt
-        replacement: Type316
+        replacement: Type324
         resolution: unknown
         createdAt: string
         updatedAt: string
     }
-    class c0260["QueueBusyError"] {
+    class c0263["QueueBusyError"] {
         <<class>>
         constructor(path: string) unknown
     }
-    class c0261["QueueCheckpoint"] {
+    class c0264["QueueCheckpoint"] {
         <<interface>>
         status: QueueJobStatus
         callCount: number
@@ -2887,20 +2926,20 @@ classDiagram
         inspectionEntries: EvidenceEntry[]
         compactedConversation: CompactedConversation
     }
-    class c0262["QueueEnqueueResult"] {
+    class c0265["QueueEnqueueResult"] {
         <<interface>>
         queued: boolean
         jobId: string
         reason: string
         historyError: string
     }
-    class c0263["QueueIdentity"] {
+    class c0266["QueueIdentity"] {
         <<interface>>
         instanceId: string
         endpoint: string
         accountId: string
     }
-    class c0264["QueueJob"] {
+    class c0267["QueueJob"] {
         <<interface>>
         id: string
         dedupeKey: string
@@ -2921,22 +2960,22 @@ classDiagram
         startedAt: string
         ownerPid: number
     }
-    class c0265["QueueJobMetadata"] {
+    class c0268["QueueJobMetadata"] {
         <<interface>>
-        snapshot: Type317
+        snapshot: Type325
     }
-    class c0266["QueueJobStatus"] {
+    class c0269["QueueJobStatus"] {
         <<type_alias>>
-        alias: Type318
+        alias: Type326
     }
-    class c0267["QueueState"] {
+    class c0270["QueueState"] {
         <<interface>>
-        version: Type319
+        version: Type327
         jobs: StoredQueueJob[]
         conflicts: PendingConflict[]
-        watermarks: Type320
+        watermarks: Type328
     }
-    class c0268["QueueWatermark"] {
+    class c0271["QueueWatermark"] {
         <<interface>>
         sessionId: string
         branchId: string
@@ -2951,25 +2990,25 @@ classDiagram
         historyAlternatives: HistoryCache[]
         updatedAt: string
     }
-    class c0269["SnapshotPayload"] {
+    class c0272["SnapshotPayload"] {
         <<type_alias>>
-        alias: Type321
+        alias: Type329
         historyEntryIds: string[]
         replacedSummaryDigests: string[]
     }
-    class c0270["StoredQueueJob"] {
+    class c0273["StoredQueueJob"] {
         <<interface>>
         snapshotDigest: string
         inspectionDigest: string
     }
-    class c0271["SupersessionReceipt"] {
+    class c0274["SupersessionReceipt"] {
         <<interface>>
         oldMemoryId: number
         replacementId: number
-        operation: Type322
+        operation: Type330
         status: Type75
     }
-    class c0272["WatermarkAdvance"] {
+    class c0275["WatermarkAdvance"] {
         <<interface>>
         sessionId: string
         branchId: string
@@ -2978,7 +3017,7 @@ classDiagram
         snapshotId: string
         dedupeKey: string
     }
-    class c0273["src/queue.ts"] {
+    class c0276["src/queue.ts"] {
         <<module>>
         summaryTextDigest(text: string) string
         jsonSnapshot(value: T) T
@@ -2997,24 +3036,24 @@ classDiagram
         conflictIdentityMatches(conflict: PendingConflict, identity: QueueIdentity) boolean
         shouldRetain(timestamp: string, now: number, retentionMs: number) boolean
         diagnosticError(error: unknown) string
-        recordId(value: unknown) Type154
-        orderedSourceEntryIds(snapshot: CaptureSnapshot) Type155
-        summaryCursor(snapshot: CaptureSnapshot) Type323
-        cursorComparison(candidate: Type324, current: Type325) Type38
+        recordId(value: unknown) Type162
+        orderedSourceEntryIds(snapshot: CaptureSnapshot) Type163
+        summaryCursor(snapshot: CaptureSnapshot) Type331
+        cursorComparison(candidate: Type332, current: Type333) Type38
         clearHistoryCache(watermark: QueueWatermark) void
         historyCaches(watermark: QueueWatermark) HistoryCache[]
         setHistoryCaches(watermark: QueueWatermark, caches: HistoryCache[]) void
     }
-    class c0274["DeadlineSignal"] {
+    class c0277["DeadlineSignal"] {
         <<interface>>
         signal: AbortSignal
         finish: Type42
         pause: Type42
         resume: Type42
         expired: Type53
-        diagnostic: Type326
+        diagnostic: Type334
     }
-    class c0275["DeeperRecallRequest"] {
+    class c0278["DeeperRecallRequest"] {
         <<interface>>
         query: string
         context: WorkContext
@@ -3023,7 +3062,7 @@ classDiagram
         deadlineMs: number
         projects: Project[]
     }
-    class c0276["RecallPlan"] {
+    class c0279["RecallPlan"] {
         <<interface>>
         search: boolean
         queries: string[]
@@ -3032,9 +3071,9 @@ classDiagram
         repositorySpecific: boolean
         projectId: number
     }
-    class c0277["RecallRequest"] {
+    class c0280["RecallRequest"] {
         <<interface>>
-        diagnosticContext: Type327
+        diagnosticContext: Type335
         prompt: string
         context: WorkContext
         scope: Scope
@@ -3042,12 +3081,12 @@ classDiagram
         recallPolicy: string
         signal: AbortSignal
         deadlineMs: number
-        authorizeProject: Type328
+        authorizeProject: Type336
         projects: Project[]
         sessionContext: EvidenceEntry[]
-        onPlan: Type329
+        onPlan: Type337
     }
-    class c0278["RecallResult"] {
+    class c0281["RecallResult"] {
         <<interface>>
         text: string
         historicalText: string
@@ -3066,35 +3105,35 @@ classDiagram
         codeArtifactIds: number[]
         fileIds: number[]
     }
-    class c0279["RecallService"] {
+    class c0282["RecallService"] {
         <<class>>
         -defaultDeadlineMs: number
         -failureThreshold: number
         -cooldownMs: number
-        -now: Type330
+        -now: Type338
         -knowledge: KnowledgeReadService
         -concurrency: number
         -failures: unknown
         -openedAt: Type38
-        constructor(Signature199)
+        constructor(Signature213)
         -client: ForgetfulClient
         -model: MemoryModelClient
         recall(request: RecallRequest) Promise~RecallResult~
-        -recallReadTool(Signature200)
-        -finishFailure(Signature201)
-        -finishReview(Signature202)
+        -recallReadTool(Signature214)
+        -finishFailure(Signature215)
+        -finishReview(Signature216)
         deeper(request: DeeperRecallRequest) Promise~RecallResult~
         -memoryInScope(memory: Memory, scope: Scope, projectId: number) boolean
-        -optionalKnowledge(Signature203)
-        -resultWithKnowledge(Signature204)
+        -optionalKnowledge(Signature217)
+        -resultWithKnowledge(Signature218)
         -plannerInput(request: RecallRequest) unknown
-        -authorizeProjectSelection(Signature205)
-        -requestsDifferentProject(Signature206)
-        -searchMemories(Signature207)
+        -authorizeProjectSelection(Signature219)
+        -requestsDifferentProject(Signature220)
+        -searchMemories(Signature221)
         -searchFailure(error: unknown) unknown
-        -searchRequest(Signature208)
+        -searchRequest(Signature222)
         -queryContext(plan: RecallPlan) string
-        -resolveScope(Signature209)
+        -resolveScope(Signature223)
         -contextProjectResolution(context: WorkContext) ScopeResolution
         -matchResolution(matches: Project[]) ScopeResolution
         -ensureLive(deadline: DeadlineSignal) void
@@ -3103,36 +3142,36 @@ classDiagram
         -recordFailure() void
         -recordSuccess() void
     }
-    class c0280["RecallServiceOptions"] {
+    class c0283["RecallServiceOptions"] {
         <<interface>>
         concurrency: number
         deadlineMs: number
         circuitFailureThreshold: number
         circuitCooldownMs: number
-        now: Type330
+        now: Type338
     }
-    class c0281["ReviewValidationError"] {
+    class c0284["ReviewValidationError"] {
         <<class>>
         constructor(message: string, debug: string) unknown
         debug: string
     }
-    class c0282["ScopeResolution"] {
+    class c0285["ScopeResolution"] {
         <<interface>>
         projectId: number
         project: Project
         reason: string
     }
-    class c0283["SearchOutcome"] {
+    class c0286["SearchOutcome"] {
         <<interface>>
         memories: Memory[]
         failed: boolean
         diagnostic: string
         failure: unknown
     }
-    class c0284["src/recall.ts"] {
+    class c0287["src/recall.ts"] {
         <<module>>
-        isForgetfulResponseError(error: unknown) Type335
-        isObject(value: unknown) Type171
+        isForgetfulResponseError(error: unknown) Type343
+        isObject(value: unknown) Type179
         plannerString(value: unknown, field: string, required: unknown) string
         positiveInteger(value: unknown, field: string) number
         abortError() Error
@@ -3140,46 +3179,46 @@ classDiagram
         failureReason(deadline: DeadlineSignal, callerSignal: AbortSignal) string
         exceptionDiagnostic(stage: string, error: unknown) string
         trim(value: string, max: number) string
-        repositoryIdentity(context: WorkContext) Type154
+        repositoryIdentity(context: WorkContext) Type162
         repoAwareQuery(query: string, context: WorkContext, repositorySpecific: boolean) string
         availableProjects(context: WorkContext, supplied: Project[]) Project[]
-        createDeadlineSignal(callerSignal: Type246, deadlineMs: number) DeadlineSignal
+        createDeadlineSignal(callerSignal: Type254, deadlineMs: number) DeadlineSignal
         raceAbort(promise: Promise~T~, signal: AbortSignal) Promise~T~
         parseQueries(value: unknown, search: boolean) string[]
         parseEntities(value: unknown) string[]
         parsePlan(value: unknown) RecallPlan
-        validateMemory(value: unknown) Type336
-        formatRecall(Signature210)
-        reviewSources(result: Partial~RecallResult~) Type338
+        validateMemory(value: unknown) Type344
+        formatRecall(Signature224)
+        reviewSources(result: Partial~RecallResult~) Type346
         sourceLabels(sources: ReturnType~typeof reviewSources~) string[]
         boundDebugText(value: string, max: number, marker: string) string
         reviewerOutputText(value: unknown) string
-        reviewMismatchDirection(value: unknown) Type154
-        reviewValidationDebug(Signature211)
-        submissionAttemptTrace(rejections: string[], exhausted: unknown, label: Type339) string
-        parseReview(value: unknown, candidates: RecallResult) Type340
-        recallReviewSubmission(Signature212)
+        reviewMismatchDirection(value: unknown) Type162
+        reviewValidationDebug(Signature225)
+        submissionAttemptTrace(rejections: string[], exhausted: unknown, label: Type347) string
+        parseReview(value: unknown, candidates: RecallResult) Type348
+        recallReviewSubmission(Signature226)
         sanitizePolicy(value: string) string
     }
-    class c0285["src/repository.ts"] {
+    class c0288["src/repository.ts"] {
         <<module>>
         repositoryName(value: string) string
     }
-    class c0286["SetupHelp"] {
+    class c0289["SetupHelp"] {
         <<interface>>
         newInstance: boolean
-        route: Type342
+        route: Type350
     }
-    class c0287["src/setup.ts"] {
+    class c0290["src/setup.ts"] {
         <<module>>
-        promptSetupHelp(ctx: ExtensionContext) Type343
+        promptSetupHelp(ctx: ExtensionContext) Type351
         buildSetupPrompt(help: SetupHelp, agentDir: string, settingsPath: string) string
     }
-    class c0288["CaptureSnapshotWithStatus"] {
+    class c0291["CaptureSnapshotWithStatus"] {
         <<interface>>
         finalStopReason: string
     }
-    class c0289["MessageRecord"] {
+    class c0292["MessageRecord"] {
         <<interface>>
         role: unknown
         content: unknown
@@ -3189,7 +3228,7 @@ classDiagram
         toolCallId: unknown
         details: unknown
     }
-    class c0290["SnapshotOptions"] {
+    class c0293["SnapshotOptions"] {
         <<interface>>
         session: SnapshotSessionReader
         context: WorkContext
@@ -3204,27 +3243,27 @@ classDiagram
         createdAt: string
         leafEntryId: string
         excludedEvidenceEntryIds: readonly string[]
-        includeToolEvidence: Type344
+        includeToolEvidence: Type352
     }
-    class c0291["SnapshotResult"] {
+    class c0294["SnapshotResult"] {
         <<type_alias>>
-        alias: Type345
+        alias: Type353
         snapshot: CaptureSnapshotWithStatus
-        status: Type346
+        status: Type354
         finalEntryId: string
         reason: string
-        status: Type347
+        status: Type355
     }
-    class c0292["SnapshotSessionReader"] {
+    class c0295["SnapshotSessionReader"] {
         <<interface>>
         +getSessionId() string
         +getLeafId() Type11
         +getBranch(fromId: string) SessionEntry[]
     }
-    class c0293["src/snapshot.ts"] {
+    class c0296["src/snapshot.ts"] {
         <<module>>
-        isRecord(value: unknown) Type171
-        asMessage(entry: SessionEntry) Type348
+        isRecord(value: unknown) Type179
+        asMessage(entry: SessionEntry) Type356
         contentText(content: unknown) string
         safeText(text: string) string
         sanitizeConversation(value: unknown) unknown
@@ -3233,49 +3272,49 @@ classDiagram
         conversationForEntry(entry: SessionEntry) unknown
         rootId(branch: SessionEntry[], fallback: string) string
         snapshotId(sessionId: string, branchId: string, finalEntryId: string) string
-        deltaStartIndex(Signature213)
-        toolEvidence(id: string, message: MessageRecord, includeToolEvidence: Type350) Type349
-        evidenceForEntry(entry: SessionEntry, includeToolEvidence: Type351) Type349
-        lastAssistantEntry(entries: SessionEntry[]) Type352
-        collectEvidence(entries: SessionEntry[], includeToolEvidence: Type350) EvidenceEntry[]
+        deltaStartIndex(Signature227)
+        toolEvidence(id: string, message: MessageRecord, includeToolEvidence: Type358) Type357
+        evidenceForEntry(entry: SessionEntry, includeToolEvidence: Type359) Type357
+        lastAssistantEntry(entries: SessionEntry[]) Type360
+        collectEvidence(entries: SessionEntry[], includeToolEvidence: Type358) EvidenceEntry[]
         captureSummaryRecord(history: CaptureHistorySummary) unknown
         captureConversation(snapshot: CaptureSnapshot) readonly unknown[]
-        compactCaptureSnapshot(Signature214)
-        reuseCaptureHistory(snapshot: CaptureSnapshot, history: Type353) CaptureSnapshot
+        compactCaptureSnapshot(Signature228)
+        reuseCaptureHistory(snapshot: CaptureSnapshot, history: Type361) CaptureSnapshot
         buildCaptureSnapshot(options: SnapshotOptions) SnapshotResult
     }
-    class c0294["SourceInspectionError"] {
+    class c0297["SourceInspectionError"] {
         <<interface>>
         name: string
         message: string
         code: string
     }
-    class c0295["SourceInspectionRequest"] {
+    class c0298["SourceInspectionRequest"] {
         <<type_alias>>
-        alias: Type354
+        alias: Type362
         path: string
         path: never
         url: never
         url: string
     }
-    class c0296["SourceInspectionResult"] {
+    class c0299["SourceInspectionResult"] {
         <<type_alias>>
-        alias: Type355
-        status: Type356
+        alias: Type363
+        status: Type364
         identifier: string
         content: string
         observedAt: string
         contentHash: string
         sanitized: boolean
-        page: Type357
+        page: Type365
         source_repo: string
         source_files: string[]
         source_url: string
         encoding_version: string
-        fileState: Type358
+        fileState: Type366
         provenanceError: SourceInspectionError
         httpStatus: number
-        status: Type359
+        status: Type367
         observedAt: string
         error: SourceInspectionError
         source_url: string
@@ -3283,26 +3322,26 @@ classDiagram
         httpStatusText: string
         body: string
     }
-    class c0297["SourceInspector"] {
+    class c0300["SourceInspector"] {
         <<class>>
-        -root: Type360
+        -root: Type368
         constructor(options: SourceInspectorOptions) unknown
         -options: SourceInspectorOptions
         inspect(input: unknown, signal: AbortSignal) Promise~SourceInspectionResult~
-        -inspectUrl(request: Type361, signal: AbortSignal) Promise~SourceInspectionResult~
-        -getUrl(url: URL, allowLoopback: boolean, signal: AbortSignal) Type362
+        -inspectUrl(request: Type369, signal: AbortSignal) Promise~SourceInspectionResult~
+        -getUrl(url: URL, allowLoopback: boolean, signal: AbortSignal) Type370
         -check(signal: AbortSignal) void
         -readFile(cwd: string, path: string, signal: AbortSignal) Promise~Buffer~
         -provenance(cwd: string, path: string, bytes: Buffer, signal: AbortSignal) unknown
         -git(cwd: string, args: string[], signal: AbortSignal) Promise~string~
     }
-    class c0298["SourceInspectorOptions"] {
+    class c0301["SourceInspectorOptions"] {
         <<interface>>
         cwd: string
         repoName: string
         canRead: Type53
     }
-    class c0299["src/source-inspection.ts"] {
+    class c0302["src/source-inspection.ts"] {
         <<module>>
         loopback(host: string) boolean
         validateUrl(url: URL) string
@@ -3311,36 +3350,36 @@ classDiagram
         sourceContent(bytes: Buffer, request: SourceInspectionRequest) unknown
         requireInside(cwd: string, path: string) void
     }
-    c0000 ..> c0183 : defaultExtension() calls createForgetfulExtension()
+    c0000 ..> c0186 : defaultExtension() calls createForgetfulExtension()
     c0003 ..> c0004 : setLabel() calls refresh()
-    c0003 ..> c0081 : dispose() calls stop()
+    c0003 ..> c0083 : dispose() calls stop()
     c0004 --> c0003 : field loader
     c0004 ..> c0003 : 4 relationships (see list)
     c0004 ..> c0004 : 3 relationships (see list)
-    c0004 ..> c0081 : refresh() calls now()
+    c0004 ..> c0083 : refresh() calls now()
     c0005 ..> c0005 : 9 relationships (see list)
     c0005 ..> c0006 : 36 relationships (see list)
     c0005 ..|> c0032 : implements
     c0005 ..> c0033 : 7 relationships (see list)
-    c0005 ..> c0146 : type in plans
-    c0005 ..> c0148 : type in capabilities
-    c0005 ..> c0151 : type in plan
-    c0005 ..> c0152 : type in plans
-    c0005 ..> c0153 : 2 relationships (see list)
-    c0005 ..> c0154 : type in task
-    c0005 ..> c0156 : type in tasks
-    c0005 ..> c0188 : projects() calls parseProjectsPage()
-    c0005 --> c0189 : field options
-    c0005 ..> c0189 : type in constructor
-    c0005 --> c0192 : field transport
-    c0005 ..> c0192 : 7 relationships (see list)
-    c0005 ..> c0205 : clean() calls clean()
-    c0005 ..> c0251 : 2 relationships (see list)
+    c0005 ..> c0149 : type in plans
+    c0005 ..> c0151 : type in capabilities
+    c0005 ..> c0154 : type in plan
+    c0005 ..> c0155 : type in plans
+    c0005 ..> c0156 : 2 relationships (see list)
+    c0005 ..> c0157 : type in task
+    c0005 ..> c0159 : type in tasks
+    c0005 ..> c0191 : projects() calls parseProjectsPage()
+    c0005 --> c0192 : field options
+    c0005 ..> c0192 : type in constructor
+    c0005 --> c0195 : field transport
+    c0005 ..> c0195 : 7 relationships (see list)
+    c0005 ..> c0208 : clean() calls clean()
+    c0005 ..> c0254 : 2 relationships (see list)
     c0006 ..> c0006 : 17 relationships (see list)
-    c0006 ..> c0155 : type in taskRecord
-    c0006 ..> c0193 : invalid() constructs ForgetfulSchemaError
+    c0006 ..> c0158 : type in taskRecord
+    c0006 ..> c0196 : invalid() constructs ForgetfulSchemaError
     c0007 ..|> c0031 : implements
-    c0007 ..> c0102 : 3 relationships (see list)
+    c0007 ..> c0105 : 3 relationships (see list)
     c0008 --> c0013 : field ctx
     c0008 --> c0034 : field state
     c0009 --> c0011 : field hits
@@ -3358,13 +3397,13 @@ classDiagram
     c0016 ..> c0021 : 16 relationships (see list)
     c0016 ..> c0030 : 4 relationships (see list)
     c0016 ..> c0034 : 18 relationships (see list)
-    c0016 ..> c0145 : 7 relationships (see list)
-    c0016 ..> c0152 : 6 relationships (see list)
-    c0016 ..> c0156 : 2 relationships (see list)
-    c0016 ..> c0157 : type in resolveDoneExpanded
-    c0016 ..> c0159 : type in renderProgressBar
-    c0016 ..> c0161 : 11 relationships (see list)
-    c0016 ..> c0284 : wrapMultiline() calls trim()
+    c0016 ..> c0148 : 7 relationships (see list)
+    c0016 ..> c0155 : 6 relationships (see list)
+    c0016 ..> c0159 : 2 relationships (see list)
+    c0016 ..> c0160 : type in resolveDoneExpanded
+    c0016 ..> c0162 : type in renderProgressBar
+    c0016 ..> c0164 : 11 relationships (see list)
+    c0016 ..> c0287 : wrapMultiline() calls trim()
     c0018 ..> c0003 : command() calls refresh()
     c0018 ..> c0016 : status() calls timestamp()
     c0018 ..> c0018 : 34 relationships (see list)
@@ -3374,8 +3413,8 @@ classDiagram
     c0018 ..> c0034 : type in display
     c0018 --> c0035 : field controller
     c0018 ..> c0035 : type in constructor
-    c0018 ..> c0183 : 3 relationships (see list)
-    c0018 ..> c0284 : command() calls trim()
+    c0018 ..> c0186 : 3 relationships (see list)
+    c0018 ..> c0287 : command() calls trim()
     c0019 ..> c0003 : handleInput() calls refresh()
     c0019 --> c0011 : field hitRegions
     c0019 ..> c0012 : type in applyMouseAction
@@ -3389,23 +3428,23 @@ classDiagram
     c0019 ..> c0024 : 12 relationships (see list)
     c0019 ..> c0034 : 13 relationships (see list)
     c0019 --> c0035 : field controller
-    c0019 ..> c0145 : type in lastVisibleOpenTask
-    c0019 ..> c0157 : type in lastVisibleOpenTask
-    c0019 ..> c0161 : 3 relationships (see list)
+    c0019 ..> c0148 : type in lastVisibleOpenTask
+    c0019 ..> c0160 : type in lastVisibleOpenTask
+    c0019 ..> c0164 : 3 relationships (see list)
     c0020 --> c0035 : field controller
     c0021 ..> c0016 : renderPlanningPanel() calls renderCompactPanel()
     c0021 ..> c0034 : type in renderPlanningPanel
-    c0021 ..> c0251 : text() calls sanitizeText()
+    c0021 ..> c0254 : text() calls sanitizeText()
     c0022 --> c0029 : field detailError
     c0022 --> c0034 : field planTasks
-    c0022 --> c0151 : field planDetail
-    c0022 --> c0152 : field plans
-    c0022 --> c0154 : field taskDetail
+    c0022 --> c0154 : field planDetail
+    c0022 --> c0155 : field plans
+    c0022 --> c0157 : field taskDetail
     c0023 --> c0022 : field overview
     c0023 --> c0033 : field planResult
-    c0023 --> c0146 : field filter
-    c0023 --> c0151 : field planResult
-    c0023 --> c0156 : field tasks
+    c0023 --> c0149 : field filter
+    c0023 --> c0154 : field planResult
+    c0023 --> c0159 : field tasks
     c0024 ..> c0005 : 5 relationships (see list)
     c0024 ..> c0007 : changePanel() calls write()
     c0024 ..> c0022 : 2 relationships (see list)
@@ -3420,11 +3459,11 @@ classDiagram
     c0024 --> c0034 : field current
     c0024 ..> c0034 : 7 relationships (see list)
     c0024 ..|> c0035 : implements
-    c0024 ..> c0081 : 2 relationships (see list)
-    c0024 ..> c0146 : 2 relationships (see list)
-    c0024 ..> c0152 : 3 relationships (see list)
-    c0024 ..> c0156 : 2 relationships (see list)
-    c0024 ..> c0161 : 4 relationships (see list)
+    c0024 ..> c0083 : 2 relationships (see list)
+    c0024 ..> c0149 : 2 relationships (see list)
+    c0024 ..> c0155 : 3 relationships (see list)
+    c0024 ..> c0159 : 2 relationships (see list)
+    c0024 ..> c0164 : 4 relationships (see list)
     c0025 --> c0028 : field clock
     c0025 --> c0031 : field preferences
     c0025 --> c0032 : field reader
@@ -3435,54 +3474,54 @@ classDiagram
     c0027 ..> c0027 : selectTaskId() calls defaultTaskId()
     c0027 ..> c0029 : type in failureAvailability
     c0027 ..> c0034 : 4 relationships (see list)
-    c0027 ..> c0156 : 2 relationships (see list)
-    c0027 ..> c0161 : defaultTaskId() calls groupedTaskOrder()
+    c0027 ..> c0159 : 2 relationships (see list)
+    c0027 ..> c0164 : defaultTaskId() calls groupedTaskOrder()
     c0030 --> c0029 : field error
-    c0030 --> c0149 : field counts
-    c0030 --> c0156 : 2 relationships (see list)
+    c0030 --> c0152 : field counts
+    c0030 --> c0159 : 2 relationships (see list)
     c0032 ..> c0033 : 6 relationships (see list)
-    c0032 ..> c0146 : type in plans
-    c0032 ..> c0148 : type in capabilities
-    c0032 ..> c0151 : type in plan
-    c0032 ..> c0152 : type in plans
-    c0032 ..> c0153 : type in projects
-    c0032 ..> c0154 : type in task
-    c0032 ..> c0156 : type in tasks
+    c0032 ..> c0149 : type in plans
+    c0032 ..> c0151 : type in capabilities
+    c0032 ..> c0154 : type in plan
+    c0032 ..> c0155 : type in plans
+    c0032 ..> c0156 : type in projects
+    c0032 ..> c0157 : type in task
+    c0032 ..> c0159 : type in tasks
     c0033 --> c0029 : field error
     c0034 --> c0029 : 2 relationships (see list)
     c0034 --> c0030 : field planTasks
-    c0034 --> c0146 : field planFilter
-    c0034 --> c0148 : field capability
-    c0034 --> c0151 : field planDetail
-    c0034 --> c0152 : field plans
-    c0034 --> c0153 : field projects
-    c0034 --> c0154 : field taskDetail
+    c0034 --> c0149 : field planFilter
+    c0034 --> c0151 : field capability
+    c0034 --> c0154 : field planDetail
+    c0034 --> c0155 : field plans
+    c0034 --> c0156 : field projects
+    c0034 --> c0157 : field taskDetail
     c0035 --> c0034 : field state
     c0035 ..> c0034 : type in subscribe
-    c0035 ..> c0146 : type in setPlanFilter
+    c0035 ..> c0149 : type in setPlanFilter
     c0037 ..> c0005 : createPlanningRuntime() constructs ApiPlanningReader
     c0037 ..> c0007 : createPlanningRuntime() constructs LocalPlanningPreferences
     c0037 ..> c0018 : 6 relationships (see list)
     c0037 ..> c0024 : 3 relationships (see list)
-    c0037 ..> c0081 : createPlanningRuntime() calls now()
-    c0037 ..> c0091 : type in createPlanningRuntime
+    c0037 ..> c0083 : createPlanningRuntime() calls now()
+    c0037 ..> c0094 : type in createPlanningRuntime
     c0040 ..> c0038 : type in initialCorrectionCycle
-    c0040 ..> c0132 : type in captureFailureReport
-    c0040 ..> c0144 : correctableCaptureError() calls rejectedHttpError()
-    c0040 ..> c0251 : captureFailureReport() calls sanitizeValue()
+    c0040 ..> c0135 : type in captureFailureReport
+    c0040 ..> c0147 : correctableCaptureError() calls rejectedHttpError()
+    c0040 ..> c0254 : captureFailureReport() calls sanitizeValue()
     c0041 ..> c0041 : mergeFitRule() calls exampleLengths()
-    c0041 ..> c0122 : 4 relationships (see list)
+    c0041 ..> c0125 : 4 relationships (see list)
     c0042 --> c0043 : 2 relationships (see list)
     c0042 --> c0044 : field decisions
     c0042 --> c0045 : field preservation
     c0042 --> c0046 : field previous
-    c0042 --> c0106 : field resources
-    c0042 --> c0110 : field resources
-    c0042 --> c0125 : 2 relationships (see list)
-    c0046 --> c0106 : field codeArtifacts
-    c0046 --> c0110 : field documents
-    c0046 --> c0113 : field entities
-    c0046 --> c0125 : field memory
+    c0042 --> c0109 : field resources
+    c0042 --> c0113 : field resources
+    c0042 --> c0128 : 2 relationships (see list)
+    c0046 --> c0109 : field codeArtifacts
+    c0046 --> c0113 : field documents
+    c0046 --> c0116 : field entities
+    c0046 --> c0128 : field memory
     c0047 ..> c0004 : 2 relationships (see list)
     c0047 ..> c0039 : authorizedMemory() constructs CaptureSelectionError
     c0047 ..> c0042 : 8 relationships (see list)
@@ -3491,769 +3530,779 @@ classDiagram
     c0047 ..> c0045 : type in validateLinkReviews
     c0047 ..> c0046 : type in preparePreviousConnections
     c0047 ..> c0047 : 10 relationships (see list)
-    c0047 ..> c0106 : type in readAttachmentRecords
-    c0047 ..> c0110 : type in readAttachmentRecords
-    c0047 ..> c0120 : 7 relationships (see list)
-    c0047 ..> c0125 : 6 relationships (see list)
-    c0047 ..> c0140 : 3 relationships (see list)
-    c0047 ..> c0144 : executeConnection() calls rejectedHttpStatus()
-    c0047 ..> c0185 : 8 relationships (see list)
-    c0047 ..> c0188 : 6 relationships (see list)
-    c0047 ..> c0229 : executeConnection() calls execute()
-    c0047 ..> c0251 : 5 relationships (see list)
-    c0047 ..> c0284 : validateLinkDecisions() calls trim()
-    c0048 --> c0140 : field scope
+    c0047 ..> c0109 : type in readAttachmentRecords
+    c0047 ..> c0113 : type in readAttachmentRecords
+    c0047 ..> c0123 : 7 relationships (see list)
+    c0047 ..> c0128 : 6 relationships (see list)
+    c0047 ..> c0143 : 3 relationships (see list)
+    c0047 ..> c0147 : executeConnection() calls rejectedHttpStatus()
+    c0047 ..> c0188 : 8 relationships (see list)
+    c0047 ..> c0191 : 6 relationships (see list)
+    c0047 ..> c0232 : executeConnection() calls execute()
+    c0047 ..> c0254 : 5 relationships (see list)
+    c0047 ..> c0287 : validateLinkDecisions() calls trim()
+    c0048 --> c0143 : field scope
     c0050 --|> c0048 : inherits
     c0052 ..> c0039 : 3 relationships (see list)
     c0052 ..> c0048 : 4 relationships (see list)
     c0052 ..> c0049 : 4 relationships (see list)
     c0052 ..> c0050 : type in preserveMergeConnections
     c0052 ..> c0052 : 8 relationships (see list)
-    c0052 ..> c0120 : 5 relationships (see list)
-    c0052 ..> c0125 : type in collectMergeConnections
-    c0052 ..> c0185 : 7 relationships (see list)
-    c0052 ..> c0188 : 2 relationships (see list)
-    c0052 ..> c0229 : preserveMergeConnections() calls execute()
+    c0052 ..> c0123 : 5 relationships (see list)
+    c0052 ..> c0128 : type in collectMergeConnections
+    c0052 ..> c0188 : 7 relationships (see list)
+    c0052 ..> c0191 : 2 relationships (see list)
+    c0052 ..> c0232 : preserveMergeConnections() calls execute()
     c0053 --> c0060 : field candidates
     c0058 --> c0060 : field candidate
     c0058 --> c0073 : field neighborhood
-    c0058 --> c0125 : field overlaps
+    c0058 --> c0128 : field overlaps
     c0060 --> c0063 : field codeArtifacts
     c0060 --> c0069 : field documents
     c0060 --> c0071 : field entities
     c0060 --> c0078 : field relationships
     c0061 --> c0059 : field excludeBranches
     c0062 --> c0059 : field deferredBranches
-    c0063 --|> c0217 : inherits
+    c0063 --|> c0220 : inherits
     c0064 --> c0055 : field action
-    c0064 --> c0080 : field reuse
+    c0064 --> c0081 : field reuse
     c0065 --> c0042 : field linkReview
     c0065 --> c0055 : field action
-    c0066 --> c0259 : field status
+    c0066 --> c0262 : field status
     c0067 --> c0065 : field candidates
-    c0067 --> c0266 : field status
+    c0067 --> c0269 : field status
     c0068 --> c0066 : field conflicts
     c0068 --> c0067 : field jobs
-    c0069 --|> c0218 : inherits
-    c0071 --|> c0220 : inherits
+    c0069 --|> c0221 : inherits
+    c0071 --|> c0223 : inherits
     c0072 --> c0049 : field connections
     c0072 --> c0060 : field candidate
-    c0072 --> c0125 : field memories
-    c0073 --> c0106 : field codeArtifacts
-    c0073 --> c0110 : field documents
-    c0073 --> c0113 : field entities
-    c0073 --> c0115 : field relationships
-    c0074 --> c0083 : field uncertainWrite
-    c0074 --> c0271 : field supersession
-    c0075 --|> c0136 : inherits
-    c0076 --|> c0259 : inherits
-    c0078 --|> c0222 : inherits
-    c0079 --> c0259 : field conflict
-    c0081 ..> c0004 : activity() calls set()
-    c0081 ..> c0019 : 3 relationships (see list)
-    c0081 ..> c0039 : 9 relationships (see list)
-    c0081 ..> c0040 : 13 relationships (see list)
-    c0081 ..> c0041 : 7 relationships (see list)
-    c0081 ..> c0042 : 5 relationships (see list)
-    c0081 ..> c0047 : 4 relationships (see list)
-    c0081 ..> c0052 : 6 relationships (see list)
-    c0081 --> c0056 : field activityPhase
-    c0081 ..> c0056 : type in activity
-    c0081 ..> c0057 : 2 relationships (see list)
-    c0081 ..> c0058 : type in prepareOverlapBatch
-    c0081 ..> c0059 : 3 relationships (see list)
-    c0081 ..> c0060 : 48 relationships (see list)
-    c0081 ..> c0061 : 4 relationships (see list)
-    c0081 ..> c0062 : 14 relationships (see list)
-    c0081 ..> c0064 : 18 relationships (see list)
-    c0081 ..> c0068 : type in diagnostics
-    c0081 ..> c0070 : 2 relationships (see list)
-    c0081 ..> c0072 : 6 relationships (see list)
-    c0081 ..> c0073 : 2 relationships (see list)
-    c0081 ..> c0075 : 14 relationships (see list)
-    c0081 ..> c0076 : 2 relationships (see list)
-    c0081 ..> c0077 : ensureModelCallAllowed() constructs CaptureProgress
-    c0081 ..> c0079 : 6 relationships (see list)
-    c0081 ..> c0081 : 234 relationships (see list)
-    c0081 --> c0082 : field onActivity
-    c0081 ..> c0082 : type in constructor
-    c0081 ..> c0083 : 9 relationships (see list)
-    c0081 ..> c0084 : 3 relationships (see list)
-    c0081 ..> c0085 : 2 relationships (see list)
-    c0081 ..> c0086 : 8 relationships (see list)
-    c0081 ..> c0087 : resolveDestination() constructs MissingCaptureDestination
-    c0081 ..> c0088 : 6 relationships (see list)
-    c0081 ..> c0089 : 122 relationships (see list)
-    c0081 --> c0104 : field getMode
-    c0081 ..> c0104 : 3 relationships (see list)
-    c0081 ..> c0105 : 9 relationships (see list)
-    c0081 ..> c0113 : 4 relationships (see list)
-    c0081 ..> c0115 : type in neighborhoodRelationships
-    c0081 --> c0120 : field client
-    c0081 ..> c0120 : type in cancellableClient
-    c0081 ..> c0122 : 2 relationships (see list)
-    c0081 ..> c0123 : type in cancellableKnowledge
-    c0081 --> c0125 : field readSavedMemory
-    c0081 ..> c0125 : 15 relationships (see list)
-    c0081 ..> c0126 : type in createMemory
-    c0081 --> c0128 : field model
-    c0081 ..> c0130 : evidenceReadTool() constructs ModelEvidencePage
-    c0081 ..> c0131 : sourceInspectionTool() constructs ModelReadErrorResult
-    c0081 ..> c0132 : 2 relationships (see list)
-    c0081 ..> c0143 : 4 relationships (see list)
-    c0081 ..> c0144 : 5 relationships (see list)
-    c0081 ..> c0185 : 35 relationships (see list)
-    c0081 ..> c0188 : 32 relationships (see list)
-    c0081 ..> c0192 : fieldLimits() calls fieldLimits()
-    c0081 --> c0229 : field knowledgeWriter
-    c0081 ..> c0229 : 2 relationships (see list)
-    c0081 --> c0233 : field logger
-    c0081 ..> c0235 : 15 relationships (see list)
-    c0081 ..> c0236 : 12 relationships (see list)
-    c0081 ..> c0237 : 4 relationships (see list)
-    c0081 ..> c0241 : loadCandidates() calls prepareCapture()
-    c0081 ..> c0251 : 23 relationships (see list)
-    c0081 --> c0255 : field queue
-    c0081 ..> c0255 : 70 relationships (see list)
-    c0081 ..> c0259 : 13 relationships (see list)
-    c0081 --> c0263 : field identity
-    c0081 ..> c0264 : 57 relationships (see list)
-    c0081 ..> c0271 : type in recordSupersession
-    c0081 ..> c0284 : 4 relationships (see list)
-    c0081 ..> c0293 : 5 relationships (see list)
-    c0081 ..> c0297 : 2 relationships (see list)
-    c0082 --> c0056 : field onActivity
-    c0082 --> c0104 : field getMode
-    c0082 --> c0120 : field client
-    c0082 --> c0128 : field model
-    c0082 --> c0233 : field logger
-    c0082 --> c0255 : field queue
-    c0083 --|> c0075 : inherits
-    c0084 --> c0118 : field selectedAdditionalEntries
-    c0085 --> c0060 : field candidate
-    c0085 --> c0125 : field oldMemory
-    c0085 --> c0264 : field fakeJob
-    c0087 --|> c0039 : inherits
-    c0087 ..> c0060 : type in constructor
-    c0088 --> c0118 : field additionalEntries
-    c0089 ..> c0021 : overlapSearchQuery() calls text()
-    c0089 ..> c0041 : overlapCandidate() calls withContentLength()
-    c0089 ..> c0053 : type in parseCandidates
-    c0089 ..> c0054 : 3 relationships (see list)
-    c0089 ..> c0060 : 12 relationships (see list)
-    c0089 ..> c0064 : 7 relationships (see list)
-    c0089 ..> c0072 : type in reusableMergeComposition
-    c0089 ..> c0084 : type in conflictResolutionEvidence
-    c0089 ..> c0086 : 11 relationships (see list)
-    c0089 ..> c0089 : 59 relationships (see list)
-    c0089 ..> c0105 : 12 relationships (see list)
-    c0089 ..> c0118 : 4 relationships (see list)
-    c0089 ..> c0125 : type in captureKnowledgePlan
-    c0089 ..> c0127 : type in memoryInput
-    c0089 ..> c0135 : type in captureCandidateSubmission
-    c0089 ..> c0143 : 4 relationships (see list)
-    c0089 ..> c0188 : 3 relationships (see list)
-    c0089 ..> c0225 : type in captureKnowledgePlan
-    c0089 ..> c0251 : 10 relationships (see list)
-    c0089 ..> c0284 : 7 relationships (see list)
-    c0089 ..> c0293 : 2 relationships (see list)
-    c0089 ..> c0297 : errorMessage() calls inspect()
-    c0091 --> c0092 : field instance
-    c0091 --> c0095 : field model
-    c0091 --> c0099 : field prompts
-    c0091 --> c0100 : field scopeSource
-    c0091 --> c0101 : field verbosity
-    c0091 --> c0104 : field captureMode
-    c0091 --> c0140 : field scope
-    c0091 --> c0234 : field logging
-    c0102 ..> c0018 : 2 relationships (see list)
-    c0102 ..> c0081 : resolveLogDirectory() calls resolve()
-    c0102 ..> c0091 : type in loadForgetfulConfig
-    c0102 ..> c0093 : 2 relationships (see list)
-    c0102 ..> c0094 : type in loadForgetfulConfig
-    c0102 ..> c0095 : 2 relationships (see list)
-    c0102 ..> c0097 : 2 relationships (see list)
-    c0102 ..> c0099 : 2 relationships (see list)
-    c0102 ..> c0100 : type in resolveScope
-    c0102 ..> c0101 : 2 relationships (see list)
-    c0102 ..> c0102 : 33 relationships (see list)
-    c0102 ..> c0104 : type in resolveCaptureMode
-    c0102 ..> c0140 : 2 relationships (see list)
-    c0102 ..> c0215 : 2 relationships (see list)
-    c0102 ..> c0234 : type in isFileLogLevel
-    c0102 ..> c0235 : writeJson() calls close()
-    c0102 ..> c0284 : 4 relationships (see list)
-    c0105 --> c0103 : field historySummary
-    c0105 --> c0104 : field mode
-    c0105 --> c0118 : field entries
-    c0105 --> c0140 : field scope
-    c0105 --> c0143 : field context
-    c0106 --|> c0107 : inherits
-    c0107 --|> c0139 : inherits
-    c0110 --|> c0111 : inherits
-    c0111 --|> c0139 : inherits
+    c0072 --> c0128 : field memories
+    c0073 --> c0109 : field codeArtifacts
+    c0073 --> c0113 : field documents
+    c0073 --> c0116 : field entities
+    c0073 --> c0118 : field relationships
+    c0074 --> c0085 : field uncertainWrite
+    c0074 --> c0274 : field supersession
+    c0075 --|> c0139 : inherits
+    c0076 --|> c0262 : inherits
+    c0078 --|> c0225 : inherits
+    c0079 --> c0262 : field conflict
+    c0081 --> c0082 : 4 relationships (see list)
+    c0083 ..> c0004 : 4 relationships (see list)
+    c0083 ..> c0019 : 3 relationships (see list)
+    c0083 ..> c0039 : 11 relationships (see list)
+    c0083 ..> c0040 : 13 relationships (see list)
+    c0083 ..> c0041 : 7 relationships (see list)
+    c0083 ..> c0042 : 5 relationships (see list)
+    c0083 ..> c0047 : 4 relationships (see list)
+    c0083 ..> c0052 : 6 relationships (see list)
+    c0083 --> c0056 : field activityPhase
+    c0083 ..> c0056 : type in activity
+    c0083 ..> c0057 : 2 relationships (see list)
+    c0083 ..> c0058 : type in prepareOverlapBatch
+    c0083 ..> c0059 : 3 relationships (see list)
+    c0083 ..> c0060 : 48 relationships (see list)
+    c0083 ..> c0061 : 4 relationships (see list)
+    c0083 ..> c0062 : 14 relationships (see list)
+    c0083 ..> c0064 : 20 relationships (see list)
+    c0083 ..> c0068 : type in diagnostics
+    c0083 ..> c0070 : 2 relationships (see list)
+    c0083 ..> c0072 : 6 relationships (see list)
+    c0083 ..> c0073 : 2 relationships (see list)
+    c0083 ..> c0075 : 14 relationships (see list)
+    c0083 ..> c0076 : 2 relationships (see list)
+    c0083 ..> c0077 : ensureModelCallAllowed() constructs CaptureProgress
+    c0083 ..> c0079 : 6 relationships (see list)
+    c0083 ..> c0080 : 3 relationships (see list)
+    c0083 ..> c0083 : 245 relationships (see list)
+    c0083 --> c0084 : field onActivity
+    c0083 ..> c0084 : type in constructor
+    c0083 ..> c0085 : 9 relationships (see list)
+    c0083 ..> c0086 : 3 relationships (see list)
+    c0083 ..> c0087 : 2 relationships (see list)
+    c0083 ..> c0088 : 8 relationships (see list)
+    c0083 ..> c0089 : resolveDestination() constructs MissingCaptureDestination
+    c0083 ..> c0090 : 6 relationships (see list)
+    c0083 ..> c0091 : 2 relationships (see list)
+    c0083 ..> c0092 : 130 relationships (see list)
+    c0083 --> c0107 : field getMode
+    c0083 ..> c0107 : 3 relationships (see list)
+    c0083 ..> c0108 : 9 relationships (see list)
+    c0083 ..> c0116 : 4 relationships (see list)
+    c0083 ..> c0118 : type in neighborhoodRelationships
+    c0083 --> c0123 : field client
+    c0083 ..> c0123 : type in cancellableClient
+    c0083 ..> c0125 : 2 relationships (see list)
+    c0083 ..> c0126 : 2 relationships (see list)
+    c0083 --> c0128 : field readSavedMemory
+    c0083 ..> c0128 : 15 relationships (see list)
+    c0083 ..> c0129 : type in createMemory
+    c0083 --> c0131 : field model
+    c0083 ..> c0133 : evidenceReadTool() constructs ModelEvidencePage
+    c0083 ..> c0134 : sourceInspectionTool() constructs ModelReadErrorResult
+    c0083 ..> c0135 : 2 relationships (see list)
+    c0083 ..> c0146 : 4 relationships (see list)
+    c0083 ..> c0147 : 5 relationships (see list)
+    c0083 ..> c0188 : 38 relationships (see list)
+    c0083 ..> c0191 : 36 relationships (see list)
+    c0083 ..> c0195 : fieldLimits() calls fieldLimits()
+    c0083 --> c0232 : field knowledgeWriter
+    c0083 ..> c0232 : 2 relationships (see list)
+    c0083 --> c0236 : field logger
+    c0083 ..> c0238 : 15 relationships (see list)
+    c0083 ..> c0239 : 12 relationships (see list)
+    c0083 ..> c0240 : 4 relationships (see list)
+    c0083 ..> c0244 : loadCandidates() calls prepareCapture()
+    c0083 ..> c0254 : 23 relationships (see list)
+    c0083 --> c0258 : field queue
+    c0083 ..> c0258 : 70 relationships (see list)
+    c0083 ..> c0262 : 13 relationships (see list)
+    c0083 --> c0266 : field identity
+    c0083 ..> c0267 : 60 relationships (see list)
+    c0083 ..> c0274 : type in recordSupersession
+    c0083 ..> c0287 : 3 relationships (see list)
+    c0083 ..> c0296 : 5 relationships (see list)
+    c0083 ..> c0300 : 2 relationships (see list)
+    c0084 --> c0056 : field onActivity
+    c0084 --> c0107 : field getMode
+    c0084 --> c0123 : field client
+    c0084 --> c0131 : field model
+    c0084 --> c0236 : field logger
+    c0084 --> c0258 : field queue
+    c0085 --|> c0075 : inherits
+    c0086 --> c0121 : field selectedAdditionalEntries
+    c0087 --> c0060 : field candidate
+    c0087 --> c0128 : field oldMemory
+    c0087 --> c0267 : field fakeJob
+    c0089 --|> c0039 : inherits
+    c0089 ..> c0060 : type in constructor
+    c0090 --> c0121 : field additionalEntries
+    c0092 ..> c0004 : 5 relationships (see list)
+    c0092 ..> c0021 : overlapSearchQuery() calls text()
+    c0092 ..> c0039 : resolveReuseSelections() constructs CaptureSelectionError
+    c0092 ..> c0041 : overlapCandidate() calls withContentLength()
+    c0092 ..> c0053 : type in parseCandidates
+    c0092 ..> c0054 : 3 relationships (see list)
+    c0092 ..> c0060 : 15 relationships (see list)
+    c0092 ..> c0064 : 13 relationships (see list)
+    c0092 ..> c0072 : type in reusableMergeComposition
+    c0092 ..> c0080 : 3 relationships (see list)
+    c0092 ..> c0082 : 3 relationships (see list)
+    c0092 ..> c0086 : type in conflictResolutionEvidence
+    c0092 ..> c0088 : 14 relationships (see list)
+    c0092 ..> c0091 : type in resolveReuseSelections
+    c0092 ..> c0092 : 83 relationships (see list)
+    c0092 ..> c0108 : 12 relationships (see list)
+    c0092 ..> c0116 : type in entityMatchRank
+    c0092 ..> c0121 : 4 relationships (see list)
+    c0092 ..> c0128 : type in captureKnowledgePlan
+    c0092 ..> c0130 : type in memoryInput
+    c0092 ..> c0138 : type in captureCandidateSubmission
+    c0092 ..> c0146 : 4 relationships (see list)
+    c0092 ..> c0191 : 8 relationships (see list)
+    c0092 ..> c0228 : type in captureKnowledgePlan
+    c0092 ..> c0254 : 10 relationships (see list)
+    c0092 ..> c0267 : 3 relationships (see list)
+    c0092 ..> c0287 : 10 relationships (see list)
+    c0092 ..> c0296 : 2 relationships (see list)
+    c0092 ..> c0300 : errorMessage() calls inspect()
+    c0094 --> c0095 : field instance
+    c0094 --> c0098 : field model
+    c0094 --> c0102 : field prompts
+    c0094 --> c0103 : field scopeSource
+    c0094 --> c0104 : field verbosity
+    c0094 --> c0107 : field captureMode
+    c0094 --> c0143 : field scope
+    c0094 --> c0237 : field logging
+    c0105 ..> c0018 : 2 relationships (see list)
+    c0105 ..> c0083 : resolveLogDirectory() calls resolve()
+    c0105 ..> c0094 : type in loadForgetfulConfig
+    c0105 ..> c0096 : 2 relationships (see list)
+    c0105 ..> c0097 : type in loadForgetfulConfig
+    c0105 ..> c0098 : 2 relationships (see list)
+    c0105 ..> c0100 : 2 relationships (see list)
+    c0105 ..> c0102 : 2 relationships (see list)
+    c0105 ..> c0103 : type in resolveScope
+    c0105 ..> c0104 : 2 relationships (see list)
+    c0105 ..> c0105 : 33 relationships (see list)
+    c0105 ..> c0107 : type in resolveCaptureMode
+    c0105 ..> c0143 : 2 relationships (see list)
+    c0105 ..> c0218 : 2 relationships (see list)
+    c0105 ..> c0237 : type in isFileLogLevel
+    c0105 ..> c0238 : writeJson() calls close()
+    c0105 ..> c0287 : 4 relationships (see list)
+    c0108 --> c0106 : field historySummary
+    c0108 --> c0107 : field mode
+    c0108 --> c0121 : field entries
+    c0108 --> c0143 : field scope
+    c0108 --> c0146 : field context
+    c0109 --|> c0110 : inherits
+    c0110 --|> c0142 : inherits
     c0113 --|> c0114 : inherits
-    c0114 --> c0117 : field entity_type
-    c0114 --|> c0139 : inherits
-    c0115 --|> c0116 : inherits
-    c0116 --|> c0139 : inherits
-    c0120 ..> c0122 : type in fieldLimits
-    c0120 --> c0123 : field knowledge
-    c0120 ..> c0125 : 2 relationships (see list)
-    c0120 ..> c0126 : type in create
-    c0120 ..> c0127 : type in create
-    c0120 ..> c0129 : type in queryMemory
-    c0120 ..> c0137 : 3 relationships (see list)
-    c0120 ..> c0138 : type in createProject
-    c0120 ..> c0141 : 2 relationships (see list)
-    c0123 ..> c0106 : 3 relationships (see list)
-    c0123 ..> c0107 : 2 relationships (see list)
-    c0123 ..> c0108 : type in listCodeArtifacts
-    c0123 ..> c0110 : 3 relationships (see list)
-    c0123 ..> c0111 : 2 relationships (see list)
-    c0123 ..> c0112 : type in listDocuments
-    c0123 ..> c0113 : 4 relationships (see list)
-    c0123 ..> c0114 : 2 relationships (see list)
-    c0123 ..> c0115 : 2 relationships (see list)
-    c0123 ..> c0116 : type in createRelationship
-    c0123 ..> c0119 : type in listFiles
-    c0123 ..> c0125 : type in updateMemory
-    c0123 ..> c0127 : type in updateMemory
-    c0123 ..> c0142 : type in getFile
-    c0124 --> c0125 : field memory
-    c0125 --|> c0127 : inherits
-    c0128 ..> c0133 : 2 relationships (see list)
-    c0129 --> c0124 : field linked_memories
-    c0129 --> c0125 : field primary_memories
-    c0133 --> c0109 : field onConversationCompacted
-    c0133 --> c0132 : field readTools
-    c0133 --> c0135 : field submission
-    c0142 --|> c0119 : inherits
-    c0143 --> c0137 : field project
-    c0144 ..> c0144 : rejectedHttpError() calls rejectedHttpStatus()
-    c0145 --|> c0156 : inherits
-    c0151 --|> c0152 : inherits
-    c0152 --> c0147 : field status
-    c0154 --> c0150 : field criteria
+    c0114 --|> c0142 : inherits
+    c0116 --|> c0117 : inherits
+    c0117 --> c0120 : field entity_type
+    c0117 --|> c0142 : inherits
+    c0118 --|> c0119 : inherits
+    c0119 --|> c0142 : inherits
+    c0123 ..> c0125 : type in fieldLimits
+    c0123 --> c0126 : field knowledge
+    c0123 ..> c0128 : 2 relationships (see list)
+    c0123 ..> c0129 : type in create
+    c0123 ..> c0130 : type in create
+    c0123 ..> c0132 : type in queryMemory
+    c0123 ..> c0140 : 3 relationships (see list)
+    c0123 ..> c0141 : type in createProject
+    c0123 ..> c0144 : 2 relationships (see list)
+    c0126 ..> c0109 : 3 relationships (see list)
+    c0126 ..> c0110 : 2 relationships (see list)
+    c0126 ..> c0111 : type in listCodeArtifacts
+    c0126 ..> c0113 : 3 relationships (see list)
+    c0126 ..> c0114 : 2 relationships (see list)
+    c0126 ..> c0115 : type in listDocuments
+    c0126 ..> c0116 : 4 relationships (see list)
+    c0126 ..> c0117 : 2 relationships (see list)
+    c0126 ..> c0118 : 2 relationships (see list)
+    c0126 ..> c0119 : type in createRelationship
+    c0126 ..> c0122 : type in listFiles
+    c0126 ..> c0128 : type in updateMemory
+    c0126 ..> c0130 : type in updateMemory
+    c0126 ..> c0145 : type in getFile
+    c0127 --> c0128 : field memory
+    c0128 --|> c0130 : inherits
+    c0131 ..> c0136 : 2 relationships (see list)
+    c0132 --> c0127 : field linked_memories
+    c0132 --> c0128 : field primary_memories
+    c0136 --> c0112 : field onConversationCompacted
+    c0136 --> c0135 : field readTools
+    c0136 --> c0138 : field submission
+    c0145 --|> c0122 : inherits
+    c0146 --> c0140 : field project
+    c0147 ..> c0147 : rejectedHttpError() calls rejectedHttpStatus()
+    c0148 --|> c0159 : inherits
     c0154 --|> c0155 : inherits
-    c0155 --> c0158 : field priority
-    c0155 --> c0160 : field state
-    c0156 --|> c0155 : inherits
-    c0157 --> c0145 : 3 relationships (see list)
-    c0161 ..> c0145 : type in groupedTaskOrder
-    c0161 ..> c0146 : type in sortPlans
-    c0161 ..> c0149 : type in taskCounts
-    c0161 ..> c0152 : type in sortPlans
-    c0161 ..> c0153 : type in mappedProject
-    c0161 ..> c0156 : 6 relationships (see list)
-    c0161 ..> c0157 : type in groupTasks
-    c0161 ..> c0159 : 3 relationships (see list)
-    c0161 ..> c0161 : 4 relationships (see list)
-    c0161 ..> c0284 : 3 relationships (see list)
-    c0165 --> c0162 : field outcome
-    c0165 --> c0166 : field state
-    c0167 ..> c0061 : type in checkpoint
-    c0167 ..> c0062 : type in checkpoint
-    c0167 ..> c0105 : type in enqueue
-    c0167 ..> c0118 : type in resolveConflict
-    c0170 --> c0137 : field projects
-    c0170 --|> c0143 : inherits
-    c0171 --> c0091 : 2 relationships (see list)
-    c0171 --> c0120 : 4 relationships (see list)
-    c0171 --> c0167 : 2 relationships (see list)
-    c0171 --> c0170 : field resolveWorkContext
-    c0171 --> c0179 : 2 relationships (see list)
-    c0171 --> c0247 : 2 relationships (see list)
-    c0172 --> c0094 : field config
-    c0172 --> c0171 : field dependencies
-    c0172 --> c0174 : field policies
-    c0175 --> c0091 : field config
-    c0175 --> c0120 : field client
-    c0175 --> c0170 : field context
-    c0175 --> c0179 : field recall
-    c0175 --> c0235 : field logger
-    c0175 --> c0247 : field model
-    c0176 --> c0140 : field scope
-    c0178 --> c0180 : field runtime
-    c0178 --> c0278 : 2 relationships (see list)
-    c0179 ..> c0118 : type in recall
-    c0179 ..> c0275 : type in deeper
-    c0179 ..> c0277 : type in recall
-    c0179 ..> c0278 : 2 relationships (see list)
-    c0180 --> c0004 : field activity
-    c0180 --> c0036 : field planning
-    c0180 --> c0059 : field captureDeferrals
-    c0180 --> c0062 : field recoveryResult
-    c0180 --> c0091 : field config
-    c0180 --> c0120 : field client
-    c0180 --> c0166 : field pendingCaptureJobs
-    c0180 --> c0167 : field capture
-    c0180 --> c0170 : field context
-    c0180 --> c0176 : field lastRecall
-    c0180 --> c0179 : field recall
-    c0180 --> c0235 : field logger
-    c0180 --> c0247 : field model
-    c0180 --> c0255 : field queue
-    c0182 --> c0163 : field automaticRecalls
-    c0182 --> c0173 : field pendingQueuedRecall
-    c0182 --> c0178 : field recallJobs
-    c0182 --> c0180 : 2 relationships (see list)
-    c0183 ..> c0004 : 3 relationships (see list)
-    c0183 ..> c0018 : createForgetfulExtension() calls setPromptActive()
-    c0183 ..> c0062 : 2 relationships (see list)
-    c0183 ..> c0081 : 5 relationships (see list)
-    c0183 ..> c0091 : 5 relationships (see list)
-    c0183 ..> c0095 : type in parseSelection
-    c0183 ..> c0101 : type in log
-    c0183 ..> c0118 : type in recallContextEntries
-    c0183 ..> c0162 : 3 relationships (see list)
-    c0183 ..> c0164 : type in boundedWait
-    c0183 ..> c0165 : 3 relationships (see list)
-    c0183 ..> c0167 : type in readCaptureOutcome
-    c0183 ..> c0169 : type in collectDiagnosticParts
-    c0183 ..> c0170 : 3 relationships (see list)
-    c0183 ..> c0172 : type in createForgetfulExtension
-    c0183 ..> c0174 : type in policyText
-    c0183 ..> c0176 : type in recallActivitySummary
-    c0183 ..> c0180 : 3 relationships (see list)
-    c0183 ..> c0181 : type in promptSetupAuthentication
-    c0183 ..> c0183 : 34 relationships (see list)
-    c0183 ..> c0184 : createForgetfulExtension() calls registerForegroundTool()
-    c0183 ..> c0188 : 4 relationships (see list)
-    c0183 ..> c0250 : 3 relationships (see list)
-    c0183 ..> c0251 : 13 relationships (see list)
-    c0183 ..> c0278 : 5 relationships (see list)
-    c0183 ..> c0284 : 8 relationships (see list)
-    c0183 ..> c0285 : qualifiedRepository() calls repositoryName()
-    c0185 ..> c0106 : 2 relationships (see list)
-    c0185 ..> c0107 : 2 relationships (see list)
-    c0185 ..> c0108 : type in listCodeArtifacts
-    c0185 ..> c0110 : 2 relationships (see list)
-    c0185 ..> c0111 : 2 relationships (see list)
-    c0185 ..> c0112 : type in listDocuments
-    c0185 ..> c0113 : 3 relationships (see list)
-    c0185 ..> c0114 : 2 relationships (see list)
-    c0185 ..> c0115 : type in getRelationships
-    c0185 ..> c0116 : type in createRelationship
-    c0185 ..> c0119 : type in listFiles
-    c0185 ..|> c0123 : implements
-    c0185 --> c0125 : field parseMemory
-    c0185 ..> c0125 : type in constructor
-    c0185 ..> c0127 : type in updateMemory
-    c0185 ..> c0142 : type in getFile
-    c0185 --> c0186 : field request
-    c0185 ..> c0186 : type in constructor
-    c0185 ..> c0187 : 45 relationships (see list)
-    c0185 ..> c0192 : 21 relationships (see list)
-    c0185 ..> c0193 : 4 relationships (see list)
-    c0185 ..> c0195 : 2 relationships (see list)
-    c0187 ..> c0106 : type in artifact
-    c0187 ..> c0107 : type in resourceBody
-    c0187 ..> c0108 : type in summary
-    c0187 ..> c0110 : type in document
-    c0187 ..> c0111 : type in resourceBody
-    c0187 ..> c0112 : type in summary
-    c0187 ..> c0113 : type in entity
-    c0187 ..> c0114 : type in entityBody
-    c0187 ..> c0115 : type in relationship
-    c0187 ..> c0116 : type in relationshipBody
-    c0187 ..> c0119 : type in fileSummary
-    c0187 ..> c0139 : type in provenance
-    c0187 ..> c0187 : 40 relationships (see list)
-    c0187 ..> c0193 : 8 relationships (see list)
-    c0187 ..> c0284 : text() calls trim()
-    c0188 ..|> c0120 : implements
-    c0188 ..> c0125 : 2 relationships (see list)
-    c0188 ..> c0126 : type in create
-    c0188 ..> c0127 : type in create
-    c0188 ..> c0129 : type in queryMemory
-    c0188 ..> c0137 : 5 relationships (see list)
-    c0188 ..> c0138 : type in createProject
-    c0188 ..> c0141 : 2 relationships (see list)
-    c0188 ..> c0187 : 3 relationships (see list)
-    c0188 ..> c0188 : 3 relationships (see list)
-    c0188 --|> c0192 : inherits
-    c0188 ..> c0192 : 8 relationships (see list)
-    c0188 ..> c0193 : 6 relationships (see list)
-    c0188 ..> c0195 : 18 relationships (see list)
-    c0188 ..> c0285 : 2 relationships (see list)
-    c0192 ..> c0004 : readResponse() calls set()
-    c0192 ..> c0005 : readResponse() calls read()
-    c0192 ..> c0122 : type in fieldLimits
-    c0192 ..> c0188 : readResponse() calls get()
-    c0192 ..> c0189 : type in constructor
-    c0192 ..> c0191 : throwResponseError() constructs ForgetfulHttpError
-    c0192 ..> c0192 : 9 relationships (see list)
-    c0192 ..> c0193 : readResponse() constructs ForgetfulSchemaError
-    c0192 ..> c0194 : request() constructs ForgetfulTimeoutError
-    c0192 ..> c0195 : 5 relationships (see list)
-    c0192 ..> c0255 : readResponse() calls cancel()
-    c0195 ..> c0004 : uniqueMemories() calls set()
-    c0195 ..> c0122 : type in parseFieldLimits
-    c0195 ..> c0124 : type in parseLinkedMemories
-    c0195 ..> c0125 : 3 relationships (see list)
-    c0195 ..> c0129 : 2 relationships (see list)
-    c0195 ..> c0137 : type in parseProject
-    c0195 ..> c0141 : type in searchBody
-    c0195 ..> c0187 : parseMemory() calls memoryMetadata()
-    c0195 ..> c0190 : 2 relationships (see list)
-    c0195 ..> c0193 : 12 relationships (see list)
-    c0195 ..> c0195 : 24 relationships (see list)
-    c0195 ..> c0284 : projectText() calls trim()
-    c0196 --> c0106 : field artifacts
-    c0196 --> c0110 : field documents
-    c0196 --> c0119 : field files
-    c0197 --|> c0198 : inherits
-    c0197 --> c0199 : field failures
-    c0198 --> c0125 : field memories
-    c0198 --> c0140 : field scope
-    c0200 ..> c0004 : 3 relationships (see list)
-    c0200 ..> c0106 : type in appendArtifactLines
-    c0200 ..> c0110 : type in appendDocumentLines
-    c0200 ..> c0113 : 9 relationships (see list)
-    c0200 ..> c0115 : 3 relationships (see list)
-    c0200 ..> c0119 : type in appendFileLines
-    c0200 --> c0123 : field client
-    c0200 ..> c0123 : type in constructor
-    c0200 ..> c0185 : 8 relationships (see list)
-    c0200 ..> c0188 : formatRelationships() calls get()
-    c0200 ..> c0196 : 2 relationships (see list)
-    c0200 ..> c0197 : 8 relationships (see list)
-    c0200 ..> c0198 : 2 relationships (see list)
-    c0200 ..> c0199 : 3 relationships (see list)
-    c0200 ..> c0200 : 17 relationships (see list)
-    c0200 ..> c0201 : type in constructor
-    c0200 ..> c0202 : 4 relationships (see list)
-    c0200 --> c0203 : field readMemory
-    c0200 ..> c0203 : type in constructor
-    c0200 ..> c0204 : 4 relationships (see list)
-    c0200 ..> c0205 : 22 relationships (see list)
-    c0200 ..> c0251 : expand() calls errorMessage()
-    c0200 ..> c0284 : findEntities() calls trim()
-    c0201 --> c0203 : field readMemory
-    c0202 --> c0113 : field entity
-    c0204 --> c0113 : 2 relationships (see list)
-    c0204 --> c0115 : field relationship
-    c0205 ..> c0113 : 2 relationships (see list)
-    c0205 ..> c0115 : type in validRelationship
-    c0205 ..> c0125 : type in validMemory
-    c0205 ..> c0140 : 2 relationships (see list)
-    c0205 ..> c0197 : type in safeCall
-    c0205 ..> c0205 : 5 relationships (see list)
-    c0205 ..> c0251 : 3 relationships (see list)
-    c0205 ..> c0284 : validRelationship() calls trim()
-    c0206 --> c0120 : field client
-    c0206 --> c0123 : field knowledge
-    c0206 --> c0207 : field request
-    c0206 --> c0208 : field context
-    c0208 --> c0140 : field scope
-    c0209 --> c0142 : field file
-    c0209 --> c0213 : field content
-    c0209 --> c0214 : field content
-    c0210 --> c0120 : field client
-    c0210 --> c0123 : field knowledge
-    c0210 --> c0208 : field context
-    c0210 --> c0211 : field request
-    c0215 ..> c0106 : type in page
-    c0215 ..> c0110 : type in page
-    c0215 ..> c0113 : 4 relationships (see list)
-    c0215 ..> c0117 : type in isEntityType
-    c0215 ..> c0120 : 7 relationships (see list)
-    c0215 ..> c0123 : 9 relationships (see list)
-    c0215 ..> c0125 : 4 relationships (see list)
-    c0215 ..> c0139 : type in updateProvenance
-    c0215 ..> c0142 : type in fileContent
-    c0215 ..> c0185 : 28 relationships (see list)
-    c0215 ..> c0188 : 10 relationships (see list)
-    c0215 ..> c0206 : 15 relationships (see list)
-    c0215 ..> c0207 : 2 relationships (see list)
-    c0215 ..> c0208 : 13 relationships (see list)
-    c0215 ..> c0209 : 29 relationships (see list)
-    c0215 ..> c0210 : 9 relationships (see list)
-    c0215 ..> c0211 : 2 relationships (see list)
-    c0215 ..> c0212 : type in resolveWriteProject
-    c0215 ..> c0213 : type in fileContent
-    c0215 ..> c0214 : type in fileContent
-    c0215 ..> c0215 : 176 relationships (see list)
-    c0215 ..> c0237 : replacementMemory() calls replacementMemoryContext()
-    c0215 ..> c0251 : containsSensitiveData() calls hasSensitiveData()
-    c0215 ..> c0284 : 2 relationships (see list)
-    c0217 --> c0107 : field input
-    c0218 --> c0111 : field input
-    c0220 --> c0114 : field input
-    c0222 --> c0116 : field input
-    c0225 --> c0217 : field codeArtifacts
-    c0225 --> c0218 : field documents
-    c0225 --> c0219 : field entityMemoryLinks
-    c0225 --> c0220 : field entities
-    c0225 --> c0222 : field relationships
-    c0228 --> c0226 : 4 relationships (see list)
-    c0229 ..> c0106 : type in writeCodeArtifact
-    c0229 ..> c0110 : type in writeDocument
-    c0229 ..> c0113 : type in writeEntity
-    c0229 ..> c0115 : type in writeRelationship
-    c0229 ..> c0125 : 3 relationships (see list)
-    c0229 ..> c0144 : 2 relationships (see list)
-    c0229 ..> c0185 : 10 relationships (see list)
-    c0229 ..> c0188 : createOnce() calls create()
-    c0229 ..> c0200 : attachmentMemory() calls readMemory()
-    c0229 ..> c0216 : 4 relationships (see list)
-    c0229 ..> c0217 : type in writeCodeArtifact
-    c0229 ..> c0218 : type in writeDocument
-    c0229 ..> c0219 : type in writeEntityMemoryLink
-    c0229 ..> c0220 : type in writeEntity
-    c0229 --> c0221 : field readMemory
-    c0229 ..> c0221 : type in constructor
-    c0229 ..> c0222 : type in writeRelationship
-    c0229 ..> c0223 : type in execute
-    c0229 ..> c0224 : 16 relationships (see list)
-    c0229 ..> c0225 : 18 relationships (see list)
-    c0229 ..> c0227 : 16 relationships (see list)
-    c0229 ..> c0228 : 18 relationships (see list)
-    c0229 ..> c0229 : 27 relationships (see list)
-    c0229 ..> c0230 : 4 relationships (see list)
-    c0229 --> c0231 : field client
-    c0229 ..> c0231 : type in constructor
-    c0229 ..> c0232 : 28 relationships (see list)
-    c0229 ..> c0251 : 2 relationships (see list)
-    c0229 ..> c0297 : 2 relationships (see list)
-    c0232 ..> c0004 : resourceSlots() calls set()
-    c0232 ..> c0188 : resourceSlots() calls get()
-    c0232 ..> c0225 : type in instructionId
-    c0232 ..> c0226 : 4 relationships (see list)
-    c0232 ..> c0228 : 2 relationships (see list)
-    c0232 ..> c0230 : type in resourceSlots
-    c0232 ..> c0232 : 6 relationships (see list)
-    c0235 ..> c0081 : 2 relationships (see list)
-    c0235 ..|> c0233 : implements
-    c0235 --> c0234 : 2 relationships (see list)
-    c0235 ..> c0234 : 2 relationships (see list)
-    c0235 ..> c0235 : 12 relationships (see list)
-    c0235 ..> c0236 : 6 relationships (see list)
-    c0235 ..> c0251 : enqueue() calls sanitizeValue()
-    c0236 ..> c0024 : pruneDirectory() calls current()
-    c0236 ..> c0236 : 2 relationships (see list)
-    c0237 ..> c0127 : type in replacementMemoryInput
-    c0237 ..> c0237 : replacementMemoryInput() calls replacementMemoryContext()
-    c0237 ..> c0251 : storedMemoryContext() calls sanitizeText()
-    c0240 --> c0242 : field complete
-    c0241 --> c0238 : field compactedHistory
-    c0241 ..> c0238 : 5 relationships (see list)
-    c0241 ..> c0241 : 7 relationships (see list)
-    c0241 ..> c0242 : 3 relationships (see list)
-    c0241 ..> c0243 : 16 relationships (see list)
-    c0241 ..> c0284 : 2 relationships (see list)
-    c0243 ..> c0081 : 3 relationships (see list)
-    c0243 ..> c0130 : type in evidencePageContent
-    c0243 ..> c0239 : 2 relationships (see list)
-    c0243 ..> c0240 : 2 relationships (see list)
-    c0243 ..> c0243 : 29 relationships (see list)
-    c0243 ..> c0247 : 2 relationships (see list)
-    c0243 ..> c0251 : 4 relationships (see list)
-    c0245 --> c0246 : field modelRegistry
-    c0247 ..> c0081 : 6 relationships (see list)
-    c0247 ..> c0090 : completeWithSubmission() calls mapConcurrent()
-    c0247 --> c0095 : field selection
-    c0247 ..> c0095 : type in constructor
-    c0247 ..> c0102 : completeRequest() calls isRecallConcurrency()
-    c0247 ..|> c0128 : implements
-    c0247 ..> c0132 : type in executeRead
-    c0247 ..> c0133 : 7 relationships (see list)
-    c0247 ..> c0134 : completeWithSubmission() constructs ModelSubmissionError
-    c0247 ..> c0135 : type in validateSubmission
-    c0247 ..> c0229 : executeRead() calls execute()
-    c0247 --> c0233 : field logger
-    c0247 ..> c0235 : 6 relationships (see list)
-    c0247 ..> c0241 : 3 relationships (see list)
-    c0247 ..> c0243 : 3 relationships (see list)
-    c0247 --> c0244 : field transformHeaders
-    c0247 --> c0246 : field registry
-    c0247 ..> c0246 : type in constructor
-    c0247 ..> c0247 : 7 relationships (see list)
-    c0247 ..> c0248 : type in constructor
-    c0247 ..> c0249 : 3 relationships (see list)
-    c0247 ..> c0250 : 24 relationships (see list)
-    c0247 ..> c0251 : 2 relationships (see list)
-    c0248 --> c0233 : field logger
-    c0248 --> c0244 : field transformHeaders
-    c0250 ..> c0081 : 2 relationships (see list)
-    c0250 ..> c0095 : 3 relationships (see list)
-    c0250 ..> c0132 : type in submissionTool
-    c0250 ..> c0133 : 4 relationships (see list)
-    c0250 ..> c0135 : type in submissionTool
-    c0250 ..> c0244 : type in requestOptions
-    c0250 ..> c0245 : type in availableMemoryModels
-    c0250 ..> c0246 : type in resolveMemoryModel
-    c0250 ..> c0247 : 3 relationships (see list)
-    c0250 ..> c0248 : type in resolveMemoryModel
-    c0250 ..> c0249 : type in requestDeadline
+    c0155 --> c0150 : field status
+    c0157 --> c0153 : field criteria
+    c0157 --|> c0158 : inherits
+    c0158 --> c0161 : field priority
+    c0158 --> c0163 : field state
+    c0159 --|> c0158 : inherits
+    c0160 --> c0148 : 3 relationships (see list)
+    c0164 ..> c0148 : type in groupedTaskOrder
+    c0164 ..> c0149 : type in sortPlans
+    c0164 ..> c0152 : type in taskCounts
+    c0164 ..> c0155 : type in sortPlans
+    c0164 ..> c0156 : type in mappedProject
+    c0164 ..> c0159 : 6 relationships (see list)
+    c0164 ..> c0160 : type in groupTasks
+    c0164 ..> c0162 : 3 relationships (see list)
+    c0164 ..> c0164 : 4 relationships (see list)
+    c0164 ..> c0287 : 3 relationships (see list)
+    c0168 --> c0165 : field outcome
+    c0168 --> c0169 : field state
+    c0170 ..> c0061 : type in checkpoint
+    c0170 ..> c0062 : type in checkpoint
+    c0170 ..> c0108 : type in enqueue
+    c0170 ..> c0121 : type in resolveConflict
+    c0173 --> c0140 : field projects
+    c0173 --|> c0146 : inherits
+    c0174 --> c0094 : 2 relationships (see list)
+    c0174 --> c0123 : 4 relationships (see list)
+    c0174 --> c0170 : 2 relationships (see list)
+    c0174 --> c0173 : field resolveWorkContext
+    c0174 --> c0182 : 2 relationships (see list)
+    c0174 --> c0250 : 2 relationships (see list)
+    c0175 --> c0097 : field config
+    c0175 --> c0174 : field dependencies
+    c0175 --> c0177 : field policies
+    c0178 --> c0094 : field config
+    c0178 --> c0123 : field client
+    c0178 --> c0173 : field context
+    c0178 --> c0182 : field recall
+    c0178 --> c0238 : field logger
+    c0178 --> c0250 : field model
+    c0179 --> c0143 : field scope
+    c0181 --> c0183 : field runtime
+    c0181 --> c0281 : 2 relationships (see list)
+    c0182 ..> c0121 : type in recall
+    c0182 ..> c0278 : type in deeper
+    c0182 ..> c0280 : type in recall
+    c0182 ..> c0281 : 2 relationships (see list)
+    c0183 --> c0004 : field activity
+    c0183 --> c0036 : field planning
+    c0183 --> c0059 : field captureDeferrals
+    c0183 --> c0062 : field recoveryResult
+    c0183 --> c0094 : field config
+    c0183 --> c0123 : field client
+    c0183 --> c0169 : field pendingCaptureJobs
+    c0183 --> c0170 : field capture
+    c0183 --> c0173 : field context
+    c0183 --> c0179 : field lastRecall
+    c0183 --> c0182 : field recall
+    c0183 --> c0238 : field logger
+    c0183 --> c0250 : field model
+    c0183 --> c0258 : field queue
+    c0185 --> c0166 : field automaticRecalls
+    c0185 --> c0176 : field pendingQueuedRecall
+    c0185 --> c0181 : field recallJobs
+    c0185 --> c0183 : 2 relationships (see list)
+    c0186 ..> c0004 : 3 relationships (see list)
+    c0186 ..> c0018 : createForgetfulExtension() calls setPromptActive()
+    c0186 ..> c0062 : 2 relationships (see list)
+    c0186 ..> c0083 : 5 relationships (see list)
+    c0186 ..> c0094 : 5 relationships (see list)
+    c0186 ..> c0098 : type in parseSelection
+    c0186 ..> c0104 : type in log
+    c0186 ..> c0121 : type in recallContextEntries
+    c0186 ..> c0165 : 3 relationships (see list)
+    c0186 ..> c0167 : type in boundedWait
+    c0186 ..> c0168 : 3 relationships (see list)
+    c0186 ..> c0170 : type in readCaptureOutcome
+    c0186 ..> c0172 : type in collectDiagnosticParts
+    c0186 ..> c0173 : 3 relationships (see list)
+    c0186 ..> c0175 : type in createForgetfulExtension
+    c0186 ..> c0177 : type in policyText
+    c0186 ..> c0179 : type in recallActivitySummary
+    c0186 ..> c0183 : 3 relationships (see list)
+    c0186 ..> c0184 : type in promptSetupAuthentication
+    c0186 ..> c0186 : 34 relationships (see list)
+    c0186 ..> c0187 : createForgetfulExtension() calls registerForegroundTool()
+    c0186 ..> c0191 : 4 relationships (see list)
+    c0186 ..> c0253 : 3 relationships (see list)
+    c0186 ..> c0254 : 13 relationships (see list)
+    c0186 ..> c0281 : 5 relationships (see list)
+    c0186 ..> c0287 : 8 relationships (see list)
+    c0186 ..> c0288 : qualifiedRepository() calls repositoryName()
+    c0188 ..> c0109 : 2 relationships (see list)
+    c0188 ..> c0110 : 2 relationships (see list)
+    c0188 ..> c0111 : type in listCodeArtifacts
+    c0188 ..> c0113 : 2 relationships (see list)
+    c0188 ..> c0114 : 2 relationships (see list)
+    c0188 ..> c0115 : type in listDocuments
+    c0188 ..> c0116 : 3 relationships (see list)
+    c0188 ..> c0117 : 2 relationships (see list)
+    c0188 ..> c0118 : type in getRelationships
+    c0188 ..> c0119 : type in createRelationship
+    c0188 ..> c0122 : type in listFiles
+    c0188 ..|> c0126 : implements
+    c0188 --> c0128 : field parseMemory
+    c0188 ..> c0128 : type in constructor
+    c0188 ..> c0130 : type in updateMemory
+    c0188 ..> c0145 : type in getFile
+    c0188 --> c0189 : field request
+    c0188 ..> c0189 : type in constructor
+    c0188 ..> c0190 : 45 relationships (see list)
+    c0188 ..> c0195 : 21 relationships (see list)
+    c0188 ..> c0196 : 4 relationships (see list)
+    c0188 ..> c0198 : 2 relationships (see list)
+    c0190 ..> c0109 : type in artifact
+    c0190 ..> c0110 : type in resourceBody
+    c0190 ..> c0111 : type in summary
+    c0190 ..> c0113 : type in document
+    c0190 ..> c0114 : type in resourceBody
+    c0190 ..> c0115 : type in summary
+    c0190 ..> c0116 : type in entity
+    c0190 ..> c0117 : type in entityBody
+    c0190 ..> c0118 : type in relationship
+    c0190 ..> c0119 : type in relationshipBody
+    c0190 ..> c0122 : type in fileSummary
+    c0190 ..> c0142 : type in provenance
+    c0190 ..> c0190 : 40 relationships (see list)
+    c0190 ..> c0196 : 8 relationships (see list)
+    c0190 ..> c0287 : text() calls trim()
+    c0191 ..|> c0123 : implements
+    c0191 ..> c0128 : 2 relationships (see list)
+    c0191 ..> c0129 : type in create
+    c0191 ..> c0130 : type in create
+    c0191 ..> c0132 : type in queryMemory
+    c0191 ..> c0140 : 5 relationships (see list)
+    c0191 ..> c0141 : type in createProject
+    c0191 ..> c0144 : 2 relationships (see list)
+    c0191 ..> c0190 : 3 relationships (see list)
+    c0191 ..> c0191 : 3 relationships (see list)
+    c0191 --|> c0195 : inherits
+    c0191 ..> c0195 : 8 relationships (see list)
+    c0191 ..> c0196 : 6 relationships (see list)
+    c0191 ..> c0198 : 18 relationships (see list)
+    c0191 ..> c0288 : 2 relationships (see list)
+    c0195 ..> c0004 : readResponse() calls set()
+    c0195 ..> c0005 : readResponse() calls read()
+    c0195 ..> c0125 : type in fieldLimits
+    c0195 ..> c0191 : readResponse() calls get()
+    c0195 ..> c0192 : type in constructor
+    c0195 ..> c0194 : throwResponseError() constructs ForgetfulHttpError
+    c0195 ..> c0195 : 9 relationships (see list)
+    c0195 ..> c0196 : readResponse() constructs ForgetfulSchemaError
+    c0195 ..> c0197 : request() constructs ForgetfulTimeoutError
+    c0195 ..> c0198 : 5 relationships (see list)
+    c0195 ..> c0258 : readResponse() calls cancel()
+    c0198 ..> c0004 : uniqueMemories() calls set()
+    c0198 ..> c0125 : type in parseFieldLimits
+    c0198 ..> c0127 : type in parseLinkedMemories
+    c0198 ..> c0128 : 3 relationships (see list)
+    c0198 ..> c0132 : 2 relationships (see list)
+    c0198 ..> c0140 : type in parseProject
+    c0198 ..> c0144 : type in searchBody
+    c0198 ..> c0190 : parseMemory() calls memoryMetadata()
+    c0198 ..> c0193 : 2 relationships (see list)
+    c0198 ..> c0196 : 12 relationships (see list)
+    c0198 ..> c0198 : 24 relationships (see list)
+    c0198 ..> c0287 : projectText() calls trim()
+    c0199 --> c0109 : field artifacts
+    c0199 --> c0113 : field documents
+    c0199 --> c0122 : field files
+    c0200 --|> c0201 : inherits
+    c0200 --> c0202 : field failures
+    c0201 --> c0128 : field memories
+    c0201 --> c0143 : field scope
+    c0203 ..> c0004 : 3 relationships (see list)
+    c0203 ..> c0109 : type in appendArtifactLines
+    c0203 ..> c0113 : type in appendDocumentLines
+    c0203 ..> c0116 : 9 relationships (see list)
+    c0203 ..> c0118 : 3 relationships (see list)
+    c0203 ..> c0122 : type in appendFileLines
+    c0203 --> c0126 : field client
+    c0203 ..> c0126 : type in constructor
+    c0203 ..> c0188 : 8 relationships (see list)
+    c0203 ..> c0191 : formatRelationships() calls get()
+    c0203 ..> c0199 : 2 relationships (see list)
+    c0203 ..> c0200 : 8 relationships (see list)
+    c0203 ..> c0201 : 2 relationships (see list)
+    c0203 ..> c0202 : 3 relationships (see list)
+    c0203 ..> c0203 : 17 relationships (see list)
+    c0203 ..> c0204 : type in constructor
+    c0203 ..> c0205 : 4 relationships (see list)
+    c0203 --> c0206 : field readMemory
+    c0203 ..> c0206 : type in constructor
+    c0203 ..> c0207 : 4 relationships (see list)
+    c0203 ..> c0208 : 22 relationships (see list)
+    c0203 ..> c0254 : expand() calls errorMessage()
+    c0203 ..> c0287 : findEntities() calls trim()
+    c0204 --> c0206 : field readMemory
+    c0205 --> c0116 : field entity
+    c0207 --> c0116 : 2 relationships (see list)
+    c0207 --> c0118 : field relationship
+    c0208 ..> c0116 : 2 relationships (see list)
+    c0208 ..> c0118 : type in validRelationship
+    c0208 ..> c0128 : type in validMemory
+    c0208 ..> c0143 : 2 relationships (see list)
+    c0208 ..> c0200 : type in safeCall
+    c0208 ..> c0208 : 5 relationships (see list)
+    c0208 ..> c0254 : 3 relationships (see list)
+    c0208 ..> c0287 : validRelationship() calls trim()
+    c0209 --> c0123 : field client
+    c0209 --> c0126 : field knowledge
+    c0209 --> c0210 : field request
+    c0209 --> c0211 : field context
+    c0211 --> c0143 : field scope
+    c0212 --> c0145 : field file
+    c0212 --> c0216 : field content
+    c0212 --> c0217 : field content
+    c0213 --> c0123 : field client
+    c0213 --> c0126 : field knowledge
+    c0213 --> c0211 : field context
+    c0213 --> c0214 : field request
+    c0218 ..> c0109 : type in page
+    c0218 ..> c0113 : type in page
+    c0218 ..> c0116 : 4 relationships (see list)
+    c0218 ..> c0120 : type in isEntityType
+    c0218 ..> c0123 : 7 relationships (see list)
+    c0218 ..> c0126 : 9 relationships (see list)
+    c0218 ..> c0128 : 4 relationships (see list)
+    c0218 ..> c0142 : type in updateProvenance
+    c0218 ..> c0145 : type in fileContent
+    c0218 ..> c0188 : 28 relationships (see list)
+    c0218 ..> c0191 : 10 relationships (see list)
+    c0218 ..> c0209 : 15 relationships (see list)
+    c0218 ..> c0210 : 2 relationships (see list)
+    c0218 ..> c0211 : 13 relationships (see list)
+    c0218 ..> c0212 : 29 relationships (see list)
+    c0218 ..> c0213 : 9 relationships (see list)
+    c0218 ..> c0214 : 2 relationships (see list)
+    c0218 ..> c0215 : type in resolveWriteProject
+    c0218 ..> c0216 : type in fileContent
+    c0218 ..> c0217 : type in fileContent
+    c0218 ..> c0218 : 176 relationships (see list)
+    c0218 ..> c0240 : replacementMemory() calls replacementMemoryContext()
+    c0218 ..> c0254 : containsSensitiveData() calls hasSensitiveData()
+    c0218 ..> c0287 : 2 relationships (see list)
+    c0220 --> c0110 : field input
+    c0221 --> c0114 : field input
+    c0223 --> c0117 : field input
+    c0225 --> c0119 : field input
+    c0228 --> c0220 : field codeArtifacts
+    c0228 --> c0221 : field documents
+    c0228 --> c0222 : field entityMemoryLinks
+    c0228 --> c0223 : field entities
+    c0228 --> c0225 : field relationships
+    c0231 --> c0229 : 4 relationships (see list)
+    c0232 ..> c0109 : type in writeCodeArtifact
+    c0232 ..> c0113 : type in writeDocument
+    c0232 ..> c0116 : type in writeEntity
+    c0232 ..> c0118 : type in writeRelationship
+    c0232 ..> c0128 : 3 relationships (see list)
+    c0232 ..> c0147 : 2 relationships (see list)
+    c0232 ..> c0188 : 10 relationships (see list)
+    c0232 ..> c0191 : createOnce() calls create()
+    c0232 ..> c0203 : attachmentMemory() calls readMemory()
+    c0232 ..> c0219 : 4 relationships (see list)
+    c0232 ..> c0220 : type in writeCodeArtifact
+    c0232 ..> c0221 : type in writeDocument
+    c0232 ..> c0222 : type in writeEntityMemoryLink
+    c0232 ..> c0223 : type in writeEntity
+    c0232 --> c0224 : field readMemory
+    c0232 ..> c0224 : type in constructor
+    c0232 ..> c0225 : type in writeRelationship
+    c0232 ..> c0226 : type in execute
+    c0232 ..> c0227 : 16 relationships (see list)
+    c0232 ..> c0228 : 18 relationships (see list)
+    c0232 ..> c0230 : 16 relationships (see list)
+    c0232 ..> c0231 : 18 relationships (see list)
+    c0232 ..> c0232 : 27 relationships (see list)
+    c0232 ..> c0233 : 4 relationships (see list)
+    c0232 --> c0234 : field client
+    c0232 ..> c0234 : type in constructor
+    c0232 ..> c0235 : 28 relationships (see list)
+    c0232 ..> c0254 : 2 relationships (see list)
+    c0232 ..> c0300 : 2 relationships (see list)
+    c0235 ..> c0004 : resourceSlots() calls set()
+    c0235 ..> c0191 : resourceSlots() calls get()
+    c0235 ..> c0228 : type in instructionId
+    c0235 ..> c0229 : 4 relationships (see list)
+    c0235 ..> c0231 : 2 relationships (see list)
+    c0235 ..> c0233 : type in resourceSlots
+    c0235 ..> c0235 : 6 relationships (see list)
+    c0238 ..> c0083 : 2 relationships (see list)
+    c0238 ..|> c0236 : implements
+    c0238 --> c0237 : 2 relationships (see list)
+    c0238 ..> c0237 : 2 relationships (see list)
+    c0238 ..> c0238 : 12 relationships (see list)
+    c0238 ..> c0239 : 6 relationships (see list)
+    c0238 ..> c0254 : enqueue() calls sanitizeValue()
+    c0239 ..> c0024 : pruneDirectory() calls current()
+    c0239 ..> c0239 : 2 relationships (see list)
+    c0240 ..> c0130 : type in replacementMemoryInput
+    c0240 ..> c0240 : replacementMemoryInput() calls replacementMemoryContext()
+    c0240 ..> c0254 : storedMemoryContext() calls sanitizeText()
+    c0243 --> c0245 : field complete
+    c0244 --> c0241 : field compactedHistory
+    c0244 ..> c0241 : 5 relationships (see list)
+    c0244 ..> c0244 : 7 relationships (see list)
+    c0244 ..> c0245 : 3 relationships (see list)
+    c0244 ..> c0246 : 16 relationships (see list)
+    c0244 ..> c0287 : 2 relationships (see list)
+    c0246 ..> c0083 : 3 relationships (see list)
+    c0246 ..> c0133 : type in evidencePageContent
+    c0246 ..> c0242 : 2 relationships (see list)
+    c0246 ..> c0243 : 2 relationships (see list)
+    c0246 ..> c0246 : 29 relationships (see list)
+    c0246 ..> c0250 : 2 relationships (see list)
+    c0246 ..> c0254 : 4 relationships (see list)
+    c0248 --> c0249 : field modelRegistry
+    c0250 ..> c0083 : 6 relationships (see list)
+    c0250 ..> c0093 : completeWithSubmission() calls mapConcurrent()
+    c0250 --> c0098 : field selection
+    c0250 ..> c0098 : type in constructor
+    c0250 ..> c0105 : completeRequest() calls isRecallConcurrency()
+    c0250 ..|> c0131 : implements
+    c0250 ..> c0135 : type in executeRead
+    c0250 ..> c0136 : 7 relationships (see list)
+    c0250 ..> c0137 : completeWithSubmission() constructs ModelSubmissionError
+    c0250 ..> c0138 : type in validateSubmission
+    c0250 ..> c0232 : executeRead() calls execute()
+    c0250 --> c0236 : field logger
+    c0250 ..> c0238 : 6 relationships (see list)
+    c0250 ..> c0244 : 3 relationships (see list)
+    c0250 ..> c0246 : 3 relationships (see list)
+    c0250 --> c0247 : field transformHeaders
+    c0250 --> c0249 : field registry
+    c0250 ..> c0249 : type in constructor
     c0250 ..> c0250 : 7 relationships (see list)
-    c0250 ..> c0251 : 8 relationships (see list)
-    c0251 ..> c0251 : 4 relationships (see list)
-    c0251 ..> c0297 : diagnosticMessage() calls inspect()
-    c0254 ..> c0120 : 3 relationships (see list)
-    c0254 ..> c0137 : 4 relationships (see list)
-    c0254 ..> c0138 : 2 relationships (see list)
-    c0254 ..> c0183 : promptExistingProject() calls notify()
-    c0254 ..> c0188 : 7 relationships (see list)
-    c0254 ..> c0251 : 2 relationships (see list)
-    c0254 ..> c0252 : 2 relationships (see list)
-    c0254 ..> c0253 : 6 relationships (see list)
-    c0254 ..> c0254 : 5 relationships (see list)
-    c0254 ..> c0284 : 3 relationships (see list)
-    c0255 ..> c0004 : mutate() calls set()
-    c0255 ..> c0018 : 9 relationships (see list)
-    c0255 ..> c0105 : 4 relationships (see list)
-    c0255 ..> c0109 : type in compactJobSnapshot
-    c0255 ..> c0118 : type in appendInspections
-    c0255 ..> c0137 : type in completeProjectDiscovery
-    c0255 ..> c0143 : 2 relationships (see list)
-    c0255 ..> c0188 : 2 relationships (see list)
-    c0255 ..> c0215 : 4 relationships (see list)
-    c0255 ..> c0251 : 2 relationships (see list)
-    c0255 ..> c0255 : 97 relationships (see list)
-    c0255 ..> c0256 : type in constructor
-    c0255 ..> c0257 : 2 relationships (see list)
-    c0255 ..> c0259 : 5 relationships (see list)
-    c0255 ..> c0260 : 3 relationships (see list)
-    c0255 ..> c0261 : 2 relationships (see list)
-    c0255 ..> c0262 : 2 relationships (see list)
-    c0255 ..> c0263 : 9 relationships (see list)
-    c0255 ..> c0264 : 11 relationships (see list)
-    c0255 ..> c0265 : type in listJobMetadata
-    c0255 ..> c0267 : 9 relationships (see list)
-    c0255 ..> c0268 : 5 relationships (see list)
-    c0255 ..> c0269 : 3 relationships (see list)
-    c0255 ..> c0270 : 6 relationships (see list)
-    c0255 ..> c0272 : 2 relationships (see list)
-    c0255 ..> c0273 : 72 relationships (see list)
-    c0255 ..> c0284 : reusableHistory() calls trim()
-    c0255 ..> c0293 : 5 relationships (see list)
-    c0259 --> c0118 : field replacement
-    c0259 --> c0127 : field replacement
-    c0259 --> c0143 : field context
-    c0259 --> c0263 : field binding
-    c0259 --> c0271 : field supersession
-    c0261 --> c0109 : field compactedConversation
-    c0261 --> c0118 : field inspectionEntries
-    c0261 --> c0266 : field status
-    c0261 --> c0271 : field supersession
-    c0264 --> c0105 : field snapshot
-    c0264 --> c0263 : field binding
-    c0264 --> c0266 : field status
-    c0264 --> c0271 : field supersession
-    c0265 --> c0105 : field snapshot
-    c0267 --> c0259 : field conflicts
-    c0267 --> c0268 : field watermarks
-    c0267 --> c0270 : field jobs
-    c0268 --> c0258 : field historyAlternatives
-    c0270 --|> c0264 : inherits
-    c0273 ..> c0105 : 3 relationships (see list)
-    c0273 ..> c0118 : type in validateInspectionEntry
-    c0273 ..> c0188 : releaseCompletedArtifacts() calls get()
-    c0273 ..> c0251 : scrubDiagnostic() calls sanitizeText()
-    c0273 ..> c0255 : nowIso() calls now()
-    c0273 ..> c0258 : 2 relationships (see list)
-    c0273 ..> c0259 : type in conflictIdentityMatches
-    c0273 ..> c0263 : 2 relationships (see list)
-    c0273 ..> c0264 : 2 relationships (see list)
-    c0273 ..> c0267 : type in normaliseState
-    c0273 ..> c0268 : 3 relationships (see list)
-    c0273 ..> c0270 : type in releaseCompletedArtifacts
-    c0273 ..> c0273 : 6 relationships (see list)
-    c0275 --> c0137 : field projects
-    c0275 --> c0140 : field scope
-    c0275 --> c0143 : field context
-    c0277 --> c0118 : field sessionContext
-    c0277 --> c0133 : field diagnosticContext
-    c0277 --> c0137 : field projects
-    c0277 --> c0140 : field scope
-    c0277 --> c0143 : field context
-    c0277 --> c0276 : field onPlan
-    c0278 --> c0140 : field scope
-    c0279 ..> c0024 : resultWithKnowledge() calls visible()
-    c0279 ..> c0090 : searchMemories() calls mapConcurrent()
-    c0279 ..> c0102 : 3 relationships (see list)
-    c0279 --> c0120 : field client
-    c0279 ..> c0120 : type in constructor
-    c0279 ..> c0125 : 2 relationships (see list)
-    c0279 --> c0128 : field model
-    c0279 ..> c0128 : type in constructor
-    c0279 ..> c0132 : type in recallReadTool
-    c0279 ..> c0137 : 2 relationships (see list)
-    c0279 ..> c0140 : 7 relationships (see list)
-    c0279 ..> c0141 : type in searchRequest
-    c0279 ..> c0143 : 3 relationships (see list)
-    c0279 ..> c0188 : 3 relationships (see list)
-    c0279 ..> c0199 : 2 relationships (see list)
-    c0279 --> c0200 : field knowledge
-    c0279 ..> c0200 : 2 relationships (see list)
-    c0279 ..> c0215 : recallReadTool() calls executeKnowledgeRead()
-    c0279 ..> c0247 : recall() calls complete()
-    c0279 ..> c0251 : 9 relationships (see list)
-    c0279 ..> c0274 : 4 relationships (see list)
-    c0279 ..> c0275 : type in deeper
-    c0279 ..> c0276 : 5 relationships (see list)
-    c0279 ..> c0277 : 7 relationships (see list)
-    c0279 ..> c0278 : 7 relationships (see list)
-    c0279 ..> c0279 : 34 relationships (see list)
-    c0279 ..> c0280 : type in constructor
-    c0279 ..> c0281 : finishReview() constructs ReviewValidationError
-    c0279 ..> c0282 : 6 relationships (see list)
-    c0279 ..> c0283 : type in searchMemories
-    c0279 ..> c0284 : 35 relationships (see list)
-    c0282 --> c0137 : field project
-    c0283 --> c0125 : field memories
-    c0284 ..> c0004 : availableProjects() calls set()
-    c0284 ..> c0125 : 2 relationships (see list)
-    c0284 ..> c0135 : type in recallReviewSubmission
-    c0284 ..> c0137 : type in availableProjects
-    c0284 ..> c0143 : 3 relationships (see list)
-    c0284 ..> c0199 : type in formatRecall
-    c0284 ..> c0251 : 11 relationships (see list)
-    c0284 ..> c0274 : 2 relationships (see list)
-    c0284 ..> c0276 : type in parsePlan
-    c0284 ..> c0278 : 4 relationships (see list)
-    c0284 ..> c0279 : createDeadlineSignal() calls now()
-    c0284 ..> c0284 : 26 relationships (see list)
-    c0285 ..> c0284 : repositoryName() calls trim()
-    c0287 ..> c0286 : 2 relationships (see list)
-    c0288 --|> c0105 : inherits
-    c0290 --> c0104 : field mode
-    c0290 --> c0140 : field scope
-    c0290 --> c0143 : field context
-    c0290 --> c0292 : field session
-    c0291 --> c0288 : field snapshot
-    c0293 ..> c0103 : 2 relationships (see list)
-    c0293 ..> c0105 : 4 relationships (see list)
-    c0293 ..> c0109 : type in compactCaptureSnapshot
-    c0293 ..> c0118 : 3 relationships (see list)
-    c0293 ..> c0251 : 9 relationships (see list)
-    c0293 ..> c0284 : 2 relationships (see list)
-    c0293 ..> c0289 : 3 relationships (see list)
-    c0293 ..> c0290 : 3 relationships (see list)
-    c0293 ..> c0291 : type in buildCaptureSnapshot
-    c0293 ..> c0293 : 27 relationships (see list)
-    c0296 --> c0294 : 2 relationships (see list)
-    c0297 ..> c0004 : readFile() calls close()
-    c0297 ..> c0018 : readFile() calls open()
-    c0297 ..> c0081 : 3 relationships (see list)
-    c0297 ..> c0188 : getUrl() calls get()
-    c0297 ..> c0215 : readFile() calls readFile()
-    c0297 ..> c0229 : git() calls execute()
-    c0297 ..> c0251 : 3 relationships (see list)
-    c0297 ..> c0284 : provenance() calls trim()
-    c0297 ..> c0295 : type in inspectUrl
-    c0297 ..> c0296 : 2 relationships (see list)
-    c0297 ..> c0297 : 10 relationships (see list)
-    c0297 --> c0298 : field options
-    c0297 ..> c0298 : type in constructor
-    c0297 ..> c0299 : 11 relationships (see list)
-    c0299 ..> c0251 : 4 relationships (see list)
-    c0299 ..> c0294 : type in errorDetails
-    c0299 ..> c0295 : type in sourceContent
-    c0299 ..> c0297 : validateAddress() calls check()
-    c0299 ..> c0299 : validateAddress() calls loopback()
+    c0250 ..> c0251 : type in constructor
+    c0250 ..> c0252 : 3 relationships (see list)
+    c0250 ..> c0253 : 24 relationships (see list)
+    c0250 ..> c0254 : 2 relationships (see list)
+    c0251 --> c0236 : field logger
+    c0251 --> c0247 : field transformHeaders
+    c0253 ..> c0083 : 2 relationships (see list)
+    c0253 ..> c0098 : 3 relationships (see list)
+    c0253 ..> c0135 : type in submissionTool
+    c0253 ..> c0136 : 4 relationships (see list)
+    c0253 ..> c0138 : type in submissionTool
+    c0253 ..> c0247 : type in requestOptions
+    c0253 ..> c0248 : type in availableMemoryModels
+    c0253 ..> c0249 : type in resolveMemoryModel
+    c0253 ..> c0250 : 3 relationships (see list)
+    c0253 ..> c0251 : type in resolveMemoryModel
+    c0253 ..> c0252 : type in requestDeadline
+    c0253 ..> c0253 : 7 relationships (see list)
+    c0253 ..> c0254 : 8 relationships (see list)
+    c0254 ..> c0254 : 4 relationships (see list)
+    c0254 ..> c0300 : diagnosticMessage() calls inspect()
+    c0257 ..> c0123 : 3 relationships (see list)
+    c0257 ..> c0140 : 4 relationships (see list)
+    c0257 ..> c0141 : 2 relationships (see list)
+    c0257 ..> c0186 : promptExistingProject() calls notify()
+    c0257 ..> c0191 : 7 relationships (see list)
+    c0257 ..> c0254 : 2 relationships (see list)
+    c0257 ..> c0255 : 2 relationships (see list)
+    c0257 ..> c0256 : 6 relationships (see list)
+    c0257 ..> c0257 : 5 relationships (see list)
+    c0257 ..> c0287 : 3 relationships (see list)
+    c0258 ..> c0004 : mutate() calls set()
+    c0258 ..> c0018 : 9 relationships (see list)
+    c0258 ..> c0108 : 4 relationships (see list)
+    c0258 ..> c0112 : type in compactJobSnapshot
+    c0258 ..> c0121 : type in appendInspections
+    c0258 ..> c0140 : type in completeProjectDiscovery
+    c0258 ..> c0146 : 2 relationships (see list)
+    c0258 ..> c0191 : 2 relationships (see list)
+    c0258 ..> c0218 : 4 relationships (see list)
+    c0258 ..> c0254 : 2 relationships (see list)
+    c0258 ..> c0258 : 97 relationships (see list)
+    c0258 ..> c0259 : type in constructor
+    c0258 ..> c0260 : 2 relationships (see list)
+    c0258 ..> c0262 : 5 relationships (see list)
+    c0258 ..> c0263 : 3 relationships (see list)
+    c0258 ..> c0264 : 2 relationships (see list)
+    c0258 ..> c0265 : 2 relationships (see list)
+    c0258 ..> c0266 : 9 relationships (see list)
+    c0258 ..> c0267 : 11 relationships (see list)
+    c0258 ..> c0268 : type in listJobMetadata
+    c0258 ..> c0270 : 9 relationships (see list)
+    c0258 ..> c0271 : 5 relationships (see list)
+    c0258 ..> c0272 : 3 relationships (see list)
+    c0258 ..> c0273 : 6 relationships (see list)
+    c0258 ..> c0275 : 2 relationships (see list)
+    c0258 ..> c0276 : 72 relationships (see list)
+    c0258 ..> c0287 : reusableHistory() calls trim()
+    c0258 ..> c0296 : 5 relationships (see list)
+    c0262 --> c0121 : field replacement
+    c0262 --> c0130 : field replacement
+    c0262 --> c0146 : field context
+    c0262 --> c0266 : field binding
+    c0262 --> c0274 : field supersession
+    c0264 --> c0112 : field compactedConversation
+    c0264 --> c0121 : field inspectionEntries
+    c0264 --> c0269 : field status
+    c0264 --> c0274 : field supersession
+    c0267 --> c0108 : field snapshot
+    c0267 --> c0266 : field binding
+    c0267 --> c0269 : field status
+    c0267 --> c0274 : field supersession
+    c0268 --> c0108 : field snapshot
+    c0270 --> c0262 : field conflicts
+    c0270 --> c0271 : field watermarks
+    c0270 --> c0273 : field jobs
+    c0271 --> c0261 : field historyAlternatives
+    c0273 --|> c0267 : inherits
+    c0276 ..> c0108 : 3 relationships (see list)
+    c0276 ..> c0121 : type in validateInspectionEntry
+    c0276 ..> c0191 : releaseCompletedArtifacts() calls get()
+    c0276 ..> c0254 : scrubDiagnostic() calls sanitizeText()
+    c0276 ..> c0258 : nowIso() calls now()
+    c0276 ..> c0261 : 2 relationships (see list)
+    c0276 ..> c0262 : type in conflictIdentityMatches
+    c0276 ..> c0266 : 2 relationships (see list)
+    c0276 ..> c0267 : 2 relationships (see list)
+    c0276 ..> c0270 : type in normaliseState
+    c0276 ..> c0271 : 3 relationships (see list)
+    c0276 ..> c0273 : type in releaseCompletedArtifacts
+    c0276 ..> c0276 : 6 relationships (see list)
+    c0278 --> c0140 : field projects
+    c0278 --> c0143 : field scope
+    c0278 --> c0146 : field context
+    c0280 --> c0121 : field sessionContext
+    c0280 --> c0136 : field diagnosticContext
+    c0280 --> c0140 : field projects
+    c0280 --> c0143 : field scope
+    c0280 --> c0146 : field context
+    c0280 --> c0279 : field onPlan
+    c0281 --> c0143 : field scope
+    c0282 ..> c0024 : resultWithKnowledge() calls visible()
+    c0282 ..> c0093 : searchMemories() calls mapConcurrent()
+    c0282 ..> c0105 : 3 relationships (see list)
+    c0282 --> c0123 : field client
+    c0282 ..> c0123 : type in constructor
+    c0282 ..> c0128 : 2 relationships (see list)
+    c0282 --> c0131 : field model
+    c0282 ..> c0131 : type in constructor
+    c0282 ..> c0135 : type in recallReadTool
+    c0282 ..> c0140 : 2 relationships (see list)
+    c0282 ..> c0143 : 7 relationships (see list)
+    c0282 ..> c0144 : type in searchRequest
+    c0282 ..> c0146 : 3 relationships (see list)
+    c0282 ..> c0191 : 3 relationships (see list)
+    c0282 ..> c0202 : 2 relationships (see list)
+    c0282 --> c0203 : field knowledge
+    c0282 ..> c0203 : 2 relationships (see list)
+    c0282 ..> c0218 : recallReadTool() calls executeKnowledgeRead()
+    c0282 ..> c0250 : recall() calls complete()
+    c0282 ..> c0254 : 9 relationships (see list)
+    c0282 ..> c0277 : 4 relationships (see list)
+    c0282 ..> c0278 : type in deeper
+    c0282 ..> c0279 : 5 relationships (see list)
+    c0282 ..> c0280 : 7 relationships (see list)
+    c0282 ..> c0281 : 7 relationships (see list)
+    c0282 ..> c0282 : 34 relationships (see list)
+    c0282 ..> c0283 : type in constructor
+    c0282 ..> c0284 : finishReview() constructs ReviewValidationError
+    c0282 ..> c0285 : 6 relationships (see list)
+    c0282 ..> c0286 : type in searchMemories
+    c0282 ..> c0287 : 35 relationships (see list)
+    c0285 --> c0140 : field project
+    c0286 --> c0128 : field memories
+    c0287 ..> c0004 : availableProjects() calls set()
+    c0287 ..> c0128 : 2 relationships (see list)
+    c0287 ..> c0138 : type in recallReviewSubmission
+    c0287 ..> c0140 : type in availableProjects
+    c0287 ..> c0146 : 3 relationships (see list)
+    c0287 ..> c0202 : type in formatRecall
+    c0287 ..> c0254 : 11 relationships (see list)
+    c0287 ..> c0277 : 2 relationships (see list)
+    c0287 ..> c0279 : type in parsePlan
+    c0287 ..> c0281 : 4 relationships (see list)
+    c0287 ..> c0282 : createDeadlineSignal() calls now()
+    c0287 ..> c0287 : 26 relationships (see list)
+    c0288 ..> c0287 : repositoryName() calls trim()
+    c0290 ..> c0289 : 2 relationships (see list)
+    c0291 --|> c0108 : inherits
+    c0293 --> c0107 : field mode
+    c0293 --> c0143 : field scope
+    c0293 --> c0146 : field context
+    c0293 --> c0295 : field session
+    c0294 --> c0291 : field snapshot
+    c0296 ..> c0106 : 2 relationships (see list)
+    c0296 ..> c0108 : 4 relationships (see list)
+    c0296 ..> c0112 : type in compactCaptureSnapshot
+    c0296 ..> c0121 : 3 relationships (see list)
+    c0296 ..> c0254 : 9 relationships (see list)
+    c0296 ..> c0287 : 2 relationships (see list)
+    c0296 ..> c0292 : 3 relationships (see list)
+    c0296 ..> c0293 : 3 relationships (see list)
+    c0296 ..> c0294 : type in buildCaptureSnapshot
+    c0296 ..> c0296 : 27 relationships (see list)
+    c0299 --> c0297 : 2 relationships (see list)
+    c0300 ..> c0004 : readFile() calls close()
+    c0300 ..> c0018 : readFile() calls open()
+    c0300 ..> c0083 : 3 relationships (see list)
+    c0300 ..> c0191 : getUrl() calls get()
+    c0300 ..> c0218 : readFile() calls readFile()
+    c0300 ..> c0232 : git() calls execute()
+    c0300 ..> c0254 : 3 relationships (see list)
+    c0300 ..> c0287 : provenance() calls trim()
+    c0300 ..> c0298 : type in inspectUrl
+    c0300 ..> c0299 : 2 relationships (see list)
+    c0300 ..> c0300 : 10 relationships (see list)
+    c0300 --> c0301 : field options
+    c0300 ..> c0301 : type in constructor
+    c0300 ..> c0302 : 11 relationships (see list)
+    c0302 ..> c0254 : 4 relationships (see list)
+    c0302 ..> c0297 : type in errorDetails
+    c0302 ..> c0298 : type in sourceContent
+    c0302 ..> c0300 : validateAddress() calls check()
+    c0302 ..> c0302 : validateAddress() calls loopback()
 ```
 
 ## Source index
@@ -4309,259 +4358,262 @@ classDiagram
 - c0050: `MergeExecution` — `src/capture-merge.ts`:49
 - c0051: `MergeWriteUncertain` — `src/capture-merge.ts`:18
 - c0052: `src/capture-merge.ts` — `src/capture-merge.ts`:1
-- c0053: `CandidateExtraction` — `src/capture.ts`:1052
-- c0054: `CandidateValidation` — `src/capture.ts`:891
+- c0053: `CandidateExtraction` — `src/capture.ts`:1408
+- c0054: `CandidateValidation` — `src/capture.ts`:1247
 - c0055: `CaptureAction` — `src/capture.ts`:81
-- c0056: `CaptureActivityPhase` — `src/capture.ts`:179
-- c0057: `CaptureAdvanceInput` — `src/capture.ts`:325
-- c0058: `CaptureBatchInput` — `src/capture.ts`:140
-- c0059: `CaptureBranch` — `src/capture.ts`:206
+- c0056: `CaptureActivityPhase` — `src/capture.ts`:188
+- c0057: `CaptureAdvanceInput` — `src/capture.ts`:334
+- c0058: `CaptureBatchInput` — `src/capture.ts`:149
+- c0059: `CaptureBranch` — `src/capture.ts`:215
 - c0060: `CaptureCandidate` — `src/capture.ts`:83
-- c0061: `CaptureCheckpointOptions` — `src/capture.ts`:211
-- c0062: `CaptureCheckpointResult` — `src/capture.ts`:217
+- c0061: `CaptureCheckpointOptions` — `src/capture.ts`:220
+- c0062: `CaptureCheckpointResult` — `src/capture.ts`:226
 - c0063: `CaptureCodeArtifactResource` — `src/capture.ts`:117
-- c0064: `CaptureDecision` — `src/capture.ts`:147
-- c0065: `CaptureDiagnosticCandidate` — `src/capture.ts`:230
-- c0066: `CaptureDiagnosticConflict` — `src/capture.ts`:258
-- c0067: `CaptureDiagnosticJob` — `src/capture.ts`:246
-- c0068: `CaptureDiagnostics` — `src/capture.ts`:269
+- c0064: `CaptureDecision` — `src/capture.ts`:156
+- c0065: `CaptureDiagnosticCandidate` — `src/capture.ts`:239
+- c0066: `CaptureDiagnosticConflict` — `src/capture.ts`:267
+- c0067: `CaptureDiagnosticJob` — `src/capture.ts`:255
+- c0068: `CaptureDiagnostics` — `src/capture.ts`:278
 - c0069: `CaptureDocumentResource` — `src/capture.ts`:113
-- c0070: `CaptureEnqueueResult` — `src/capture.ts`:274
+- c0070: `CaptureEnqueueResult` — `src/capture.ts`:283
 - c0071: `CaptureEntityResource` — `src/capture.ts`:109
-- c0072: `CaptureMergePlan` — `src/capture.ts`:164
-- c0073: `CaptureNeighborhood` — `src/capture.ts`:132
-- c0074: `CaptureOperation` — `src/capture.ts`:367
-- c0075: `CapturePause` — `src/capture.ts`:333
-- c0076: `CapturePendingConflict` — `src/capture.ts`:320
-- c0077: `CaptureProgress` — `src/capture.ts`:357
+- c0072: `CaptureMergePlan` — `src/capture.ts`:173
+- c0073: `CaptureNeighborhood` — `src/capture.ts`:141
+- c0074: `CaptureOperation` — `src/capture.ts`:376
+- c0075: `CapturePause` — `src/capture.ts`:342
+- c0076: `CapturePendingConflict` — `src/capture.ts`:329
+- c0077: `CaptureProgress` — `src/capture.ts`:366
 - c0078: `CaptureRelationshipResource` — `src/capture.ts`:121
-- c0079: `CaptureResolveResult` — `src/capture.ts`:314
-- c0080: `CaptureResourceReuse` — `src/capture.ts`:125
-- c0081: `CaptureService` — `src/capture.ts`:1471
-- c0082: `CaptureServiceOptions` — `src/capture.ts`:181
-- c0083: `CaptureUncertainWrite` — `src/capture.ts`:355
-- c0084: `ConflictResolutionEvidence` — `src/capture.ts`:280
-- c0085: `ConflictResolutionTarget` — `src/capture.ts`:297
-- c0086: `InvalidCaptureOutput` — `src/capture.ts`:340
-- c0087: `MissingCaptureDestination` — `src/capture.ts`:347
-- c0088: `ResolveConflictInput` — `src/capture.ts`:303
-- c0089: `src/capture.ts` — `src/capture.ts`:1
-- c0090: `src/concurrency.ts` — `src/concurrency.ts`:1
-- c0091: `ForgetfulConfig` — `src/config.ts`:92
-- c0092: `ForgetfulInstanceConfig` — `src/config.ts`:79
-- c0093: `JsonReadResult` — `src/config.ts`:149
-- c0094: `LoadConfigOptions` — `src/config.ts`:115
-- c0095: `ModelSelection` — `src/config.ts`:74
-- c0096: `PersistedProjectSettings` — `src/config.ts`:145
-- c0097: `PersistedUserSettings` — `src/config.ts`:126
-- c0098: `PromptName` — `src/config.ts`:40
-- c0099: `PromptOverlays` — `src/config.ts`:86
-- c0100: `ScopeSource` — `src/config.ts`:39
-- c0101: `Verbosity` — `src/config.ts`:59
-- c0102: `src/config.ts` — `src/config.ts`:1
-- c0103: `CaptureHistorySummary` — `src/contracts.ts`:340
-- c0104: `CaptureMode` — `src/contracts.ts`:2
-- c0105: `CaptureSnapshot` — `src/contracts.ts`:351
-- c0106: `CodeArtifact` — `src/contracts.ts`:93
-- c0107: `CodeArtifactInput` — `src/contracts.ts`:84
-- c0108: `CodeArtifactSummary` — `src/contracts.ts`:98
-- c0109: `CompactedConversation` — `src/contracts.ts`:345
-- c0110: `Document` — `src/contracts.ts`:77
-- c0111: `DocumentInput` — `src/contracts.ts`:68
-- c0112: `DocumentSummary` — `src/contracts.ts`:82
-- c0113: `Entity` — `src/contracts.ts`:53
-- c0114: `EntityInput` — `src/contracts.ts`:43
-- c0115: `EntityRelationship` — `src/contracts.ts`:64
-- c0116: `EntityRelationshipInput` — `src/contracts.ts`:58
-- c0117: `EntityType` — `src/contracts.ts`:41
-- c0118: `EvidenceEntry` — `src/contracts.ts`:330
-- c0119: `FileSummary` — `src/contracts.ts`:100
-- c0120: `ForgetfulClient` — `src/contracts.ts`:212
-- c0121: `ForgetfulFieldBound` — `src/contracts.ts`:203
-- c0122: `ForgetfulFieldLimits` — `src/contracts.ts`:210
-- c0123: `KnowledgeClient` — `src/contracts.ts`:115
-- c0124: `LinkedMemory` — `src/contracts.ts`:157
-- c0125: `Memory` — `src/contracts.ts`:145
-- c0126: `MemoryCreateResult` — `src/contracts.ts`:183
-- c0127: `MemoryInput` — `src/contracts.ts`:17
-- c0128: `MemoryModelClient` — `src/contracts.ts`:314
-- c0129: `MemorySearchResult` — `src/contracts.ts`:163
-- c0130: `ModelEvidencePage` — `src/contracts.ts`:270
-- c0131: `ModelReadErrorResult` — `src/contracts.ts`:280
-- c0132: `ModelReadTool` — `src/contracts.ts`:284
-- c0133: `ModelRequest` — `src/contracts.ts`:240
-- c0134: `ModelSubmissionError` — `src/contracts.ts`:303
-- c0135: `ModelSubmissionTool` — `src/contracts.ts`:294
-- c0136: `ModelTaskPause` — `src/contracts.ts`:292
-- c0137: `Project` — `src/contracts.ts`:4
-- c0138: `ProjectInput` — `src/contracts.ts`:11
-- c0139: `Provenance` — `src/contracts.ts`:34
-- c0140: `Scope` — `src/contracts.ts`:1
-- c0141: `SearchRequest` — `src/contracts.ts`:172
-- c0142: `StoredFile` — `src/contracts.ts`:110
-- c0143: `WorkContext` — `src/contracts.ts`:320
-- c0144: `src/contracts.ts` — `src/contracts.ts`:1
-- c0145: `GroupedTask` — `src/domain/planning.ts`:60
-- c0146: `PlanFilter` — `src/domain/planning.ts`:3
-- c0147: `PlanStatus` — `src/domain/planning.ts`:2
-- c0148: `PlanningCapability` — `src/domain/planning.ts`:1
-- c0149: `PlanningCounts` — `src/domain/planning.ts`:58
-- c0150: `PlanningCriterion` — `src/domain/planning.ts`:44
-- c0151: `PlanningPlan` — `src/domain/planning.ts`:23
-- c0152: `PlanningPlanSummary` — `src/domain/planning.ts`:14
-- c0153: `PlanningProject` — `src/domain/planning.ts`:8
-- c0154: `PlanningTask` — `src/domain/planning.ts`:52
-- c0155: `PlanningTaskRecord` — `src/domain/planning.ts`:28
-- c0156: `PlanningTaskSummary` — `src/domain/planning.ts`:38
-- c0157: `TaskGroups` — `src/domain/planning.ts`:64
-- c0158: `TaskPriority` — `src/domain/planning.ts`:5
-- c0159: `TaskSegment` — `src/domain/planning.ts`:6
-- c0160: `TaskState` — `src/domain/planning.ts`:4
-- c0161: `src/domain/planning.ts` — `src/domain/planning.ts`:1
-- c0162: `AutomaticCaptureJobOutcome` — `src/extension.ts`:1048
-- c0163: `AutomaticRecall` — `src/extension.ts`:431
-- c0164: `BoundedWaitOutcome` — `src/extension.ts`:141
-- c0165: `CaptureFeedbackItem` — `src/extension.ts`:1158
-- c0166: `CaptureFeedbackState` — `src/extension.ts`:1027
-- c0167: `CaptureServicePort` — `src/extension.ts`:286
-- c0168: `DiagnosticCandidate` — `src/extension.ts`:884
-- c0169: `DiagnosticParts` — `src/extension.ts`:897
-- c0170: `ExtensionWorkContext` — `src/extension.ts`:320
-- c0171: `ForgetfulExtensionDependencies` — `src/extension.ts`:324
-- c0172: `ForgetfulExtensionOptions` — `src/extension.ts`:349
-- c0173: `PendingQueuedRecall` — `src/extension.ts`:389
-- c0174: `PolicyName` — `src/extension.ts`:277
-- c0175: `PreparedRuntime` — `src/extension.ts`:444
-- c0176: `RecallActivity` — `src/extension.ts`:391
-- c0177: `RecallContextMessage` — `src/extension.ts`:364
-- c0178: `RecallJob` — `src/extension.ts`:371
-- c0179: `RecallServicePort` — `src/extension.ts`:279
-- c0180: `Runtime` — `src/extension.ts`:397
-- c0181: `SetupAuthentication` — `src/extension.ts`:227
-- c0182: `State` — `src/extension.ts`:433
-- c0183: `src/extension.ts` — `src/extension.ts`:1
-- c0184: `src/foreground-tools.ts` — `src/foreground-tools.ts`:1
-- c0185: `ApiKnowledgeClient` — `src/http-knowledge.ts`:198
-- c0186: `KnowledgeRequest` — `src/http-knowledge.ts`:9
-- c0187: `src/http-knowledge.ts` — `src/http-knowledge.ts`:1
-- c0188: `ApiForgetfulClient` — `src/http.ts`:608
-- c0189: `ApiForgetfulClientOptions` — `src/http.ts`:21
-- c0190: `ForgetfulAbortError` — `src/http.ts`:89
-- c0191: `ForgetfulHttpError` — `src/http.ts`:63
-- c0192: `ForgetfulHttpTransport` — `src/http.ts`:392
-- c0193: `ForgetfulSchemaError` — `src/http.ts`:75
-- c0194: `ForgetfulTimeoutError` — `src/http.ts`:82
-- c0195: `src/http.ts` — `src/http.ts`:1
-- c0196: `Attachments` — `src/knowledge-read.ts`:51
-- c0197: `ExpansionContext` — `src/knowledge-read.ts`:39
-- c0198: `KnowledgeExpansionRequest` — `src/knowledge-read.ts`:19
-- c0199: `KnowledgeExpansionResult` — `src/knowledge-read.ts`:27
-- c0200: `KnowledgeReadService` — `src/knowledge-read.ts`:155
-- c0201: `KnowledgeReadServiceOptions` — `src/knowledge-read.ts`:63
-- c0202: `LinkedMemoryExpansion` — `src/knowledge-read.ts`:49
-- c0203: `MemoryReader` — `src/knowledge-read.ts`:58
-- c0204: `RelationshipExpansion` — `src/knowledge-read.ts`:43
-- c0205: `src/knowledge-read.ts` — `src/knowledge-read.ts`:1
-- c0206: `KnowledgeReadContext` — `src/knowledge-tools.ts`:630
-- c0207: `KnowledgeReadRequest` — `src/knowledge-tools.ts`:169
-- c0208: `KnowledgeToolContext` — `src/knowledge-tools.ts`:23
-- c0209: `KnowledgeToolResult` — `src/knowledge-tools.ts`:33
-- c0210: `KnowledgeWriteContext` — `src/knowledge-tools.ts`:1272
-- c0211: `KnowledgeWriteRequest` — `src/knowledge-tools.ts`:170
-- c0212: `ResolvedWriteProject` — `src/knowledge-tools.ts`:445
-- c0213: `ToolImage` — `src/knowledge-tools.ts`:32
-- c0214: `ToolText` — `src/knowledge-tools.ts`:31
-- c0215: `src/knowledge-tools.ts` — `src/knowledge-tools.ts`:1
-- c0216: `KnowledgeAttachmentIds` — `src/knowledge-write.ts`:129
-- c0217: `KnowledgeCodeArtifactPlan` — `src/knowledge-write.ts`:45
-- c0218: `KnowledgeDocumentPlan` — `src/knowledge-write.ts`:39
-- c0219: `KnowledgeEntityMemoryLinkPlan` — `src/knowledge-write.ts`:59
-- c0220: `KnowledgeEntityPlan` — `src/knowledge-write.ts`:33
-- c0221: `KnowledgeMemoryReader` — `src/knowledge-write.ts`:109
-- c0222: `KnowledgeRelationshipPlan` — `src/knowledge-write.ts`:51
-- c0223: `KnowledgeWriteCheckpoint` — `src/knowledge-write.ts`:103
-- c0224: `KnowledgeWriteGuard` — `src/knowledge-write.ts`:107
-- c0225: `KnowledgeWritePlan` — `src/knowledge-write.ts`:63
-- c0226: `KnowledgeWriteReceipt` — `src/knowledge-write.ts`:80
-- c0227: `KnowledgeWriteSave` — `src/knowledge-write.ts`:114
-- c0228: `KnowledgeWriteState` — `src/knowledge-write.ts`:87
-- c0229: `KnowledgeWriter` — `src/knowledge-write.ts`:260
-- c0230: `ResourceSlot` — `src/knowledge-write.ts`:116
-- c0231: `WriteClient` — `src/knowledge-write.ts`:19
-- c0232: `src/knowledge-write.ts` — `src/knowledge-write.ts`:1
-- c0233: `DiagnosticLogger` — `src/logging.ts`:95
-- c0234: `FileLogLevel` — `src/logging.ts`:93
-- c0235: `FileLogger` — `src/logging.ts`:110
-- c0236: `src/logging.ts` — `src/logging.ts`:1
-- c0237: `src/memory-context.ts` — `src/memory-context.ts`:1
-- c0238: `CompactedMemoryHistory` — `src/model-context.ts`:315
-- c0239: `ContextWindowError` — `src/model-context.ts`:30
-- c0240: `MemoryHistorySummaryOptions` — `src/model-context.ts`:490
-- c0241: `MemoryTaskContext` — `src/model-context.ts`:324
-- c0242: `SummaryCompletion` — `src/model-context.ts`:25
-- c0243: `src/model-context.ts` — `src/model-context.ts`:1
-- c0244: `MemoryModelHeaderTransform` — `src/model.ts`:51
-- c0245: `ModelPickerContext` — `src/model.ts`:55
-- c0246: `ModelRegistryPort` — `src/model.ts`:42
-- c0247: `PiMemoryModel` — `src/model.ts`:325
-- c0248: `PiMemoryModelOptions` — `src/model.ts`:65
-- c0249: `RequestDeadline` — `src/model.ts`:246
-- c0250: `src/model.ts` — `src/model.ts`:1
-- c0251: `src/privacy.ts` — `src/privacy.ts`:1
-- c0252: `AgentProjectInitInput` — `src/project-init.ts`:8
-- c0253: `ProjectInitError` — `src/project-init.ts`:6
-- c0254: `src/project-init.ts` — `src/project-init.ts`:1
-- c0255: `DurableQueueStore` — `src/queue.ts`:517
-- c0256: `DurableQueueStoreOptions` — `src/queue.ts`:193
-- c0257: `FileLock` — `src/queue.ts`:231
-- c0258: `HistoryCache` — `src/queue.ts`:42
-- c0259: `PendingConflict` — `src/queue.ts`:103
-- c0260: `QueueBusyError` — `src/queue.ts`:236
-- c0261: `QueueCheckpoint` — `src/queue.ts`:179
-- c0262: `QueueEnqueueResult` — `src/queue.ts`:163
-- c0263: `QueueIdentity` — `src/queue.ts`:36
-- c0264: `QueueJob` — `src/queue.ts`:69
-- c0265: `QueueJobMetadata` — `src/queue.ts`:99
-- c0266: `QueueJobStatus` — `src/queue.ts`:29
-- c0267: `QueueState` — `src/queue.ts`:224
-- c0268: `QueueWatermark` — `src/queue.ts`:48
-- c0269: `SnapshotPayload` — `src/queue.ts`:212
-- c0270: `StoredQueueJob` — `src/queue.ts`:207
-- c0271: `SupersessionReceipt` — `src/queue.ts`:92
-- c0272: `WatermarkAdvance` — `src/queue.ts`:170
-- c0273: `src/queue.ts` — `src/queue.ts`:1
-- c0274: `DeadlineSignal` — `src/recall.ts`:206
-- c0275: `DeeperRecallRequest` — `src/recall.ts`:153
-- c0276: `RecallPlan` — `src/recall.ts`:188
-- c0277: `RecallRequest` — `src/recall.ts`:136
-- c0278: `RecallResult` — `src/recall.ts`:162
-- c0279: `RecallService` — `src/recall.ts`:673
-- c0280: `RecallServiceOptions` — `src/recall.ts`:198
-- c0281: `ReviewValidationError` — `src/recall.ts`:611
-- c0282: `ScopeResolution` — `src/recall.ts`:215
-- c0283: `SearchOutcome` — `src/recall.ts`:221
-- c0284: `src/recall.ts` — `src/recall.ts`:1
-- c0285: `src/repository.ts` — `src/repository.ts`:1
-- c0286: `SetupHelp` — `src/setup.ts`:3
-- c0287: `src/setup.ts` — `src/setup.ts`:1
-- c0288: `CaptureSnapshotWithStatus` — `src/snapshot.ts`:39
-- c0289: `MessageRecord` — `src/snapshot.ts`:47
-- c0290: `SnapshotOptions` — `src/snapshot.ts`:20
-- c0291: `SnapshotResult` — `src/snapshot.ts`:43
-- c0292: `SnapshotSessionReader` — `src/snapshot.ts`:14
-- c0293: `src/snapshot.ts` — `src/snapshot.ts`:1
-- c0294: `SourceInspectionError` — `src/source-inspection.ts`:37
-- c0295: `SourceInspectionRequest` — `src/source-inspection.ts`:33
-- c0296: `SourceInspectionResult` — `src/source-inspection.ts`:43
-- c0297: `SourceInspector` — `src/source-inspection.ts`:149
-- c0298: `SourceInspectorOptions` — `src/source-inspection.ts`:15
-- c0299: `src/source-inspection.ts` — `src/source-inspection.ts`:1
+- c0079: `CaptureResolveResult` — `src/capture.ts`:323
+- c0080: `CaptureResourceKind` — `src/capture.ts`:125
+- c0081: `CaptureResourceReuse` — `src/capture.ts`:134
+- c0082: `CaptureResourceReuseItem` — `src/capture.ts`:127
+- c0083: `CaptureService` — `src/capture.ts`:1827
+- c0084: `CaptureServiceOptions` — `src/capture.ts`:190
+- c0085: `CaptureUncertainWrite` — `src/capture.ts`:364
+- c0086: `ConflictResolutionEvidence` — `src/capture.ts`:289
+- c0087: `ConflictResolutionTarget` — `src/capture.ts`:306
+- c0088: `InvalidCaptureOutput` — `src/capture.ts`:349
+- c0089: `MissingCaptureDestination` — `src/capture.ts`:356
+- c0090: `ResolveConflictInput` — `src/capture.ts`:312
+- c0091: `ResolvedReuseSelection` — `src/capture.ts`:732
+- c0092: `src/capture.ts` — `src/capture.ts`:1
+- c0093: `src/concurrency.ts` — `src/concurrency.ts`:1
+- c0094: `ForgetfulConfig` — `src/config.ts`:92
+- c0095: `ForgetfulInstanceConfig` — `src/config.ts`:79
+- c0096: `JsonReadResult` — `src/config.ts`:149
+- c0097: `LoadConfigOptions` — `src/config.ts`:115
+- c0098: `ModelSelection` — `src/config.ts`:74
+- c0099: `PersistedProjectSettings` — `src/config.ts`:145
+- c0100: `PersistedUserSettings` — `src/config.ts`:126
+- c0101: `PromptName` — `src/config.ts`:40
+- c0102: `PromptOverlays` — `src/config.ts`:86
+- c0103: `ScopeSource` — `src/config.ts`:39
+- c0104: `Verbosity` — `src/config.ts`:59
+- c0105: `src/config.ts` — `src/config.ts`:1
+- c0106: `CaptureHistorySummary` — `src/contracts.ts`:340
+- c0107: `CaptureMode` — `src/contracts.ts`:2
+- c0108: `CaptureSnapshot` — `src/contracts.ts`:351
+- c0109: `CodeArtifact` — `src/contracts.ts`:93
+- c0110: `CodeArtifactInput` — `src/contracts.ts`:84
+- c0111: `CodeArtifactSummary` — `src/contracts.ts`:98
+- c0112: `CompactedConversation` — `src/contracts.ts`:345
+- c0113: `Document` — `src/contracts.ts`:77
+- c0114: `DocumentInput` — `src/contracts.ts`:68
+- c0115: `DocumentSummary` — `src/contracts.ts`:82
+- c0116: `Entity` — `src/contracts.ts`:53
+- c0117: `EntityInput` — `src/contracts.ts`:43
+- c0118: `EntityRelationship` — `src/contracts.ts`:64
+- c0119: `EntityRelationshipInput` — `src/contracts.ts`:58
+- c0120: `EntityType` — `src/contracts.ts`:41
+- c0121: `EvidenceEntry` — `src/contracts.ts`:330
+- c0122: `FileSummary` — `src/contracts.ts`:100
+- c0123: `ForgetfulClient` — `src/contracts.ts`:212
+- c0124: `ForgetfulFieldBound` — `src/contracts.ts`:203
+- c0125: `ForgetfulFieldLimits` — `src/contracts.ts`:210
+- c0126: `KnowledgeClient` — `src/contracts.ts`:115
+- c0127: `LinkedMemory` — `src/contracts.ts`:157
+- c0128: `Memory` — `src/contracts.ts`:145
+- c0129: `MemoryCreateResult` — `src/contracts.ts`:183
+- c0130: `MemoryInput` — `src/contracts.ts`:17
+- c0131: `MemoryModelClient` — `src/contracts.ts`:314
+- c0132: `MemorySearchResult` — `src/contracts.ts`:163
+- c0133: `ModelEvidencePage` — `src/contracts.ts`:270
+- c0134: `ModelReadErrorResult` — `src/contracts.ts`:280
+- c0135: `ModelReadTool` — `src/contracts.ts`:284
+- c0136: `ModelRequest` — `src/contracts.ts`:240
+- c0137: `ModelSubmissionError` — `src/contracts.ts`:303
+- c0138: `ModelSubmissionTool` — `src/contracts.ts`:294
+- c0139: `ModelTaskPause` — `src/contracts.ts`:292
+- c0140: `Project` — `src/contracts.ts`:4
+- c0141: `ProjectInput` — `src/contracts.ts`:11
+- c0142: `Provenance` — `src/contracts.ts`:34
+- c0143: `Scope` — `src/contracts.ts`:1
+- c0144: `SearchRequest` — `src/contracts.ts`:172
+- c0145: `StoredFile` — `src/contracts.ts`:110
+- c0146: `WorkContext` — `src/contracts.ts`:320
+- c0147: `src/contracts.ts` — `src/contracts.ts`:1
+- c0148: `GroupedTask` — `src/domain/planning.ts`:60
+- c0149: `PlanFilter` — `src/domain/planning.ts`:3
+- c0150: `PlanStatus` — `src/domain/planning.ts`:2
+- c0151: `PlanningCapability` — `src/domain/planning.ts`:1
+- c0152: `PlanningCounts` — `src/domain/planning.ts`:58
+- c0153: `PlanningCriterion` — `src/domain/planning.ts`:44
+- c0154: `PlanningPlan` — `src/domain/planning.ts`:23
+- c0155: `PlanningPlanSummary` — `src/domain/planning.ts`:14
+- c0156: `PlanningProject` — `src/domain/planning.ts`:8
+- c0157: `PlanningTask` — `src/domain/planning.ts`:52
+- c0158: `PlanningTaskRecord` — `src/domain/planning.ts`:28
+- c0159: `PlanningTaskSummary` — `src/domain/planning.ts`:38
+- c0160: `TaskGroups` — `src/domain/planning.ts`:64
+- c0161: `TaskPriority` — `src/domain/planning.ts`:5
+- c0162: `TaskSegment` — `src/domain/planning.ts`:6
+- c0163: `TaskState` — `src/domain/planning.ts`:4
+- c0164: `src/domain/planning.ts` — `src/domain/planning.ts`:1
+- c0165: `AutomaticCaptureJobOutcome` — `src/extension.ts`:1048
+- c0166: `AutomaticRecall` — `src/extension.ts`:431
+- c0167: `BoundedWaitOutcome` — `src/extension.ts`:141
+- c0168: `CaptureFeedbackItem` — `src/extension.ts`:1158
+- c0169: `CaptureFeedbackState` — `src/extension.ts`:1027
+- c0170: `CaptureServicePort` — `src/extension.ts`:286
+- c0171: `DiagnosticCandidate` — `src/extension.ts`:884
+- c0172: `DiagnosticParts` — `src/extension.ts`:897
+- c0173: `ExtensionWorkContext` — `src/extension.ts`:320
+- c0174: `ForgetfulExtensionDependencies` — `src/extension.ts`:324
+- c0175: `ForgetfulExtensionOptions` — `src/extension.ts`:349
+- c0176: `PendingQueuedRecall` — `src/extension.ts`:389
+- c0177: `PolicyName` — `src/extension.ts`:277
+- c0178: `PreparedRuntime` — `src/extension.ts`:444
+- c0179: `RecallActivity` — `src/extension.ts`:391
+- c0180: `RecallContextMessage` — `src/extension.ts`:364
+- c0181: `RecallJob` — `src/extension.ts`:371
+- c0182: `RecallServicePort` — `src/extension.ts`:279
+- c0183: `Runtime` — `src/extension.ts`:397
+- c0184: `SetupAuthentication` — `src/extension.ts`:227
+- c0185: `State` — `src/extension.ts`:433
+- c0186: `src/extension.ts` — `src/extension.ts`:1
+- c0187: `src/foreground-tools.ts` — `src/foreground-tools.ts`:1
+- c0188: `ApiKnowledgeClient` — `src/http-knowledge.ts`:198
+- c0189: `KnowledgeRequest` — `src/http-knowledge.ts`:9
+- c0190: `src/http-knowledge.ts` — `src/http-knowledge.ts`:1
+- c0191: `ApiForgetfulClient` — `src/http.ts`:608
+- c0192: `ApiForgetfulClientOptions` — `src/http.ts`:21
+- c0193: `ForgetfulAbortError` — `src/http.ts`:89
+- c0194: `ForgetfulHttpError` — `src/http.ts`:63
+- c0195: `ForgetfulHttpTransport` — `src/http.ts`:392
+- c0196: `ForgetfulSchemaError` — `src/http.ts`:75
+- c0197: `ForgetfulTimeoutError` — `src/http.ts`:82
+- c0198: `src/http.ts` — `src/http.ts`:1
+- c0199: `Attachments` — `src/knowledge-read.ts`:51
+- c0200: `ExpansionContext` — `src/knowledge-read.ts`:39
+- c0201: `KnowledgeExpansionRequest` — `src/knowledge-read.ts`:19
+- c0202: `KnowledgeExpansionResult` — `src/knowledge-read.ts`:27
+- c0203: `KnowledgeReadService` — `src/knowledge-read.ts`:155
+- c0204: `KnowledgeReadServiceOptions` — `src/knowledge-read.ts`:63
+- c0205: `LinkedMemoryExpansion` — `src/knowledge-read.ts`:49
+- c0206: `MemoryReader` — `src/knowledge-read.ts`:58
+- c0207: `RelationshipExpansion` — `src/knowledge-read.ts`:43
+- c0208: `src/knowledge-read.ts` — `src/knowledge-read.ts`:1
+- c0209: `KnowledgeReadContext` — `src/knowledge-tools.ts`:630
+- c0210: `KnowledgeReadRequest` — `src/knowledge-tools.ts`:169
+- c0211: `KnowledgeToolContext` — `src/knowledge-tools.ts`:23
+- c0212: `KnowledgeToolResult` — `src/knowledge-tools.ts`:33
+- c0213: `KnowledgeWriteContext` — `src/knowledge-tools.ts`:1272
+- c0214: `KnowledgeWriteRequest` — `src/knowledge-tools.ts`:170
+- c0215: `ResolvedWriteProject` — `src/knowledge-tools.ts`:445
+- c0216: `ToolImage` — `src/knowledge-tools.ts`:32
+- c0217: `ToolText` — `src/knowledge-tools.ts`:31
+- c0218: `src/knowledge-tools.ts` — `src/knowledge-tools.ts`:1
+- c0219: `KnowledgeAttachmentIds` — `src/knowledge-write.ts`:129
+- c0220: `KnowledgeCodeArtifactPlan` — `src/knowledge-write.ts`:45
+- c0221: `KnowledgeDocumentPlan` — `src/knowledge-write.ts`:39
+- c0222: `KnowledgeEntityMemoryLinkPlan` — `src/knowledge-write.ts`:59
+- c0223: `KnowledgeEntityPlan` — `src/knowledge-write.ts`:33
+- c0224: `KnowledgeMemoryReader` — `src/knowledge-write.ts`:109
+- c0225: `KnowledgeRelationshipPlan` — `src/knowledge-write.ts`:51
+- c0226: `KnowledgeWriteCheckpoint` — `src/knowledge-write.ts`:103
+- c0227: `KnowledgeWriteGuard` — `src/knowledge-write.ts`:107
+- c0228: `KnowledgeWritePlan` — `src/knowledge-write.ts`:63
+- c0229: `KnowledgeWriteReceipt` — `src/knowledge-write.ts`:80
+- c0230: `KnowledgeWriteSave` — `src/knowledge-write.ts`:114
+- c0231: `KnowledgeWriteState` — `src/knowledge-write.ts`:87
+- c0232: `KnowledgeWriter` — `src/knowledge-write.ts`:260
+- c0233: `ResourceSlot` — `src/knowledge-write.ts`:116
+- c0234: `WriteClient` — `src/knowledge-write.ts`:19
+- c0235: `src/knowledge-write.ts` — `src/knowledge-write.ts`:1
+- c0236: `DiagnosticLogger` — `src/logging.ts`:95
+- c0237: `FileLogLevel` — `src/logging.ts`:93
+- c0238: `FileLogger` — `src/logging.ts`:110
+- c0239: `src/logging.ts` — `src/logging.ts`:1
+- c0240: `src/memory-context.ts` — `src/memory-context.ts`:1
+- c0241: `CompactedMemoryHistory` — `src/model-context.ts`:315
+- c0242: `ContextWindowError` — `src/model-context.ts`:30
+- c0243: `MemoryHistorySummaryOptions` — `src/model-context.ts`:490
+- c0244: `MemoryTaskContext` — `src/model-context.ts`:324
+- c0245: `SummaryCompletion` — `src/model-context.ts`:25
+- c0246: `src/model-context.ts` — `src/model-context.ts`:1
+- c0247: `MemoryModelHeaderTransform` — `src/model.ts`:51
+- c0248: `ModelPickerContext` — `src/model.ts`:55
+- c0249: `ModelRegistryPort` — `src/model.ts`:42
+- c0250: `PiMemoryModel` — `src/model.ts`:325
+- c0251: `PiMemoryModelOptions` — `src/model.ts`:65
+- c0252: `RequestDeadline` — `src/model.ts`:246
+- c0253: `src/model.ts` — `src/model.ts`:1
+- c0254: `src/privacy.ts` — `src/privacy.ts`:1
+- c0255: `AgentProjectInitInput` — `src/project-init.ts`:8
+- c0256: `ProjectInitError` — `src/project-init.ts`:6
+- c0257: `src/project-init.ts` — `src/project-init.ts`:1
+- c0258: `DurableQueueStore` — `src/queue.ts`:517
+- c0259: `DurableQueueStoreOptions` — `src/queue.ts`:193
+- c0260: `FileLock` — `src/queue.ts`:231
+- c0261: `HistoryCache` — `src/queue.ts`:42
+- c0262: `PendingConflict` — `src/queue.ts`:103
+- c0263: `QueueBusyError` — `src/queue.ts`:236
+- c0264: `QueueCheckpoint` — `src/queue.ts`:179
+- c0265: `QueueEnqueueResult` — `src/queue.ts`:163
+- c0266: `QueueIdentity` — `src/queue.ts`:36
+- c0267: `QueueJob` — `src/queue.ts`:69
+- c0268: `QueueJobMetadata` — `src/queue.ts`:99
+- c0269: `QueueJobStatus` — `src/queue.ts`:29
+- c0270: `QueueState` — `src/queue.ts`:224
+- c0271: `QueueWatermark` — `src/queue.ts`:48
+- c0272: `SnapshotPayload` — `src/queue.ts`:212
+- c0273: `StoredQueueJob` — `src/queue.ts`:207
+- c0274: `SupersessionReceipt` — `src/queue.ts`:92
+- c0275: `WatermarkAdvance` — `src/queue.ts`:170
+- c0276: `src/queue.ts` — `src/queue.ts`:1
+- c0277: `DeadlineSignal` — `src/recall.ts`:206
+- c0278: `DeeperRecallRequest` — `src/recall.ts`:153
+- c0279: `RecallPlan` — `src/recall.ts`:188
+- c0280: `RecallRequest` — `src/recall.ts`:136
+- c0281: `RecallResult` — `src/recall.ts`:162
+- c0282: `RecallService` — `src/recall.ts`:673
+- c0283: `RecallServiceOptions` — `src/recall.ts`:198
+- c0284: `ReviewValidationError` — `src/recall.ts`:611
+- c0285: `ScopeResolution` — `src/recall.ts`:215
+- c0286: `SearchOutcome` — `src/recall.ts`:221
+- c0287: `src/recall.ts` — `src/recall.ts`:1
+- c0288: `src/repository.ts` — `src/repository.ts`:1
+- c0289: `SetupHelp` — `src/setup.ts`:3
+- c0290: `src/setup.ts` — `src/setup.ts`:1
+- c0291: `CaptureSnapshotWithStatus` — `src/snapshot.ts`:39
+- c0292: `MessageRecord` — `src/snapshot.ts`:47
+- c0293: `SnapshotOptions` — `src/snapshot.ts`:20
+- c0294: `SnapshotResult` — `src/snapshot.ts`:43
+- c0295: `SnapshotSessionReader` — `src/snapshot.ts`:14
+- c0296: `src/snapshot.ts` — `src/snapshot.ts`:1
+- c0297: `SourceInspectionError` — `src/source-inspection.ts`:37
+- c0298: `SourceInspectionRequest` — `src/source-inspection.ts`:33
+- c0299: `SourceInspectionResult` — `src/source-inspection.ts`:43
+- c0300: `SourceInspector` — `src/source-inspection.ts`:149
+- c0301: `SourceInspectorOptions` — `src/source-inspection.ts`:15
+- c0302: `src/source-inspection.ts` — `src/source-inspection.ts`:1
 
 ## Relationships
 
-- c0000 ..> c0183: `defaultExtension() calls createForgetfulExtension()`
+- c0000 ..> c0186: `defaultExtension() calls createForgetfulExtension()`
 - c0003 ..> c0004: `setLabel() calls refresh()`
-- c0003 ..> c0081: `dispose() calls stop()`
+- c0003 ..> c0083: `dispose() calls stop()`
 - c0004 --> c0003: `field loader`
 - c0004 ..> c0003: `close() calls dispose()`
 - c0004 ..> c0003: `refresh() calls dispose()`
@@ -4570,7 +4622,7 @@ classDiagram
 - c0004 ..> c0004: `constructor() calls refresh()`
 - c0004 ..> c0004: `notice() calls refresh()`
 - c0004 ..> c0004: `set() calls refresh()`
-- c0004 ..> c0081: `refresh() calls now()`
+- c0004 ..> c0083: `refresh() calls now()`
 - c0005 ..> c0005: `capabilities() calls read()`
 - c0005 ..> c0005: `clean() calls sanitize()`
 - c0005 ..> c0005: `parseProjectsPage() calls sanitize()`
@@ -4624,28 +4676,28 @@ classDiagram
 - c0005 ..> c0033: `type in read`
 - c0005 ..> c0033: `type in task`
 - c0005 ..> c0033: `type in tasks`
-- c0005 ..> c0146: `type in plans`
-- c0005 ..> c0148: `type in capabilities`
-- c0005 ..> c0151: `type in plan`
-- c0005 ..> c0152: `type in plans`
-- c0005 ..> c0153: `type in parseProjectsPage`
-- c0005 ..> c0153: `type in projects`
-- c0005 ..> c0154: `type in task`
-- c0005 ..> c0156: `type in tasks`
-- c0005 ..> c0188: `projects() calls parseProjectsPage()`
-- c0005 --> c0189: `field options`
-- c0005 ..> c0189: `type in constructor`
-- c0005 --> c0192: `field transport`
-- c0005 ..> c0192: `capabilities() calls getDeployment()`
-- c0005 ..> c0192: `constructor() constructs ForgetfulHttpTransport`
-- c0005 ..> c0192: `plan() calls getJson()`
-- c0005 ..> c0192: `plans() calls getJson()`
-- c0005 ..> c0192: `projects() calls getJson()`
-- c0005 ..> c0192: `task() calls getJson()`
-- c0005 ..> c0192: `tasks() calls getJson()`
-- c0005 ..> c0205: `clean() calls clean()`
-- c0005 ..> c0251: `read() calls errorMessage()`
-- c0005 ..> c0251: `sanitize() calls sanitizeText()`
+- c0005 ..> c0149: `type in plans`
+- c0005 ..> c0151: `type in capabilities`
+- c0005 ..> c0154: `type in plan`
+- c0005 ..> c0155: `type in plans`
+- c0005 ..> c0156: `type in parseProjectsPage`
+- c0005 ..> c0156: `type in projects`
+- c0005 ..> c0157: `type in task`
+- c0005 ..> c0159: `type in tasks`
+- c0005 ..> c0191: `projects() calls parseProjectsPage()`
+- c0005 --> c0192: `field options`
+- c0005 ..> c0192: `type in constructor`
+- c0005 --> c0195: `field transport`
+- c0005 ..> c0195: `capabilities() calls getDeployment()`
+- c0005 ..> c0195: `constructor() constructs ForgetfulHttpTransport`
+- c0005 ..> c0195: `plan() calls getJson()`
+- c0005 ..> c0195: `plans() calls getJson()`
+- c0005 ..> c0195: `projects() calls getJson()`
+- c0005 ..> c0195: `task() calls getJson()`
+- c0005 ..> c0195: `tasks() calls getJson()`
+- c0005 ..> c0208: `clean() calls clean()`
+- c0005 ..> c0254: `read() calls errorMessage()`
+- c0005 ..> c0254: `sanitize() calls sanitizeText()`
 - c0006 ..> c0006: `boolean() calls invalid()`
 - c0006 ..> c0006: `choice() calls invalid()`
 - c0006 ..> c0006: `integer() calls invalid()`
@@ -4663,12 +4715,12 @@ classDiagram
 - c0006 ..> c0006: `taskRecord() calls nullableString()`
 - c0006 ..> c0006: `taskRecord() calls parent()`
 - c0006 ..> c0006: `taskRecord() calls string()`
-- c0006 ..> c0155: `type in taskRecord`
-- c0006 ..> c0193: `invalid() constructs ForgetfulSchemaError`
+- c0006 ..> c0158: `type in taskRecord`
+- c0006 ..> c0196: `invalid() constructs ForgetfulSchemaError`
 - c0007 ..|> c0031: `implements`
-- c0007 ..> c0102: `constructor() calls userSettingsPath()`
-- c0007 ..> c0102: `read() calls readPlanningPanel()`
-- c0007 ..> c0102: `write() calls updateUserSettings()`
+- c0007 ..> c0105: `constructor() calls userSettingsPath()`
+- c0007 ..> c0105: `read() calls readPlanningPanel()`
+- c0007 ..> c0105: `write() calls updateUserSettings()`
 - c0008 --> c0013: `field ctx`
 - c0008 --> c0034: `field state`
 - c0009 --> c0011: `field hits`
@@ -4820,35 +4872,35 @@ classDiagram
 - c0016 ..> c0034: `type in renderPlanHeaderLines`
 - c0016 ..> c0034: `type in renderTaskDetailLines`
 - c0016 ..> c0034: `type in shouldShowInitialSkeleton`
-- c0016 ..> c0145: `type in appendDoneSection`
-- c0016 ..> c0145: `type in appendNextSection`
-- c0016 ..> c0145: `type in doneSummaryLabel`
-- c0016 ..> c0145: `type in renderTaskRow`
-- c0016 ..> c0145: `type in styleTaskTitle`
-- c0016 ..> c0145: `type in taskRightMeta`
-- c0016 ..> c0145: `type in taskStatusBadge`
-- c0016 ..> c0152: `type in buildTaskSectionRows`
-- c0016 ..> c0152: `type in panelPlan`
-- c0016 ..> c0152: `type in panelPlanTitle`
-- c0016 ..> c0152: `type in renderPlanCard`
-- c0016 ..> c0152: `type in renderPlanHeaderLines`
-- c0016 ..> c0152: `type in resolveDoneExpanded`
-- c0016 ..> c0156: `type in formatDependencyLines`
-- c0016 ..> c0156: `type in taskLabel`
-- c0016 ..> c0157: `type in resolveDoneExpanded`
-- c0016 ..> c0159: `type in renderProgressBar`
-- c0016 ..> c0161: `buildTaskSectionRows() calls groupTasks()`
-- c0016 ..> c0161: `panelPlan() calls taskSegments()`
-- c0016 ..> c0161: `panelPlanTitle() calls shortExternalRef()`
-- c0016 ..> c0161: `renderPlanCard() calls shortExternalRef()`
-- c0016 ..> c0161: `renderPlanCard() calls taskSegments()`
-- c0016 ..> c0161: `renderPlanDetailLines() calls shortExternalRef()`
-- c0016 ..> c0161: `renderPlanHeaderLines() calls groupedTaskOrder()`
-- c0016 ..> c0161: `renderPlanHeaderLines() calls shortExternalRef()`
-- c0016 ..> c0161: `renderPlanHeaderLines() calls taskSegments()`
-- c0016 ..> c0161: `renderTaskDetailLines() calls displayClaim()`
-- c0016 ..> c0161: `taskRightMeta() calls displayClaim()`
-- c0016 ..> c0284: `wrapMultiline() calls trim()`
+- c0016 ..> c0148: `type in appendDoneSection`
+- c0016 ..> c0148: `type in appendNextSection`
+- c0016 ..> c0148: `type in doneSummaryLabel`
+- c0016 ..> c0148: `type in renderTaskRow`
+- c0016 ..> c0148: `type in styleTaskTitle`
+- c0016 ..> c0148: `type in taskRightMeta`
+- c0016 ..> c0148: `type in taskStatusBadge`
+- c0016 ..> c0155: `type in buildTaskSectionRows`
+- c0016 ..> c0155: `type in panelPlan`
+- c0016 ..> c0155: `type in panelPlanTitle`
+- c0016 ..> c0155: `type in renderPlanCard`
+- c0016 ..> c0155: `type in renderPlanHeaderLines`
+- c0016 ..> c0155: `type in resolveDoneExpanded`
+- c0016 ..> c0159: `type in formatDependencyLines`
+- c0016 ..> c0159: `type in taskLabel`
+- c0016 ..> c0160: `type in resolveDoneExpanded`
+- c0016 ..> c0162: `type in renderProgressBar`
+- c0016 ..> c0164: `buildTaskSectionRows() calls groupTasks()`
+- c0016 ..> c0164: `panelPlan() calls taskSegments()`
+- c0016 ..> c0164: `panelPlanTitle() calls shortExternalRef()`
+- c0016 ..> c0164: `renderPlanCard() calls shortExternalRef()`
+- c0016 ..> c0164: `renderPlanCard() calls taskSegments()`
+- c0016 ..> c0164: `renderPlanDetailLines() calls shortExternalRef()`
+- c0016 ..> c0164: `renderPlanHeaderLines() calls groupedTaskOrder()`
+- c0016 ..> c0164: `renderPlanHeaderLines() calls shortExternalRef()`
+- c0016 ..> c0164: `renderPlanHeaderLines() calls taskSegments()`
+- c0016 ..> c0164: `renderTaskDetailLines() calls displayClaim()`
+- c0016 ..> c0164: `taskRightMeta() calls displayClaim()`
+- c0016 ..> c0287: `wrapMultiline() calls trim()`
 - c0018 ..> c0003: `command() calls refresh()`
 - c0018 ..> c0016: `status() calls timestamp()`
 - c0018 ..> c0018: `close() calls finishBrowser()`
@@ -4902,10 +4954,10 @@ classDiagram
 - c0018 ..> c0034: `type in display`
 - c0018 --> c0035: `field controller`
 - c0018 ..> c0035: `type in constructor`
-- c0018 ..> c0183: `command() calls notify()`
-- c0018 ..> c0183: `open() calls notify()`
-- c0018 ..> c0183: `run() calls notify()`
-- c0018 ..> c0284: `command() calls trim()`
+- c0018 ..> c0186: `command() calls notify()`
+- c0018 ..> c0186: `open() calls notify()`
+- c0018 ..> c0186: `run() calls notify()`
+- c0018 ..> c0287: `command() calls trim()`
 - c0019 ..> c0003: `handleInput() calls refresh()`
 - c0019 --> c0011: `field hitRegions`
 - c0019 ..> c0012: `type in applyMouseAction`
@@ -4988,25 +5040,25 @@ classDiagram
 - c0019 ..> c0034: `type in toggleDone`
 - c0019 ..> c0034: `type in togglePicker`
 - c0019 --> c0035: `field controller`
-- c0019 ..> c0145: `type in lastVisibleOpenTask`
-- c0019 ..> c0157: `type in lastVisibleOpenTask`
-- c0019 ..> c0161: `stepTask() calls groupTasks()`
-- c0019 ..> c0161: `stepTask() calls groupedTaskOrder()`
-- c0019 ..> c0161: `toggleDone() calls groupTasks()`
+- c0019 ..> c0148: `type in lastVisibleOpenTask`
+- c0019 ..> c0160: `type in lastVisibleOpenTask`
+- c0019 ..> c0164: `stepTask() calls groupTasks()`
+- c0019 ..> c0164: `stepTask() calls groupedTaskOrder()`
+- c0019 ..> c0164: `toggleDone() calls groupTasks()`
 - c0020 --> c0035: `field controller`
 - c0021 ..> c0016: `renderPlanningPanel() calls renderCompactPanel()`
 - c0021 ..> c0034: `type in renderPlanningPanel`
-- c0021 ..> c0251: `text() calls sanitizeText()`
+- c0021 ..> c0254: `text() calls sanitizeText()`
 - c0022 --> c0029: `field detailError`
 - c0022 --> c0034: `field planTasks`
-- c0022 --> c0151: `field planDetail`
-- c0022 --> c0152: `field plans`
-- c0022 --> c0154: `field taskDetail`
+- c0022 --> c0154: `field planDetail`
+- c0022 --> c0155: `field plans`
+- c0022 --> c0157: `field taskDetail`
 - c0023 --> c0022: `field overview`
 - c0023 --> c0033: `field planResult`
-- c0023 --> c0146: `field filter`
-- c0023 --> c0151: `field planResult`
-- c0023 --> c0156: `field tasks`
+- c0023 --> c0149: `field filter`
+- c0023 --> c0154: `field planResult`
+- c0023 --> c0159: `field tasks`
 - c0024 ..> c0005: `readCapability() calls capabilities()`
 - c0024 ..> c0005: `readPlans() calls plan()`
 - c0024 ..> c0005: `readPlans() calls plans()`
@@ -5115,19 +5167,19 @@ classDiagram
 - c0024 ..> c0034: `type in state`
 - c0024 ..> c0034: `type in subscribe`
 - c0024 ..|> c0035: `implements`
-- c0024 ..> c0081: `buildPlanTasksEntry() calls now()`
-- c0024 ..> c0081: `readPlans() calls now()`
-- c0024 ..> c0146: `type in effectiveFilter`
-- c0024 ..> c0146: `type in setPlanFilter`
-- c0024 ..> c0152: `type in buildOverview`
-- c0024 ..> c0152: `type in mergePlanTasks`
-- c0024 ..> c0152: `type in readPlanTasks`
-- c0024 ..> c0156: `type in buildOverview`
-- c0024 ..> c0156: `type in buildPlanTasksEntry`
-- c0024 ..> c0161: `buildPlanTasksEntry() calls activeTasks()`
-- c0024 ..> c0161: `buildPlanTasksEntry() calls taskCounts()`
-- c0024 ..> c0161: `readPlans() calls sortPlans()`
-- c0024 ..> c0161: `readProject() calls mappedProject()`
+- c0024 ..> c0083: `buildPlanTasksEntry() calls now()`
+- c0024 ..> c0083: `readPlans() calls now()`
+- c0024 ..> c0149: `type in effectiveFilter`
+- c0024 ..> c0149: `type in setPlanFilter`
+- c0024 ..> c0155: `type in buildOverview`
+- c0024 ..> c0155: `type in mergePlanTasks`
+- c0024 ..> c0155: `type in readPlanTasks`
+- c0024 ..> c0159: `type in buildOverview`
+- c0024 ..> c0159: `type in buildPlanTasksEntry`
+- c0024 ..> c0164: `buildPlanTasksEntry() calls activeTasks()`
+- c0024 ..> c0164: `buildPlanTasksEntry() calls taskCounts()`
+- c0024 ..> c0164: `readPlans() calls sortPlans()`
+- c0024 ..> c0164: `readProject() calls mappedProject()`
 - c0025 --> c0028: `field clock`
 - c0025 --> c0031: `field preferences`
 - c0025 --> c0032: `field reader`
@@ -5141,39 +5193,39 @@ classDiagram
 - c0027 ..> c0034: `type in failureAvailability`
 - c0027 ..> c0034: `type in healthyPlanTasks`
 - c0027 ..> c0034: `type in noPlanData`
-- c0027 ..> c0156: `type in defaultTaskId`
-- c0027 ..> c0156: `type in selectTaskId`
-- c0027 ..> c0161: `defaultTaskId() calls groupedTaskOrder()`
+- c0027 ..> c0159: `type in defaultTaskId`
+- c0027 ..> c0159: `type in selectTaskId`
+- c0027 ..> c0164: `defaultTaskId() calls groupedTaskOrder()`
 - c0030 --> c0029: `field error`
-- c0030 --> c0149: `field counts`
-- c0030 --> c0156: `field activeTasks`
-- c0030 --> c0156: `field tasks`
+- c0030 --> c0152: `field counts`
+- c0030 --> c0159: `field activeTasks`
+- c0030 --> c0159: `field tasks`
 - c0032 ..> c0033: `type in capabilities`
 - c0032 ..> c0033: `type in plan`
 - c0032 ..> c0033: `type in plans`
 - c0032 ..> c0033: `type in projects`
 - c0032 ..> c0033: `type in task`
 - c0032 ..> c0033: `type in tasks`
-- c0032 ..> c0146: `type in plans`
-- c0032 ..> c0148: `type in capabilities`
-- c0032 ..> c0151: `type in plan`
-- c0032 ..> c0152: `type in plans`
-- c0032 ..> c0153: `type in projects`
-- c0032 ..> c0154: `type in task`
-- c0032 ..> c0156: `type in tasks`
+- c0032 ..> c0149: `type in plans`
+- c0032 ..> c0151: `type in capabilities`
+- c0032 ..> c0154: `type in plan`
+- c0032 ..> c0155: `type in plans`
+- c0032 ..> c0156: `type in projects`
+- c0032 ..> c0157: `type in task`
+- c0032 ..> c0159: `type in tasks`
 - c0033 --> c0029: `field error`
 - c0034 --> c0029: `field detailError`
 - c0034 --> c0029: `field error`
 - c0034 --> c0030: `field planTasks`
-- c0034 --> c0146: `field planFilter`
-- c0034 --> c0148: `field capability`
-- c0034 --> c0151: `field planDetail`
-- c0034 --> c0152: `field plans`
-- c0034 --> c0153: `field projects`
-- c0034 --> c0154: `field taskDetail`
+- c0034 --> c0149: `field planFilter`
+- c0034 --> c0151: `field capability`
+- c0034 --> c0154: `field planDetail`
+- c0034 --> c0155: `field plans`
+- c0034 --> c0156: `field projects`
+- c0034 --> c0157: `field taskDetail`
 - c0035 --> c0034: `field state`
 - c0035 ..> c0034: `type in subscribe`
-- c0035 ..> c0146: `type in setPlanFilter`
+- c0035 ..> c0149: `type in setPlanFilter`
 - c0037 ..> c0005: `createPlanningRuntime() constructs ApiPlanningReader`
 - c0037 ..> c0007: `createPlanningRuntime() constructs LocalPlanningPreferences`
 - c0037 ..> c0018: `createPlanningRuntime() calls command()`
@@ -5185,30 +5237,30 @@ classDiagram
 - c0037 ..> c0024: `createPlanningRuntime() calls dispose()`
 - c0037 ..> c0024: `createPlanningRuntime() calls setConnection()`
 - c0037 ..> c0024: `createPlanningRuntime() constructs PlanningController`
-- c0037 ..> c0081: `createPlanningRuntime() calls now()`
-- c0037 ..> c0091: `type in createPlanningRuntime`
+- c0037 ..> c0083: `createPlanningRuntime() calls now()`
+- c0037 ..> c0094: `type in createPlanningRuntime`
 - c0040 ..> c0038: `type in initialCorrectionCycle`
-- c0040 ..> c0132: `type in captureFailureReport`
-- c0040 ..> c0144: `correctableCaptureError() calls rejectedHttpError()`
-- c0040 ..> c0251: `captureFailureReport() calls sanitizeValue()`
+- c0040 ..> c0135: `type in captureFailureReport`
+- c0040 ..> c0147: `correctableCaptureError() calls rejectedHttpError()`
+- c0040 ..> c0254: `captureFailureReport() calls sanitizeValue()`
 - c0041 ..> c0041: `mergeFitRule() calls exampleLengths()`
-- c0041 ..> c0122: `type in candidateFitRule`
-- c0041 ..> c0122: `type in composeFitRule`
-- c0041 ..> c0122: `type in fieldLimitGuidance`
-- c0041 ..> c0122: `type in mergeFitRule`
+- c0041 ..> c0125: `type in candidateFitRule`
+- c0041 ..> c0125: `type in composeFitRule`
+- c0041 ..> c0125: `type in fieldLimitGuidance`
+- c0041 ..> c0125: `type in mergeFitRule`
 - c0042 --> c0043: `field executionResults`
 - c0042 --> c0043: `field previousResults`
 - c0042 --> c0044: `field decisions`
 - c0042 --> c0045: `field preservation`
 - c0042 --> c0046: `field previous`
-- c0042 --> c0106: `field resources`
-- c0042 --> c0110: `field resources`
-- c0042 --> c0125: `field memories`
-- c0042 --> c0125: `field memory`
-- c0046 --> c0106: `field codeArtifacts`
-- c0046 --> c0110: `field documents`
-- c0046 --> c0113: `field entities`
-- c0046 --> c0125: `field memory`
+- c0042 --> c0109: `field resources`
+- c0042 --> c0113: `field resources`
+- c0042 --> c0128: `field memories`
+- c0042 --> c0128: `field memory`
+- c0046 --> c0109: `field codeArtifacts`
+- c0046 --> c0113: `field documents`
+- c0046 --> c0116: `field entities`
+- c0046 --> c0128: `field memory`
 - c0047 ..> c0004: `validateLinkDecisions() calls set()`
 - c0047 ..> c0004: `validateLinkReviews() calls set()`
 - c0047 ..> c0039: `authorizedMemory() constructs CaptureSelectionError`
@@ -5236,47 +5288,47 @@ classDiagram
 - c0047 ..> c0047: `preserveConnections() calls executeConnection()`
 - c0047 ..> c0047: `validateLinkDecisions() calls wantsEdge()`
 - c0047 ..> c0047: `validateLinkReviews() calls validateLinkDecisions()`
-- c0047 ..> c0106: `type in readAttachmentRecords`
-- c0047 ..> c0110: `type in readAttachmentRecords`
-- c0047 ..> c0120: `type in applyLinkReview`
-- c0047 ..> c0120: `type in authorizedMemory`
-- c0047 ..> c0120: `type in prepareLinkReview`
-- c0047 ..> c0120: `type in preparePreviousConnections`
-- c0047 ..> c0120: `type in preserveConnections`
-- c0047 ..> c0120: `type in readAttachmentRecords`
-- c0047 ..> c0120: `type in readSelectedMemory`
-- c0047 ..> c0125: `type in authorizedMemory`
-- c0047 ..> c0125: `type in exclusiveMemory`
-- c0047 ..> c0125: `type in prepareLinkReview`
-- c0047 ..> c0125: `type in preparePreviousConnections`
-- c0047 ..> c0125: `type in readAttachmentRecords`
-- c0047 ..> c0125: `type in readSelectedMemory`
-- c0047 ..> c0140: `type in applyLinkReview`
-- c0047 ..> c0140: `type in authorizedMemory`
-- c0047 ..> c0140: `type in prepareLinkReview`
-- c0047 ..> c0144: `executeConnection() calls rejectedHttpStatus()`
-- c0047 ..> c0185: `applyLinkReview() calls linkMemories()`
-- c0047 ..> c0185: `preparePreviousConnections() calls getCodeArtifact()`
-- c0047 ..> c0185: `preparePreviousConnections() calls getDocument()`
-- c0047 ..> c0185: `preparePreviousConnections() calls getEntity()`
-- c0047 ..> c0185: `preserveConnections() calls linkEntityMemory()`
-- c0047 ..> c0185: `preserveConnections() calls updateMemory()`
-- c0047 ..> c0185: `readAttachmentRecords() calls getCodeArtifact()`
-- c0047 ..> c0185: `readAttachmentRecords() calls getDocument()`
-- c0047 ..> c0188: `authorizedMemory() calls get()`
-- c0047 ..> c0188: `prepareLinkReview() calls get()`
-- c0047 ..> c0188: `preparePreviousConnections() calls get()`
-- c0047 ..> c0188: `preparePreviousConnections() calls getMemoryEntityIds()`
-- c0047 ..> c0188: `readSelectedMemory() calls get()`
-- c0047 ..> c0188: `validateLinkDecisions() calls get()`
-- c0047 ..> c0229: `executeConnection() calls execute()`
-- c0047 ..> c0251: `operationError() calls errorMessage()`
-- c0047 ..> c0251: `prepareLinkReview() calls hasSensitiveData()`
-- c0047 ..> c0251: `preparePreviousConnections() calls hasSensitiveData()`
-- c0047 ..> c0251: `readAttachmentRecords() calls hasSensitiveData()`
-- c0047 ..> c0251: `validateLinkDecisions() calls hasSensitiveData()`
-- c0047 ..> c0284: `validateLinkDecisions() calls trim()`
-- c0048 --> c0140: `field scope`
+- c0047 ..> c0109: `type in readAttachmentRecords`
+- c0047 ..> c0113: `type in readAttachmentRecords`
+- c0047 ..> c0123: `type in applyLinkReview`
+- c0047 ..> c0123: `type in authorizedMemory`
+- c0047 ..> c0123: `type in prepareLinkReview`
+- c0047 ..> c0123: `type in preparePreviousConnections`
+- c0047 ..> c0123: `type in preserveConnections`
+- c0047 ..> c0123: `type in readAttachmentRecords`
+- c0047 ..> c0123: `type in readSelectedMemory`
+- c0047 ..> c0128: `type in authorizedMemory`
+- c0047 ..> c0128: `type in exclusiveMemory`
+- c0047 ..> c0128: `type in prepareLinkReview`
+- c0047 ..> c0128: `type in preparePreviousConnections`
+- c0047 ..> c0128: `type in readAttachmentRecords`
+- c0047 ..> c0128: `type in readSelectedMemory`
+- c0047 ..> c0143: `type in applyLinkReview`
+- c0047 ..> c0143: `type in authorizedMemory`
+- c0047 ..> c0143: `type in prepareLinkReview`
+- c0047 ..> c0147: `executeConnection() calls rejectedHttpStatus()`
+- c0047 ..> c0188: `applyLinkReview() calls linkMemories()`
+- c0047 ..> c0188: `preparePreviousConnections() calls getCodeArtifact()`
+- c0047 ..> c0188: `preparePreviousConnections() calls getDocument()`
+- c0047 ..> c0188: `preparePreviousConnections() calls getEntity()`
+- c0047 ..> c0188: `preserveConnections() calls linkEntityMemory()`
+- c0047 ..> c0188: `preserveConnections() calls updateMemory()`
+- c0047 ..> c0188: `readAttachmentRecords() calls getCodeArtifact()`
+- c0047 ..> c0188: `readAttachmentRecords() calls getDocument()`
+- c0047 ..> c0191: `authorizedMemory() calls get()`
+- c0047 ..> c0191: `prepareLinkReview() calls get()`
+- c0047 ..> c0191: `preparePreviousConnections() calls get()`
+- c0047 ..> c0191: `preparePreviousConnections() calls getMemoryEntityIds()`
+- c0047 ..> c0191: `readSelectedMemory() calls get()`
+- c0047 ..> c0191: `validateLinkDecisions() calls get()`
+- c0047 ..> c0232: `executeConnection() calls execute()`
+- c0047 ..> c0254: `operationError() calls errorMessage()`
+- c0047 ..> c0254: `prepareLinkReview() calls hasSensitiveData()`
+- c0047 ..> c0254: `preparePreviousConnections() calls hasSensitiveData()`
+- c0047 ..> c0254: `readAttachmentRecords() calls hasSensitiveData()`
+- c0047 ..> c0254: `validateLinkDecisions() calls hasSensitiveData()`
+- c0047 ..> c0287: `validateLinkDecisions() calls trim()`
+- c0048 --> c0143: `field scope`
 - c0050 --|> c0048: `inherits`
 - c0052 ..> c0039: `checkMergeEntity() constructs CaptureSelectionError`
 - c0052 ..> c0039: `preflightMergeConnections() constructs CaptureSelectionError`
@@ -5298,3271 +5350,3377 @@ classDiagram
 - c0052 ..> c0052: `preserveMergeConnections() calls checkMergeEntity()`
 - c0052 ..> c0052: `preserveMergeConnections() calls preflightMergeConnections()`
 - c0052 ..> c0052: `preserveMergeConnections() calls union()`
-- c0052 ..> c0120: `type in checkMergeAttachments`
-- c0052 ..> c0120: `type in checkMergeEntity`
-- c0052 ..> c0120: `type in collectMergeConnections`
-- c0052 ..> c0120: `type in preflightMergeConnections`
-- c0052 ..> c0120: `type in preserveMergeConnections`
-- c0052 ..> c0125: `type in collectMergeConnections`
-- c0052 ..> c0185: `checkMergeAttachments() calls getCodeArtifact()`
-- c0052 ..> c0185: `checkMergeAttachments() calls getDocument()`
-- c0052 ..> c0185: `checkMergeAttachments() calls getFile()`
-- c0052 ..> c0185: `checkMergeEntity() calls getEntity()`
-- c0052 ..> c0185: `preserveMergeConnections() calls linkEntityMemory()`
-- c0052 ..> c0185: `preserveMergeConnections() calls linkMemories()`
-- c0052 ..> c0185: `preserveMergeConnections() calls updateMemory()`
-- c0052 ..> c0188: `collectMergeConnections() calls getMemoryEntityIds()`
-- c0052 ..> c0188: `preflightMergeConnections() calls get()`
-- c0052 ..> c0229: `preserveMergeConnections() calls execute()`
+- c0052 ..> c0123: `type in checkMergeAttachments`
+- c0052 ..> c0123: `type in checkMergeEntity`
+- c0052 ..> c0123: `type in collectMergeConnections`
+- c0052 ..> c0123: `type in preflightMergeConnections`
+- c0052 ..> c0123: `type in preserveMergeConnections`
+- c0052 ..> c0128: `type in collectMergeConnections`
+- c0052 ..> c0188: `checkMergeAttachments() calls getCodeArtifact()`
+- c0052 ..> c0188: `checkMergeAttachments() calls getDocument()`
+- c0052 ..> c0188: `checkMergeAttachments() calls getFile()`
+- c0052 ..> c0188: `checkMergeEntity() calls getEntity()`
+- c0052 ..> c0188: `preserveMergeConnections() calls linkEntityMemory()`
+- c0052 ..> c0188: `preserveMergeConnections() calls linkMemories()`
+- c0052 ..> c0188: `preserveMergeConnections() calls updateMemory()`
+- c0052 ..> c0191: `collectMergeConnections() calls getMemoryEntityIds()`
+- c0052 ..> c0191: `preflightMergeConnections() calls get()`
+- c0052 ..> c0232: `preserveMergeConnections() calls execute()`
 - c0053 --> c0060: `field candidates`
 - c0058 --> c0060: `field candidate`
 - c0058 --> c0073: `field neighborhood`
-- c0058 --> c0125: `field overlaps`
+- c0058 --> c0128: `field overlaps`
 - c0060 --> c0063: `field codeArtifacts`
 - c0060 --> c0069: `field documents`
 - c0060 --> c0071: `field entities`
 - c0060 --> c0078: `field relationships`
 - c0061 --> c0059: `field excludeBranches`
 - c0062 --> c0059: `field deferredBranches`
-- c0063 --|> c0217: `inherits`
+- c0063 --|> c0220: `inherits`
 - c0064 --> c0055: `field action`
-- c0064 --> c0080: `field reuse`
+- c0064 --> c0081: `field reuse`
 - c0065 --> c0042: `field linkReview`
 - c0065 --> c0055: `field action`
-- c0066 --> c0259: `field status`
+- c0066 --> c0262: `field status`
 - c0067 --> c0065: `field candidates`
-- c0067 --> c0266: `field status`
+- c0067 --> c0269: `field status`
 - c0068 --> c0066: `field conflicts`
 - c0068 --> c0067: `field jobs`
-- c0069 --|> c0218: `inherits`
-- c0071 --|> c0220: `inherits`
+- c0069 --|> c0221: `inherits`
+- c0071 --|> c0223: `inherits`
 - c0072 --> c0049: `field connections`
 - c0072 --> c0060: `field candidate`
-- c0072 --> c0125: `field memories`
-- c0073 --> c0106: `field codeArtifacts`
-- c0073 --> c0110: `field documents`
-- c0073 --> c0113: `field entities`
-- c0073 --> c0115: `field relationships`
-- c0074 --> c0083: `field uncertainWrite`
-- c0074 --> c0271: `field supersession`
-- c0075 --|> c0136: `inherits`
-- c0076 --|> c0259: `inherits`
-- c0078 --|> c0222: `inherits`
-- c0079 --> c0259: `field conflict`
-- c0081 ..> c0004: `activity() calls set()`
-- c0081 ..> c0019: `checkpoint() calls run()`
-- c0081 ..> c0019: `resolveConflict() calls run()`
-- c0081 ..> c0019: `runBranchWorker() calls run()`
-- c0081 ..> c0039: `composeMerge() constructs CaptureSelectionError`
-- c0081 ..> c0039: `equivalentMemory() constructs CaptureSelectionError`
-- c0081 ..> c0039: `finishMerge() constructs CaptureSelectionError`
-- c0081 ..> c0039: `processCandidates() constructs CaptureSelectionError`
-- c0081 ..> c0039: `readMaintenanceTargets() constructs CaptureSelectionError`
-- c0081 ..> c0039: `retireCandidate() constructs CaptureSelectionError`
-- c0081 ..> c0039: `supersedeCandidate() constructs CaptureSelectionError`
-- c0081 ..> c0039: `supersessionAlreadyApplied() constructs CaptureSelectionError`
-- c0081 ..> c0039: `verifyRequestedMerge() constructs CaptureSelectionError`
-- c0081 ..> c0040: `executeLinkReview() calls initialCorrectionCycle()`
-- c0081 ..> c0040: `migrateLegacyLinkReview() calls initialCorrectionCycle()`
-- c0081 ..> c0040: `planLinkReviews() calls captureFailureReport()`
-- c0081 ..> c0040: `planLinkReviews() calls initialCorrectionCycle()`
-- c0081 ..> c0040: `processOrderedCandidates() calls initialCorrectionCycle()`
-- c0081 ..> c0040: `recordCandidateFailure() calls correctableCaptureError()`
-- c0081 ..> c0040: `recordCandidateFailure() calls initialCorrectionCycle()`
-- c0081 ..> c0040: `recordLinkReviewFailure() calls correctableCaptureError()`
-- c0081 ..> c0040: `refreshLinkReview() calls correctableCaptureError()`
-- c0081 ..> c0040: `reviewExecutionFailure() calls captureFailureReport()`
-- c0081 ..> c0040: `reviewExecutionFailure() calls initialCorrectionCycle()`
-- c0081 ..> c0040: `saveCorrectableFailure() calls correctableCaptureError()`
-- c0081 ..> c0040: `saveCorrectableFailure() calls initialCorrectionCycle()`
-- c0081 ..> c0041: `composeMerge() calls composeFitRule()`
-- c0081 ..> c0041: `composeMerge() calls fieldLimitGuidance()`
-- c0081 ..> c0041: `composeMerge() calls withContentLength()`
-- c0081 ..> c0041: `policyFor() calls candidateFitRule()`
-- c0081 ..> c0041: `policyFor() calls fieldLimitGuidance()`
-- c0081 ..> c0041: `policyFor() calls mergeFitRule()`
-- c0081 ..> c0041: `reviewExecutionFailure() calls fieldLimitGuidance()`
-- c0081 ..> c0042: `type in planLinkReviews`
-- c0081 ..> c0042: `type in prepareLinkReviews`
-- c0081 ..> c0042: `type in previousSupersessionCompleted`
-- c0081 ..> c0042: `type in recordLinkReviewFailure`
-- c0081 ..> c0042: `type in refreshLinkReview`
-- c0081 ..> c0047: `executeLinkReview() calls applyLinkReview()`
-- c0081 ..> c0047: `executeLinkReview() calls preserveConnections()`
-- c0081 ..> c0047: `refreshLinkReview() calls prepareLinkReview()`
-- c0081 ..> c0047: `refreshLinkReview() calls preparePreviousConnections()`
-- c0081 ..> c0052: `composeMerge() calls collectMergeConnections()`
-- c0081 ..> c0052: `composeMerge() calls preflightMergeConnections()`
-- c0081 ..> c0052: `finishMerge() calls collectMergeConnections()`
-- c0081 ..> c0052: `finishMerge() calls preserveMergeConnections()`
-- c0081 ..> c0052: `mergeCandidate() calls collectMergeConnections()`
-- c0081 ..> c0052: `mergeCandidate() calls preflightMergeConnections()`
-- c0081 --> c0056: `field activityPhase`
-- c0081 ..> c0056: `type in activity`
-- c0081 ..> c0057: `type in advance`
-- c0081 ..> c0057: `type in advanceWatermark`
-- c0081 ..> c0058: `type in prepareOverlapBatch`
-- c0081 ..> c0059: `type in checkpointBranch`
-- c0081 ..> c0059: `type in checkpointBranches`
-- c0081 ..> c0059: `type in runBranchWorker`
-- c0081 ..> c0060: `type in addConflict`
-- c0081 ..> c0060: `type in applyDecision`
-- c0081 ..> c0060: `type in buildCorrectionParameters`
-- c0081 ..> c0060: `type in composeMerge`
-- c0081 ..> c0060: `type in correctCandidateFailures`
-- c0081 ..> c0060: `type in correctedCaptureOutcome`
-- c0081 ..> c0060: `type in correctionDraftCandidate`
-- c0081 ..> c0060: `type in createMemory`
-- c0081 ..> c0060: `type in decideOverlap`
-- c0081 ..> c0060: `type in decideOverlapBatch`
-- c0081 ..> c0060: `type in destinationProjects`
-- c0081 ..> c0060: `type in executeLinkReview`
-- c0081 ..> c0060: `type in executeLinkReviews`
-- c0081 ..> c0060: `type in existingNeighborhood`
-- c0081 ..> c0060: `type in finishMerge`
-- c0081 ..> c0060: `type in finishReviewedSupersession`
-- c0081 ..> c0060: `type in finishSupersession`
-- c0081 ..> c0060: `type in loadCandidates`
-- c0081 ..> c0060: `type in loadOverlaps`
-- c0081 ..> c0060: `type in mergeCandidate`
-- c0081 ..> c0060: `type in neighborhoodEntities`
-- c0081 ..> c0060: `type in parseCorrectionSubmission`
-- c0081 ..> c0060: `type in planConflictReplacement`
-- c0081 ..> c0060: `type in planLinkReviews`
-- c0081 ..> c0060: `type in prepareDestination`
-- c0081 ..> c0060: `type in prepareLinkReviews`
-- c0081 ..> c0060: `type in prepareOverlapBatch`
-- c0081 ..> c0060: `type in processCandidate`
-- c0081 ..> c0060: `type in processCandidates`
-- c0081 ..> c0060: `type in processKnowledgeCheckpoint`
-- c0081 ..> c0060: `type in processOrderedCandidates`
-- c0081 ..> c0060: `type in processReplacementCheckpoint`
-- c0081 ..> c0060: `type in recordCandidateFailure`
-- c0081 ..> c0060: `type in recordEscalation`
-- c0081 ..> c0060: `type in recordLinkReviewFailure`
-- c0081 ..> c0060: `type in refreshLinkReview`
-- c0081 ..> c0060: `type in resolveCorrectionCandidate`
-- c0081 ..> c0060: `type in resolveDestination`
-- c0081 ..> c0060: `type in retireCandidate`
-- c0081 ..> c0060: `type in reviewExecutionFailure`
-- c0081 ..> c0060: `type in reviewLinks`
-- c0081 ..> c0060: `type in saveCorrectableFailure`
-- c0081 ..> c0060: `type in savedCorrectedCandidate`
-- c0081 ..> c0060: `type in skipCandidate`
-- c0081 ..> c0060: `type in supersedeCandidate`
-- c0081 ..> c0060: `type in validateDecision`
-- c0081 ..> c0060: `type in validateMaintenanceAction`
-- c0081 ..> c0060: `type in writeKnowledge`
-- c0081 ..> c0061: `type in checkpoint`
-- c0081 ..> c0061: `type in checkpointBranches`
-- c0081 ..> c0061: `type in checkpointPass`
-- c0081 ..> c0061: `type in processPending`
-- c0081 ..> c0062: `type in appendCheckpointResult`
-- c0081 ..> c0062: `type in checkpoint`
-- c0081 ..> c0062: `type in checkpointBranch`
-- c0081 ..> c0062: `type in checkpointPass`
-- c0081 ..> c0062: `type in correctCandidateFailures`
-- c0081 ..> c0062: `type in pauseCandidate`
-- c0081 ..> c0062: `type in processBranchJob`
-- c0081 ..> c0062: `type in processCandidates`
-- c0081 ..> c0062: `type in processJob`
-- c0081 ..> c0062: `type in processOrderedCandidates`
-- c0081 ..> c0062: `type in processPending`
-- c0081 ..> c0062: `type in recordBranchFailure`
-- c0081 ..> c0062: `type in recordCandidateFailure`
-- c0081 ..> c0062: `type in runBranchWorker`
-- c0081 ..> c0064: `type in addConflict`
-- c0081 ..> c0064: `type in applyDecision`
-- c0081 ..> c0064: `type in composeMerge`
-- c0081 ..> c0064: `type in correctedCaptureOutcome`
-- c0081 ..> c0064: `type in decideOverlap`
-- c0081 ..> c0064: `type in finishMerge`
-- c0081 ..> c0064: `type in finishSupersession`
-- c0081 ..> c0064: `type in mergeCandidate`
-- c0081 ..> c0064: `type in parseCorrectionSubmission`
-- c0081 ..> c0064: `type in recordEscalation`
-- c0081 ..> c0064: `type in retireCandidate`
-- c0081 ..> c0064: `type in savedCorrectedCandidate`
-- c0081 ..> c0064: `type in skipCandidate`
-- c0081 ..> c0064: `type in supersedeCandidate`
-- c0081 ..> c0064: `type in validateDecision`
-- c0081 ..> c0064: `type in validateDecisionEnrichment`
-- c0081 ..> c0064: `type in validateDecisionTargets`
-- c0081 ..> c0064: `type in validateMaintenanceAction`
-- c0081 ..> c0068: `type in diagnostics`
-- c0081 ..> c0070: `type in enqueue`
-- c0081 ..> c0070: `type in enqueueSnapshot`
-- c0081 ..> c0072: `type in composeMerge`
-- c0081 ..> c0072: `type in correctedCaptureOutcome`
-- c0081 ..> c0072: `type in correctionDraftCandidate`
-- c0081 ..> c0072: `type in finishMerge`
-- c0081 ..> c0072: `type in parseCorrectionSubmission`
-- c0081 ..> c0072: `type in savedCorrectedCandidate`
-- c0081 ..> c0073: `type in existingNeighborhood`
-- c0081 ..> c0073: `type in validateDecision`
-- c0081 ..> c0075: `assertModelCallAllowedNow() constructs CapturePause`
-- c0081 ..> c0075: `assertWriteAllowedNow() constructs CapturePause`
-- c0081 ..> c0075: `decideOverlap() constructs CapturePause`
-- c0081 ..> c0075: `ensureModelCallAllowed() constructs CapturePause`
-- c0081 ..> c0075: `ensureWriteAllowed() constructs CapturePause`
-- c0081 ..> c0075: `evidenceReadTool() constructs CapturePause`
-- c0081 ..> c0075: `loadOverlaps() constructs CapturePause`
-- c0081 ..> c0075: `neighborhoodEntity() constructs CapturePause`
-- c0081 ..> c0075: `neighborhoodMatches() constructs CapturePause`
-- c0081 ..> c0075: `neighborhoodRelationships() constructs CapturePause`
-- c0081 ..> c0075: `processCandidate() constructs CapturePause`
-- c0081 ..> c0075: `processJob() constructs CapturePause`
-- c0081 ..> c0075: `stop() constructs CapturePause`
-- c0081 ..> c0075: `type in pauseCandidate`
-- c0081 ..> c0076: `type in pendingConflicts`
-- c0081 ..> c0076: `type in verifyConflictOrigin`
-- c0081 ..> c0077: `ensureModelCallAllowed() constructs CaptureProgress`
-- c0081 ..> c0079: `type in applyConflictResolution`
-- c0081 ..> c0079: `type in markConflictResolved`
-- c0081 ..> c0079: `type in rejectConflict`
-- c0081 ..> c0079: `type in resolve`
-- c0081 ..> c0079: `type in resolveConflict`
-- c0081 ..> c0079: `type in resolveConflictOwned`
-- c0081 ..> c0081: `activity() calls publishActivity()`
-- c0081 ..> c0081: `advanceWatermark() calls advance()`
-- c0081 ..> c0081: `applyConflictResolution() calls applySupersession()`
-- c0081 ..> c0081: `applyConflictResolution() calls createResolutionReplacement()`
-- c0081 ..> c0081: `applyConflictResolution() calls ensureWriteAllowed()`
-- c0081 ..> c0081: `applyConflictResolution() calls executeResolutionLinks()`
-- c0081 ..> c0081: `applyConflictResolution() calls failConflictResolution()`
-- c0081 ..> c0081: `applyConflictResolution() calls markConflictResolved()`
-- c0081 ..> c0081: `applyConflictResolution() calls planConflictReplacement()`
-- c0081 ..> c0081: `applyConflictResolution() calls updateResolutionReplacement()`
-- c0081 ..> c0081: `applyDecision() calls checkpointOutcome()`
-- c0081 ..> c0081: `applyDecision() calls createMemory()`
-- c0081 ..> c0081: `applyDecision() calls ensureModelCallAllowed()`
-- c0081 ..> c0081: `applyDecision() calls equivalentMemory()`
-- c0081 ..> c0081: `applyDecision() calls mergeCandidate()`
-- c0081 ..> c0081: `applyDecision() calls recordEscalation()`
-- c0081 ..> c0081: `applyDecision() calls retireCandidate()`
-- c0081 ..> c0081: `applyDecision() calls skipCandidate()`
-- c0081 ..> c0081: `applyDecision() calls supersedeCandidate()`
-- c0081 ..> c0081: `applyDecision() calls writeKnowledge()`
-- c0081 ..> c0081: `applySupersession() calls assertWriteAllowedNow()`
-- c0081 ..> c0081: `applySupersession() calls recordSupersession()`
-- c0081 ..> c0081: `applySupersession() calls supersessionAlreadyApplied()`
-- c0081 ..> c0081: `assertModelCallAllowedNow() calls canReadNow()`
-- c0081 ..> c0081: `assertWriteAllowedNow() calls canWriteNow()`
-- c0081 ..> c0081: `cancellableClient() calls read()`
-- c0081 ..> c0081: `cancellableKnowledge() calls read()`
-- c0081 ..> c0081: `checkpoint() calls checkpointPass()`
-- c0081 ..> c0081: `checkpoint() calls enabled()`
-- c0081 ..> c0081: `checkpointBranch() calls runBranchWorker()`
-- c0081 ..> c0081: `checkpointPass() calls appendCheckpointResult()`
-- c0081 ..> c0081: `checkpointPass() calls checkpointBranch()`
-- c0081 ..> c0081: `checkpointPass() calls checkpointBranches()`
-- c0081 ..> c0081: `checkpointPass() calls enabled()`
-- c0081 ..> c0081: `composeMerge() calls checkpointOutcome()`
-- c0081 ..> c0081: `composeMerge() calls ensureModelCallAllowed()`
-- c0081 ..> c0081: `composeMerge() calls ensureWriteAllowed()`
-- c0081 ..> c0081: `composeMerge() calls fieldLimits()`
-- c0081 ..> c0081: `composeMerge() calls readMaintenanceTargets()`
-- c0081 ..> c0081: `constructor() calls activity()`
-- c0081 ..> c0081: `constructor() calls assertModelCallAllowedNow()`
-- c0081 ..> c0081: `constructor() calls assertWriteAllowedNow()`
-- c0081 ..> c0081: `constructor() calls cancellableClient()`
-- c0081 ..> c0081: `constructor() calls read()`
-- c0081 ..> c0081: `correctCandidateFailures() calls recordCandidateFailure()`
-- c0081 ..> c0081: `correctCandidateFailures() calls reviewExecutionFailure()`
-- c0081 ..> c0081: `createMemory() calls assertWriteAllowedNow()`
-- c0081 ..> c0081: `createMemory() calls checkpointOutcome()`
-- c0081 ..> c0081: `createMemory() calls ensureWriteAllowed()`
-- c0081 ..> c0081: `createResolutionReplacement() calls assertWriteAllowedNow()`
-- c0081 ..> c0081: `createResolutionReplacement() calls ensureWriteAllowed()`
-- c0081 ..> c0081: `decideOverlap() calls checkpointOutcome()`
-- c0081 ..> c0081: `decideOverlap() calls enabled()`
-- c0081 ..> c0081: `decideOverlap() calls ensureModelCallAllowed()`
-- c0081 ..> c0081: `decideOverlap() calls existingNeighborhood()`
-- c0081 ..> c0081: `decideOverlap() calls fieldLimits()`
-- c0081 ..> c0081: `decideOverlap() calls policyFor()`
-- c0081 ..> c0081: `decideOverlap() calls validateDecision()`
-- c0081 ..> c0081: `decideOverlapBatch() calls ensureModelCallAllowed()`
-- c0081 ..> c0081: `decideOverlapBatch() calls fieldLimits()`
-- c0081 ..> c0081: `decideOverlapBatch() calls policyFor()`
-- c0081 ..> c0081: `decideOverlapBatch() calls prepareOverlapBatch()`
-- c0081 ..> c0081: `destinationProjects() calls resolveDestination()`
-- c0081 ..> c0081: `enabled() calls getMode()`
-- c0081 ..> c0081: `enabled() calls isEnabled()`
-- c0081 ..> c0081: `enqueueSnapshot() calls getMode()`
-- c0081 ..> c0081: `enqueueSnapshot() calls isEnabled()`
-- c0081 ..> c0081: `ensureModelCallAllowed() calls enabled()`
-- c0081 ..> c0081: `ensureWriteAllowed() calls assertWriteAllowedNow()`
-- c0081 ..> c0081: `ensureWriteAllowed() calls enabled()`
-- c0081 ..> c0081: `ensureWriteAllowed() calls getMode()`
-- c0081 ..> c0081: `equivalentMemory() calls ensureWriteAllowed()`
-- c0081 ..> c0081: `evidenceReadTool() calls canReadNow()`
-- c0081 ..> c0081: `evidenceReadTool() calls enabled()`
-- c0081 ..> c0081: `executeLinkReview() calls assertWriteAllowedNow()`
-- c0081 ..> c0081: `executeLinkReview() calls checkpointOutcome()`
-- c0081 ..> c0081: `executeLinkReview() calls ensureWriteAllowed()`
-- c0081 ..> c0081: `executeLinkReview() calls finishReviewedSupersession()`
-- c0081 ..> c0081: `executeLinkReview() calls previousSupersessionCompleted()`
-- c0081 ..> c0081: `executeLinkReview() calls recordLinkReviewFailure()`
-- c0081 ..> c0081: `executeLinkReviews() calls executeLinkReview()`
-- c0081 ..> c0081: `executeResolutionLinks() calls assertWriteAllowedNow()`
-- c0081 ..> c0081: `executeResolutionLinks() calls ensureWriteAllowed()`
-- c0081 ..> c0081: `executeResolutionLinks() calls linkResolutionEntity()`
-- c0081 ..> c0081: `existingNeighborhood() calls neighborhoodEntities()`
-- c0081 ..> c0081: `existingNeighborhood() calls neighborhoodRelationships()`
-- c0081 ..> c0081: `fieldLimits() calls read()`
-- c0081 ..> c0081: `finishMerge() calls applySupersession()`
-- c0081 ..> c0081: `finishMerge() calls assertWriteAllowedNow()`
-- c0081 ..> c0081: `finishMerge() calls checkpointOutcome()`
-- c0081 ..> c0081: `finishMerge() calls ensureWriteAllowed()`
-- c0081 ..> c0081: `finishMerge() calls readMaintenanceTargets()`
-- c0081 ..> c0081: `finishMerge() calls verifyRequestedMerge()`
-- c0081 ..> c0081: `finishReviewedSupersession() calls finishSupersession()`
-- c0081 ..> c0081: `finishSupersession() calls applySupersession()`
-- c0081 ..> c0081: `finishSupersession() calls checkpointOutcome()`
-- c0081 ..> c0081: `linkResolutionEntity() calls assertWriteAllowedNow()`
-- c0081 ..> c0081: `linkResolutionEntity() calls ensureWriteAllowed()`
-- c0081 ..> c0081: `loadCandidates() calls ensureModelCallAllowed()`
-- c0081 ..> c0081: `loadCandidates() calls evidenceReadTool()`
-- c0081 ..> c0081: `loadCandidates() calls fieldLimits()`
-- c0081 ..> c0081: `loadCandidates() calls policyFor()`
-- c0081 ..> c0081: `loadCandidates() calls sourceInspectionTool()`
-- c0081 ..> c0081: `loadOverlaps() calls checkpointOutcome()`
-- c0081 ..> c0081: `loadOverlaps() calls enabled()`
-- c0081 ..> c0081: `mergeCandidate() calls checkpointOutcome()`
-- c0081 ..> c0081: `mergeCandidate() calls composeMerge()`
-- c0081 ..> c0081: `mergeCandidate() calls createMemory()`
-- c0081 ..> c0081: `mergeCandidate() calls ensureWriteAllowed()`
-- c0081 ..> c0081: `mergeCandidate() calls finishMerge()`
-- c0081 ..> c0081: `mergeCandidate() calls readMaintenanceTargets()`
-- c0081 ..> c0081: `mergeCandidate() calls writeKnowledge()`
-- c0081 ..> c0081: `migrateLegacyLinkReview() calls checkpointOutcome()`
-- c0081 ..> c0081: `migrateLegacyLinkReview() calls connectionUncertainty()`
-- c0081 ..> c0081: `mutate() calls activity()`
-- c0081 ..> c0081: `mutate() calls assertWriteAllowedNow()`
-- c0081 ..> c0081: `neighborhoodEntities() calls neighborhoodEntity()`
-- c0081 ..> c0081: `neighborhoodEntities() calls neighborhoodMatches()`
-- c0081 ..> c0081: `neighborhoodEntity() calls enabled()`
-- c0081 ..> c0081: `neighborhoodMatches() calls enabled()`
-- c0081 ..> c0081: `neighborhoodRelationships() calls enabled()`
-- c0081 ..> c0081: `ownedConflict() calls verifyConflictOrigin()`
-- c0081 ..> c0081: `parseCorrectionSubmission() calls resolveCorrectionCandidate()`
-- c0081 ..> c0081: `parseCorrectionSubmission() calls validateDecision()`
-- c0081 ..> c0081: `pendingConflicts() calls verifyConflictOrigin()`
-- c0081 ..> c0081: `planConflictReplacement() calls ensureWriteAllowed()`
-- c0081 ..> c0081: `planConflictReplacement() calls readSavedMemory()`
-- c0081 ..> c0081: `planConflictReplacement() calls revisionResources()`
-- c0081 ..> c0081: `planLinkReviews() calls ensureModelCallAllowed()`
-- c0081 ..> c0081: `planLinkReviews() calls ensureWriteAllowed()`
-- c0081 ..> c0081: `preflightRetirement() calls confirmedRetirement()`
-- c0081 ..> c0081: `preflightRetirement() calls readMaintenanceTargets()`
-- c0081 ..> c0081: `prepareDestination() calls checkpointOutcome()`
-- c0081 ..> c0081: `prepareDestination() calls destinationProjects()`
-- c0081 ..> c0081: `prepareLinkReviews() calls checkpointOutcome()`
-- c0081 ..> c0081: `prepareLinkReviews() calls ensureWriteAllowed()`
-- c0081 ..> c0081: `prepareLinkReviews() calls migrateLegacyLinkReview()`
-- c0081 ..> c0081: `prepareLinkReviews() calls refreshLinkReview()`
-- c0081 ..> c0081: `prepareOverlapBatch() calls existingNeighborhood()`
-- c0081 ..> c0081: `prepareOverlapBatch() calls loadOverlaps()`
-- c0081 ..> c0081: `prepareOverlapBatch() calls prepareDestination()`
-- c0081 ..> c0081: `previousSupersessionCompleted() calls ensureWriteAllowed()`
-- c0081 ..> c0081: `processBranchJob() calls processJob()`
-- c0081 ..> c0081: `processBranchJob() calls recordBranchFailure()`
-- c0081 ..> c0081: `processCandidate() calls applyDecision()`
-- c0081 ..> c0081: `processCandidate() calls checkpointOutcome()`
-- c0081 ..> c0081: `processCandidate() calls decideOverlap()`
-- c0081 ..> c0081: `processCandidate() calls enabled()`
-- c0081 ..> c0081: `processCandidate() calls getMode()`
-- c0081 ..> c0081: `processCandidate() calls loadOverlaps()`
-- c0081 ..> c0081: `processCandidate() calls mergeCandidate()`
-- c0081 ..> c0081: `processCandidate() calls prepareDestination()`
-- c0081 ..> c0081: `processCandidate() calls processKnowledgeCheckpoint()`
-- c0081 ..> c0081: `processCandidate() calls processReplacementCheckpoint()`
-- c0081 ..> c0081: `processCandidate() calls retireCandidate()`
-- c0081 ..> c0081: `processCandidates() calls correctCandidateFailures()`
-- c0081 ..> c0081: `processCandidates() calls processOrderedCandidates()`
-- c0081 ..> c0081: `processCandidates() calls recordCandidateFailure()`
-- c0081 ..> c0081: `processCandidates() calls saveCorrectableFailure()`
-- c0081 ..> c0081: `processJob() calls decideOverlapBatch()`
-- c0081 ..> c0081: `processJob() calls enabled()`
-- c0081 ..> c0081: `processJob() calls getMode()`
-- c0081 ..> c0081: `processJob() calls loadCandidates()`
-- c0081 ..> c0081: `processJob() calls processCandidates()`
-- c0081 ..> c0081: `processJob() calls reviewLinks()`
-- c0081 ..> c0081: `processKnowledgeCheckpoint() calls finishSupersession()`
-- c0081 ..> c0081: `processKnowledgeCheckpoint() calls writeKnowledge()`
-- c0081 ..> c0081: `processOrderedCandidates() calls checkpointOutcome()`
-- c0081 ..> c0081: `processOrderedCandidates() calls processCandidate()`
-- c0081 ..> c0081: `processOrderedCandidates() calls processCandidates()`
-- c0081 ..> c0081: `processOrderedCandidates() calls recordCandidateFailure()`
-- c0081 ..> c0081: `processOrderedCandidates() calls saveCorrectableFailure()`
-- c0081 ..> c0081: `processReplacementCheckpoint() calls finishSupersession()`
-- c0081 ..> c0081: `processReplacementCheckpoint() calls writeKnowledge()`
-- c0081 ..> c0081: `publishActivity() calls onActivity()`
-- c0081 ..> c0081: `read() calls activity()`
-- c0081 ..> c0081: `read() calls readSignal()`
-- c0081 ..> c0081: `readMaintenanceTargets() calls ensureWriteAllowed()`
-- c0081 ..> c0081: `recordCandidateFailure() calls candidateUncertainty()`
-- c0081 ..> c0081: `recordCandidateFailure() calls checkpointOutcome()`
-- c0081 ..> c0081: `recordCandidateFailure() calls isModelFailure()`
-- c0081 ..> c0081: `recordCandidateFailure() calls pauseCandidate()`
-- c0081 ..> c0081: `recordEscalation() calls checkpointOutcome()`
-- c0081 ..> c0081: `recordLinkReviewFailure() calls checkpointOutcome()`
-- c0081 ..> c0081: `recordLinkReviewFailure() calls connectionUncertainty()`
-- c0081 ..> c0081: `refreshLinkReview() calls ensureWriteAllowed()`
-- c0081 ..> c0081: `resolve() calls resolveConflict()`
-- c0081 ..> c0081: `resolveConflict() calls resolveConflictOwned()`
-- c0081 ..> c0081: `resolveConflictOwned() calls applyConflictResolution()`
-- c0081 ..> c0081: `resolveConflictOwned() calls enabled()`
-- c0081 ..> c0081: `resolveConflictOwned() calls ownedConflict()`
-- c0081 ..> c0081: `resolveConflictOwned() calls rejectConflict()`
-- c0081 ..> c0081: `resolveConflictOwned() calls resolutionTarget()`
-- c0081 ..> c0081: `resolveConflictOwned() calls validateResolutionEvidence()`
-- c0081 ..> c0081: `retireCandidate() calls applySupersession()`
-- c0081 ..> c0081: `retireCandidate() calls checkpointOutcome()`
-- c0081 ..> c0081: `retireCandidate() calls confirmedRetirement()`
-- c0081 ..> c0081: `retireCandidate() calls ensureWriteAllowed()`
-- c0081 ..> c0081: `retireCandidate() calls preflightRetirement()`
-- c0081 ..> c0081: `reviewExecutionFailure() calls buildCorrectionParameters()`
-- c0081 ..> c0081: `reviewExecutionFailure() calls checkpointOutcome()`
-- c0081 ..> c0081: `reviewExecutionFailure() calls correctedCaptureOutcome()`
-- c0081 ..> c0081: `reviewExecutionFailure() calls correctionDraftCandidate()`
-- c0081 ..> c0081: `reviewExecutionFailure() calls ensureModelCallAllowed()`
-- c0081 ..> c0081: `reviewExecutionFailure() calls fieldLimits()`
-- c0081 ..> c0081: `reviewExecutionFailure() calls parseCorrectionSubmission()`
-- c0081 ..> c0081: `reviewExecutionFailure() calls savedCorrectedCandidate()`
-- c0081 ..> c0081: `reviewLinks() calls executeLinkReviews()`
-- c0081 ..> c0081: `reviewLinks() calls planLinkReviews()`
-- c0081 ..> c0081: `reviewLinks() calls prepareLinkReviews()`
-- c0081 ..> c0081: `revisionResources() calls read()`
-- c0081 ..> c0081: `runBranchWorker() calls enabled()`
-- c0081 ..> c0081: `runBranchWorker() calls processBranchJob()`
-- c0081 ..> c0081: `saveCorrectableFailure() calls candidateUncertainty()`
-- c0081 ..> c0081: `saveCorrectableFailure() calls checkpointOutcome()`
-- c0081 ..> c0081: `saveCorrectableFailure() calls isModelFailure()`
-- c0081 ..> c0081: `skipCandidate() calls checkpointOutcome()`
-- c0081 ..> c0081: `skipCandidate() calls writeKnowledge()`
-- c0081 ..> c0081: `supersedeCandidate() calls checkpointOutcome()`
-- c0081 ..> c0081: `supersedeCandidate() calls createMemory()`
-- c0081 ..> c0081: `supersedeCandidate() calls ensureModelCallAllowed()`
-- c0081 ..> c0081: `supersedeCandidate() calls ensureWriteAllowed()`
-- c0081 ..> c0081: `supersedeCandidate() calls finishSupersession()`
-- c0081 ..> c0081: `supersedeCandidate() calls writeKnowledge()`
-- c0081 ..> c0081: `supersessionAlreadyApplied() calls ensureWriteAllowed()`
-- c0081 ..> c0081: `updateResolutionReplacement() calls assertWriteAllowedNow()`
-- c0081 ..> c0081: `updateResolutionReplacement() calls ensureWriteAllowed()`
-- c0081 ..> c0081: `validateDecision() calls validateDecisionEnrichment()`
-- c0081 ..> c0081: `validateDecision() calls validateDecisionTargets()`
-- c0081 ..> c0081: `validateDecision() calls validateMaintenanceAction()`
-- c0081 ..> c0081: `validateResolutionEvidence() calls selectResolutionEvidence()`
-- c0081 ..> c0081: `verifyRequestedMerge() calls ensureWriteAllowed()`
-- c0081 ..> c0081: `writeKnowledge() calls checkpointOutcome()`
-- c0081 ..> c0081: `writeKnowledge() calls ensureWriteAllowed()`
-- c0081 --> c0082: `field onActivity`
-- c0081 ..> c0082: `type in constructor`
-- c0081 ..> c0083: `applySupersession() constructs CaptureUncertainWrite`
-- c0081 ..> c0083: `candidateUncertainty() constructs CaptureUncertainWrite`
-- c0081 ..> c0083: `connectionUncertainty() constructs CaptureUncertainWrite`
-- c0081 ..> c0083: `createMemory() constructs CaptureUncertainWrite`
-- c0081 ..> c0083: `mutate() constructs CaptureUncertainWrite`
-- c0081 ..> c0083: `processJob() constructs CaptureUncertainWrite`
-- c0081 ..> c0083: `reviewExecutionFailure() constructs CaptureUncertainWrite`
-- c0081 ..> c0083: `type in candidateUncertainty`
-- c0081 ..> c0083: `type in connectionUncertainty`
-- c0081 ..> c0084: `type in applyConflictResolution`
-- c0081 ..> c0084: `type in planConflictReplacement`
-- c0081 ..> c0084: `type in validateResolutionEvidence`
-- c0081 ..> c0085: `type in applyConflictResolution`
-- c0081 ..> c0085: `type in resolutionTarget`
-- c0081 ..> c0086: `destinationProjects() constructs InvalidCaptureOutput`
-- c0081 ..> c0086: `parseCorrectionSubmission() constructs InvalidCaptureOutput`
-- c0081 ..> c0086: `processKnowledgeCheckpoint() constructs InvalidCaptureOutput`
-- c0081 ..> c0086: `processReplacementCheckpoint() constructs InvalidCaptureOutput`
-- c0081 ..> c0086: `resolveCorrectionCandidate() constructs InvalidCaptureOutput`
-- c0081 ..> c0086: `validateDecisionEnrichment() constructs InvalidCaptureOutput`
-- c0081 ..> c0086: `validateDecisionTargets() constructs InvalidCaptureOutput`
-- c0081 ..> c0086: `validateMaintenanceAction() constructs InvalidCaptureOutput`
-- c0081 ..> c0087: `resolveDestination() constructs MissingCaptureDestination`
-- c0081 ..> c0088: `type in rejectConflict`
-- c0081 ..> c0088: `type in resolve`
-- c0081 ..> c0088: `type in resolveConflict`
-- c0081 ..> c0088: `type in resolveConflictOwned`
-- c0081 ..> c0088: `type in selectResolutionEvidence`
-- c0081 ..> c0088: `type in validateResolutionEvidence`
-- c0081 ..> c0089: `addConflict() calls clone()`
-- c0081 ..> c0089: `addConflict() calls sourceEvidence()`
-- c0081 ..> c0089: `applyConflictResolution() calls blockedSave()`
-- c0081 ..> c0089: `applyConflictResolution() calls conflictResolutionEvidence()`
-- c0081 ..> c0089: `applyDecision() calls firstConflictId()`
-- c0081 ..> c0089: `buildCorrectionParameters() calls hasCandidateResources()`
-- c0081 ..> c0089: `candidateUncertainty() calls record()`
-- c0081 ..> c0089: `checkpointBranch() calls scrubError()`
-- c0081 ..> c0089: `checkpointOutcome() calls clone()`
-- c0081 ..> c0089: `checkpointOutcome() calls record()`
-- c0081 ..> c0089: `composeMerge() calls citedEntryIds()`
-- c0081 ..> c0089: `composeMerge() calls citedImageConversation()`
-- c0081 ..> c0089: `composeMerge() calls decisionConflictIds()`
-- c0081 ..> c0089: `composeMerge() calls evidenceForIds()`
-- c0081 ..> c0089: `composeMerge() calls record()`
-- c0081 ..> c0089: `composeMerge() calls stripMaintenanceEnvelope()`
-- c0081 ..> c0089: `correctCandidateFailures() calls isFinalOutcome()`
-- c0081 ..> c0089: `correctedCaptureOutcome() calls decisionConflictIds()`
-- c0081 ..> c0089: `correctedCaptureOutcome() calls record()`
-- c0081 ..> c0089: `correctedCaptureOutcome() calls reusableMergeComposition()`
-- c0081 ..> c0089: `correctionDraftCandidate() calls stripMaintenanceEnvelope()`
-- c0081 ..> c0089: `createMemory() calls memoryInput()`
-- c0081 ..> c0089: `createMemory() calls projectId()`
-- c0081 ..> c0089: `createMemory() calls record()`
-- c0081 ..> c0089: `createResolutionReplacement() calls projectId()`
-- c0081 ..> c0089: `decideOverlap() calls appendSubmissionRejection()`
-- c0081 ..> c0089: `decideOverlap() calls boundedSubmissionRejections()`
-- c0081 ..> c0089: `decideOverlap() calls captureWorkMetadata()`
-- c0081 ..> c0089: `decideOverlap() calls decisionConflictIds()`
-- c0081 ..> c0089: `decideOverlap() calls overlapCandidate()`
-- c0081 ..> c0089: `decideOverlap() calls parseDecision()`
-- c0081 ..> c0089: `decideOverlap() calls sourceEvidence()`
-- c0081 ..> c0089: `decideOverlapBatch() calls appendSubmissionRejection()`
-- c0081 ..> c0089: `decideOverlapBatch() calls boundedSubmissionRejections()`
-- c0081 ..> c0089: `decideOverlapBatch() calls captureWorkMetadata()`
-- c0081 ..> c0089: `decideOverlapBatch() calls overlapCandidate()`
-- c0081 ..> c0089: `decideOverlapBatch() calls record()`
-- c0081 ..> c0089: `decideOverlapBatch() calls scrubError()`
-- c0081 ..> c0089: `decideOverlapBatch() calls sharedSourceEvidence()`
-- c0081 ..> c0089: `diagnostics() calls boundedSubmissionRejections()`
-- c0081 ..> c0089: `diagnostics() calls projectId()`
-- c0081 ..> c0089: `diagnostics() calls record()`
-- c0081 ..> c0089: `diagnostics() calls scrubError()`
-- c0081 ..> c0089: `diagnostics() calls stringValue()`
-- c0081 ..> c0089: `diagnostics() calls strings()`
-- c0081 ..> c0089: `enqueue() calls scrubError()`
-- c0081 ..> c0089: `enqueueSnapshot() calls snapshotForPersistence()`
-- c0081 ..> c0089: `equivalentMemory() calls projectId()`
-- c0081 ..> c0089: `equivalentMemory() calls record()`
-- c0081 ..> c0089: `evidenceReadTool() calls record()`
-- c0081 ..> c0089: `executeLinkReview() calls record()`
-- c0081 ..> c0089: `executeLinkReviews() calls record()`
-- c0081 ..> c0089: `fieldLimits() calls scrubError()`
-- c0081 ..> c0089: `finishMerge() calls record()`
-- c0081 ..> c0089: `finishSupersession() calls record()`
-- c0081 ..> c0089: `loadCandidates() calls appendSubmissionRejection()`
-- c0081 ..> c0089: `loadCandidates() calls boundedSubmissionRejections()`
-- c0081 ..> c0089: `loadCandidates() calls captureCandidateSubmission()`
-- c0081 ..> c0089: `loadCandidates() calls captureWorkMetadata()`
-- c0081 ..> c0089: `loadCandidates() calls parseCandidates()`
-- c0081 ..> c0089: `loadCandidates() calls record()`
-- c0081 ..> c0089: `loadCandidates() calls strings()`
-- c0081 ..> c0089: `loadOverlaps() calls overlapSearchQuery()`
-- c0081 ..> c0089: `loadOverlaps() calls record()`
-- c0081 ..> c0089: `mergeCandidate() calls projectId()`
-- c0081 ..> c0089: `mergeCandidate() calls record()`
-- c0081 ..> c0089: `neighborhoodMatches() calls record()`
-- c0081 ..> c0089: `parseCorrectionSubmission() calls eligibleCandidate()`
-- c0081 ..> c0089: `parseCorrectionSubmission() calls missingMemoryFields()`
-- c0081 ..> c0089: `parseCorrectionSubmission() calls parseDecision()`
-- c0081 ..> c0089: `parseCorrectionSubmission() calls reusableMergeComposition()`
-- c0081 ..> c0089: `pauseCandidate() calls scrubError()`
-- c0081 ..> c0089: `planLinkReviews() calls appendSubmissionRejection()`
-- c0081 ..> c0089: `planLinkReviews() calls boundedSubmissionRejections()`
-- c0081 ..> c0089: `planLinkReviews() calls citedEntryIds()`
-- c0081 ..> c0089: `planLinkReviews() calls citedImageConversation()`
-- c0081 ..> c0089: `planLinkReviews() calls evidenceForIds()`
-- c0081 ..> c0089: `planLinkReviews() calls record()`
-- c0081 ..> c0089: `preflightRetirement() calls record()`
-- c0081 ..> c0089: `prepareLinkReviews() calls record()`
-- c0081 ..> c0089: `prepareOverlapBatch() calls isFinalOutcome()`
-- c0081 ..> c0089: `prepareOverlapBatch() calls record()`
-- c0081 ..> c0089: `processCandidate() calls isFinalOutcome()`
-- c0081 ..> c0089: `processCandidate() calls record()`
-- c0081 ..> c0089: `processJob() calls isFinalOutcome()`
-- c0081 ..> c0089: `processKnowledgeCheckpoint() calls projectId()`
-- c0081 ..> c0089: `processKnowledgeCheckpoint() calls record()`
-- c0081 ..> c0089: `processOrderedCandidates() calls isFinalOutcome()`
-- c0081 ..> c0089: `processOrderedCandidates() calls record()`
-- c0081 ..> c0089: `processReplacementCheckpoint() calls projectId()`
-- c0081 ..> c0089: `processReplacementCheckpoint() calls record()`
-- c0081 ..> c0089: `recordBranchFailure() calls scrubError()`
-- c0081 ..> c0089: `recordCandidateFailure() calls record()`
-- c0081 ..> c0089: `recordCandidateFailure() calls scrubError()`
-- c0081 ..> c0089: `recordLinkReviewFailure() calls record()`
-- c0081 ..> c0089: `refreshLinkReview() calls projectId()`
-- c0081 ..> c0089: `refreshLinkReview() calls record()`
-- c0081 ..> c0089: `resolutionTarget() calls record()`
-- c0081 ..> c0089: `resolveDestination() calls currentProjectId()`
-- c0081 ..> c0089: `resolveDestination() calls projectId()`
-- c0081 ..> c0089: `retireCandidate() calls decisionConflictIds()`
-- c0081 ..> c0089: `retireCandidate() calls record()`
-- c0081 ..> c0089: `reviewExecutionFailure() calls citedEntryIds()`
-- c0081 ..> c0089: `reviewExecutionFailure() calls citedImageConversation()`
-- c0081 ..> c0089: `reviewExecutionFailure() calls correctionOutcomeForModel()`
-- c0081 ..> c0089: `reviewExecutionFailure() calls eligibleEvidenceFor()`
-- c0081 ..> c0089: `reviewExecutionFailure() calls evidenceForIds()`
-- c0081 ..> c0089: `reviewExecutionFailure() calls record()`
-- c0081 ..> c0089: `reviewLinks() calls record()`
-- c0081 ..> c0089: `saveCorrectableFailure() calls record()`
-- c0081 ..> c0089: `saveCorrectableFailure() calls scrubError()`
-- c0081 ..> c0089: `savedCorrectedCandidate() calls reusableMergeComposition()`
-- c0081 ..> c0089: `skipCandidate() calls firstConflictId()`
-- c0081 ..> c0089: `skipCandidate() calls record()`
-- c0081 ..> c0089: `supersedeCandidate() calls decisionConflictIds()`
-- c0081 ..> c0089: `validateDecisionTargets() calls decisionConflictIds()`
-- c0081 ..> c0089: `validateMaintenanceAction() calls missingMemoryFields()`
-- c0081 ..> c0089: `validateResolutionEvidence() calls stringValue()`
-- c0081 ..> c0089: `validateResolutionEvidence() calls trustedAdditionalEntries()`
-- c0081 ..> c0089: `verifyConflictOrigin() calls record()`
-- c0081 ..> c0089: `writeKnowledge() calls captureKnowledgePlan()`
-- c0081 ..> c0089: `writeKnowledge() calls record()`
-- c0081 --> c0104: `field getMode`
-- c0081 ..> c0104: `type in enabled`
-- c0081 ..> c0104: `type in ensureWriteAllowed`
-- c0081 ..> c0104: `type in refreshLinkReview`
-- c0081 ..> c0105: `type in advance`
-- c0081 ..> c0105: `type in advanceWatermark`
-- c0081 ..> c0105: `type in checkpoint`
-- c0081 ..> c0105: `type in checkpointBranches`
-- c0081 ..> c0105: `type in checkpointPass`
-- c0081 ..> c0105: `type in enqueue`
-- c0081 ..> c0105: `type in enqueueSnapshot`
-- c0081 ..> c0105: `type in parseCorrectionSubmission`
-- c0081 ..> c0105: `type in policyFor`
-- c0081 ..> c0113: `type in neighborhoodEntities`
-- c0081 ..> c0113: `type in neighborhoodEntity`
-- c0081 ..> c0113: `type in neighborhoodMatches`
-- c0081 ..> c0113: `type in neighborhoodRelationships`
-- c0081 ..> c0115: `type in neighborhoodRelationships`
-- c0081 --> c0120: `field client`
-- c0081 ..> c0120: `type in cancellableClient`
-- c0081 ..> c0122: `type in fieldLimits`
-- c0081 ..> c0122: `type in policyFor`
-- c0081 ..> c0123: `type in cancellableKnowledge`
-- c0081 --> c0125: `field readSavedMemory`
-- c0081 ..> c0125: `type in addConflict`
-- c0081 ..> c0125: `type in applyDecision`
-- c0081 ..> c0125: `type in applySupersession`
-- c0081 ..> c0125: `type in decideOverlap`
-- c0081 ..> c0125: `type in equivalentMemory`
-- c0081 ..> c0125: `type in finishSupersession`
-- c0081 ..> c0125: `type in loadOverlaps`
-- c0081 ..> c0125: `type in planConflictReplacement`
-- c0081 ..> c0125: `type in readMaintenanceTargets`
-- c0081 ..> c0125: `type in recordEscalation`
-- c0081 ..> c0125: `type in revisionResources`
-- c0081 ..> c0125: `type in skipCandidate`
-- c0081 ..> c0125: `type in supersedeCandidate`
-- c0081 ..> c0125: `type in validateDecision`
-- c0081 ..> c0125: `type in writeKnowledge`
-- c0081 ..> c0126: `type in createMemory`
-- c0081 --> c0128: `field model`
-- c0081 ..> c0130: `evidenceReadTool() constructs ModelEvidencePage`
-- c0081 ..> c0131: `sourceInspectionTool() constructs ModelReadErrorResult`
-- c0081 ..> c0132: `type in evidenceReadTool`
-- c0081 ..> c0132: `type in sourceInspectionTool`
-- c0081 ..> c0143: `type in destinationProjects`
-- c0081 ..> c0143: `type in planConflictReplacement`
-- c0081 ..> c0143: `type in resolveDestination`
-- c0081 ..> c0143: `type in watermark`
-- c0081 ..> c0144: `applySupersession() calls rejectedHttpError()`
-- c0081 ..> c0144: `connectionUncertainty() calls rejectedHttpStatus()`
-- c0081 ..> c0144: `createMemory() calls rejectedHttpError()`
-- c0081 ..> c0144: `createResolutionReplacement() calls rejectedHttpError()`
-- c0081 ..> c0144: `migrateLegacyLinkReview() calls rejectedHttpStatus()`
-- c0081 ..> c0185: `cancellableKnowledge() calls createCodeArtifact()`
-- c0081 ..> c0185: `cancellableKnowledge() calls createDocument()`
-- c0081 ..> c0185: `cancellableKnowledge() calls createEntity()`
-- c0081 ..> c0185: `cancellableKnowledge() calls createRelationship()`
-- c0081 ..> c0185: `cancellableKnowledge() calls getCodeArtifact()`
-- c0081 ..> c0185: `cancellableKnowledge() calls getDocument()`
-- c0081 ..> c0185: `cancellableKnowledge() calls getEntity()`
-- c0081 ..> c0185: `cancellableKnowledge() calls getEntityMemories()`
-- c0081 ..> c0185: `cancellableKnowledge() calls getFile()`
-- c0081 ..> c0185: `cancellableKnowledge() calls getRelationships()`
-- c0081 ..> c0185: `cancellableKnowledge() calls linkEntityMemory()`
-- c0081 ..> c0185: `cancellableKnowledge() calls linkMemories()`
-- c0081 ..> c0185: `cancellableKnowledge() calls listCodeArtifacts()`
-- c0081 ..> c0185: `cancellableKnowledge() calls listDocuments()`
-- c0081 ..> c0185: `cancellableKnowledge() calls listFiles()`
-- c0081 ..> c0185: `cancellableKnowledge() calls searchEntities()`
-- c0081 ..> c0185: `cancellableKnowledge() calls updateCodeArtifact()`
-- c0081 ..> c0185: `cancellableKnowledge() calls updateDocument()`
-- c0081 ..> c0185: `cancellableKnowledge() calls updateEntity()`
-- c0081 ..> c0185: `cancellableKnowledge() calls updateMemory()`
-- c0081 ..> c0185: `executeResolutionLinks() calls linkMemories()`
-- c0081 ..> c0185: `existingNeighborhood() calls getCodeArtifact()`
-- c0081 ..> c0185: `existingNeighborhood() calls getDocument()`
-- c0081 ..> c0185: `existingNeighborhood() calls listCodeArtifacts()`
-- c0081 ..> c0185: `existingNeighborhood() calls listDocuments()`
-- c0081 ..> c0185: `linkResolutionEntity() calls linkEntityMemory()`
-- c0081 ..> c0185: `neighborhoodEntity() calls getEntity()`
-- c0081 ..> c0185: `neighborhoodMatches() calls searchEntities()`
-- c0081 ..> c0185: `neighborhoodRelationships() calls getRelationships()`
-- c0081 ..> c0185: `revisionResources() calls getCodeArtifact()`
-- c0081 ..> c0185: `revisionResources() calls getDocument()`
-- c0081 ..> c0185: `revisionResources() calls getEntity()`
-- c0081 ..> c0185: `revisionResources() calls getFile()`
-- c0081 ..> c0185: `updateResolutionReplacement() calls updateMemory()`
-- c0081 ..> c0185: `verifyRequestedMerge() calls getEntity()`
-- c0081 ..> c0188: `applyConflictResolution() calls get()`
-- c0081 ..> c0188: `applySupersession() calls supersede()`
-- c0081 ..> c0188: `cancellableClient() calls create()`
-- c0081 ..> c0188: `cancellableClient() calls createProject()`
-- c0081 ..> c0188: `cancellableClient() calls get()`
-- c0081 ..> c0188: `cancellableClient() calls linkProject()`
-- c0081 ..> c0188: `cancellableClient() calls listProjects()`
-- c0081 ..> c0188: `cancellableClient() calls search()`
-- c0081 ..> c0188: `cancellableClient() calls supersede()`
-- c0081 ..> c0188: `constructor() calls get()`
-- c0081 ..> c0188: `createMemory() calls create()`
-- c0081 ..> c0188: `createResolutionReplacement() calls create()`
-- c0081 ..> c0188: `decideOverlapBatch() calls get()`
-- c0081 ..> c0188: `diagnostics() calls get()`
-- c0081 ..> c0188: `equivalentMemory() calls get()`
-- c0081 ..> c0188: `executeResolutionLinks() calls get()`
-- c0081 ..> c0188: `finishMerge() calls get()`
-- c0081 ..> c0188: `linkResolutionEntity() calls getMemoryEntityIds()`
-- c0081 ..> c0188: `loadOverlaps() calls search()`
-- c0081 ..> c0188: `planLinkReviews() calls get()`
-- c0081 ..> c0188: `previousSupersessionCompleted() calls get()`
-- c0081 ..> c0188: `read() calls get()`
-- c0081 ..> c0188: `readMaintenanceTargets() calls get()`
-- c0081 ..> c0188: `resolveDestination() calls listProjects()`
-- c0081 ..> c0188: `retireCandidate() calls get()`
-- c0081 ..> c0188: `revisionResources() calls get()`
-- c0081 ..> c0188: `revisionResources() calls getMemoryEntityIds()`
-- c0081 ..> c0188: `skipCandidate() calls get()`
-- c0081 ..> c0188: `supersedeCandidate() calls get()`
-- c0081 ..> c0188: `supersessionAlreadyApplied() calls get()`
-- c0081 ..> c0188: `verifyConflictOrigin() calls get()`
-- c0081 ..> c0188: `verifyRequestedMerge() calls get()`
-- c0081 ..> c0192: `fieldLimits() calls fieldLimits()`
-- c0081 --> c0229: `field knowledgeWriter`
-- c0081 ..> c0229: `constructor() constructs KnowledgeWriter`
-- c0081 ..> c0229: `writeKnowledge() calls execute()`
-- c0081 --> c0233: `field logger`
-- c0081 ..> c0235: `checkpointBranch() calls emit()`
-- c0081 ..> c0235: `checkpointOutcome() calls emit()`
-- c0081 ..> c0235: `createMemory() calls emit()`
-- c0081 ..> c0235: `decideOverlap() calls emit()`
-- c0081 ..> c0235: `emit() calls emit()`
-- c0081 ..> c0235: `enqueue() calls emit()`
-- c0081 ..> c0235: `enqueueSnapshot() calls emit()`
-- c0081 ..> c0235: `enqueueSnapshot() calls enqueue()`
-- c0081 ..> c0235: `fieldLimits() calls emit()`
-- c0081 ..> c0235: `loadCandidates() calls emit()`
-- c0081 ..> c0235: `processBranchJob() calls emit()`
-- c0081 ..> c0235: `recordBranchFailure() calls emit()`
-- c0081 ..> c0235: `recordCandidateFailure() calls emit()`
-- c0081 ..> c0235: `runBranchWorker() calls emit()`
-- c0081 ..> c0235: `saveCorrectableFailure() calls emit()`
-- c0081 ..> c0236: `checkpointOutcome() calls correlation()`
-- c0081 ..> c0236: `composeMerge() calls correlation()`
-- c0081 ..> c0236: `createMemory() calls correlation()`
-- c0081 ..> c0236: `decideOverlap() calls correlation()`
-- c0081 ..> c0236: `decideOverlapBatch() calls correlation()`
-- c0081 ..> c0236: `loadCandidates() calls correlation()`
-- c0081 ..> c0236: `planLinkReviews() calls correlation()`
-- c0081 ..> c0236: `processBranchJob() calls correlation()`
-- c0081 ..> c0236: `recordBranchFailure() calls correlation()`
-- c0081 ..> c0236: `recordCandidateFailure() calls correlation()`
-- c0081 ..> c0236: `reviewExecutionFailure() calls correlation()`
-- c0081 ..> c0236: `saveCorrectableFailure() calls correlation()`
-- c0081 ..> c0237: `createMemory() calls replacementMemoryInput()`
-- c0081 ..> c0237: `createResolutionReplacement() calls replacementMemoryInput()`
-- c0081 ..> c0237: `planConflictReplacement() calls replacementMemoryInput()`
-- c0081 ..> c0237: `updateResolutionReplacement() calls replacementMemoryInput()`
-- c0081 ..> c0241: `loadCandidates() calls prepareCapture()`
-- c0081 ..> c0251: `addConflict() calls sanitizeText()`
-- c0081 ..> c0251: `addConflict() calls sanitizeValue()`
-- c0081 ..> c0251: `applySupersession() calls errorMessage()`
-- c0081 ..> c0251: `candidateUncertainty() calls errorMessage()`
-- c0081 ..> c0251: `createMemory() calls errorMessage()`
-- c0081 ..> c0251: `createResolutionReplacement() calls errorMessage()`
-- c0081 ..> c0251: `decideOverlap() calls sanitizeValue()`
-- c0081 ..> c0251: `diagnostics() calls sanitizeText()`
-- c0081 ..> c0251: `emit() calls sanitizeValue()`
-- c0081 ..> c0251: `existingNeighborhood() calls hasSensitiveData()`
-- c0081 ..> c0251: `failConflictResolution() calls errorMessage()`
-- c0081 ..> c0251: `loadCandidates() calls sanitizeText()`
-- c0081 ..> c0251: `loadOverlaps() calls sanitizeValue()`
-- c0081 ..> c0251: `mutate() calls errorMessage()`
-- c0081 ..> c0251: `neighborhoodEntity() calls hasSensitiveData()`
-- c0081 ..> c0251: `neighborhoodRelationships() calls hasSensitiveData()`
-- c0081 ..> c0251: `recordCandidateFailure() calls errorMessage()`
-- c0081 ..> c0251: `recordLinkReviewFailure() calls errorMessage()`
-- c0081 ..> c0251: `refreshLinkReview() calls errorMessage()`
-- c0081 ..> c0251: `rejectConflict() calls sanitizeText()`
-- c0081 ..> c0251: `reviewExecutionFailure() calls errorMessage()`
-- c0081 ..> c0251: `saveCorrectableFailure() calls errorMessage()`
-- c0081 ..> c0251: `skipCandidate() calls sanitizeValue()`
-- c0081 --> c0255: `field queue`
-- c0081 ..> c0255: `addConflict() calls addConflict()`
-- c0081 ..> c0255: `addConflict() calls now()`
-- c0081 ..> c0255: `advance() calls advanceWatermark()`
-- c0081 ..> c0255: `applyConflictResolution() calls updateConflict()`
-- c0081 ..> c0255: `cancellableClient() calls mutate()`
-- c0081 ..> c0255: `cancellableKnowledge() calls mutate()`
-- c0081 ..> c0255: `checkpointBranch() calls withWorkerLock()`
-- c0081 ..> c0255: `checkpointBranches() calls listJobMetadata()`
-- c0081 ..> c0255: `checkpointOutcome() calls checkpoint()`
-- c0081 ..> c0255: `checkpointOutcome() calls getJob()`
-- c0081 ..> c0255: `checkpointPass() calls hasClaimableWork()`
-- c0081 ..> c0255: `composeMerge() calls checkpoint()`
-- c0081 ..> c0255: `composeMerge() calls complete()`
-- c0081 ..> c0255: `constructor() calls complete()`
-- c0081 ..> c0255: `createResolutionReplacement() calls updateConflict()`
-- c0081 ..> c0255: `decideOverlap() calls checkpoint()`
-- c0081 ..> c0255: `decideOverlap() calls complete()`
-- c0081 ..> c0255: `decideOverlapBatch() calls checkpoint()`
-- c0081 ..> c0255: `decideOverlapBatch() calls complete()`
-- c0081 ..> c0255: `diagnostics() calls listJobMetadata()`
-- c0081 ..> c0255: `diagnostics() calls pendingConflicts()`
-- c0081 ..> c0255: `enqueue() calls enqueueSnapshot()`
-- c0081 ..> c0255: `enqueueSnapshot() calls advanceWatermark()`
-- c0081 ..> c0255: `executeLinkReviews() calls getJob()`
-- c0081 ..> c0255: `executeResolutionLinks() calls updateConflict()`
-- c0081 ..> c0255: `failConflictResolution() calls getConflict()`
-- c0081 ..> c0255: `failConflictResolution() calls updateConflict()`
-- c0081 ..> c0255: `loadCandidates() calls checkpoint()`
-- c0081 ..> c0255: `loadCandidates() calls complete()`
-- c0081 ..> c0255: `loadCandidates() calls getJob()`
-- c0081 ..> c0255: `loadCandidates() calls refreshCaptureHistory()`
-- c0081 ..> c0255: `markConflictResolved() calls updateConflict()`
-- c0081 ..> c0255: `ownedConflict() calls getConflict()`
-- c0081 ..> c0255: `pauseCandidate() calls checkpoint()`
-- c0081 ..> c0255: `pauseCandidate() calls getJob()`
-- c0081 ..> c0255: `pendingConflicts() calls pendingConflicts()`
-- c0081 ..> c0255: `planConflictReplacement() calls complete()`
-- c0081 ..> c0255: `planConflictReplacement() calls getJob()`
-- c0081 ..> c0255: `planLinkReviews() calls checkpoint()`
-- c0081 ..> c0255: `planLinkReviews() calls complete()`
-- c0081 ..> c0255: `processBranchJob() calls getJob()`
-- c0081 ..> c0255: `processBranchJob() calls now()`
-- c0081 ..> c0255: `processBranchJob() calls releaseProgress()`
-- c0081 ..> c0255: `processJob() calls checkpoint()`
-- c0081 ..> c0255: `processJob() calls complete()`
-- c0081 ..> c0255: `processJob() calls getJob()`
-- c0081 ..> c0255: `processJob() calls releaseProgress()`
-- c0081 ..> c0255: `processPending() calls checkpoint()`
-- c0081 ..> c0255: `recordBranchFailure() calls cancel()`
-- c0081 ..> c0255: `recordBranchFailure() calls checkpoint()`
-- c0081 ..> c0255: `recordBranchFailure() calls getJob()`
-- c0081 ..> c0255: `recordBranchFailure() calls now()`
-- c0081 ..> c0255: `recordCandidateFailure() calls cancel()`
-- c0081 ..> c0255: `recordCandidateFailure() calls checkpoint()`
-- c0081 ..> c0255: `recordCandidateFailure() calls getJob()`
-- c0081 ..> c0255: `recordEscalation() calls addConflict()`
-- c0081 ..> c0255: `recordLinkReviewFailure() calls getJob()`
-- c0081 ..> c0255: `recordSupersession() calls checkpoint()`
-- c0081 ..> c0255: `recordSupersession() calls updateConflict()`
-- c0081 ..> c0255: `rejectConflict() calls updateConflict()`
-- c0081 ..> c0255: `resolveConflict() calls getConflict()`
-- c0081 ..> c0255: `resolveConflict() calls withWorkerLock()`
-- c0081 ..> c0255: `reviewExecutionFailure() calls checkpoint()`
-- c0081 ..> c0255: `reviewExecutionFailure() calls complete()`
-- c0081 ..> c0255: `runBranchWorker() calls claimNext()`
-- c0081 ..> c0255: `saveCorrectableFailure() calls getJob()`
-- c0081 ..> c0255: `sourceInspectionTool() calls checkpoint()`
-- c0081 ..> c0255: `updateResolutionReplacement() calls updateConflict()`
-- c0081 ..> c0255: `verifyConflictOrigin() calls getJob()`
-- c0081 ..> c0255: `watermark() calls getWatermark()`
-- c0081 ..> c0259: `type in addConflict`
-- c0081 ..> c0259: `type in applyConflictResolution`
-- c0081 ..> c0259: `type in createResolutionReplacement`
-- c0081 ..> c0259: `type in executeResolutionLinks`
-- c0081 ..> c0259: `type in linkResolutionEntity`
-- c0081 ..> c0259: `type in ownedConflict`
-- c0081 ..> c0259: `type in planConflictReplacement`
-- c0081 ..> c0259: `type in rejectConflict`
-- c0081 ..> c0259: `type in resolutionTarget`
-- c0081 ..> c0259: `type in selectResolutionEvidence`
-- c0081 ..> c0259: `type in updateResolutionReplacement`
-- c0081 ..> c0259: `type in validateResolutionEvidence`
-- c0081 ..> c0259: `type in verifyConflictOrigin`
-- c0081 --> c0263: `field identity`
-- c0081 ..> c0264: `type in addConflict`
-- c0081 ..> c0264: `type in applyDecision`
-- c0081 ..> c0264: `type in applySupersession`
-- c0081 ..> c0264: `type in checkpointOutcome`
-- c0081 ..> c0264: `type in composeMerge`
-- c0081 ..> c0264: `type in correctCandidateFailures`
-- c0081 ..> c0264: `type in correlation`
-- c0081 ..> c0264: `type in createMemory`
-- c0081 ..> c0264: `type in decideOverlap`
-- c0081 ..> c0264: `type in decideOverlapBatch`
-- c0081 ..> c0264: `type in ensureModelCallAllowed`
-- c0081 ..> c0264: `type in equivalentMemory`
-- c0081 ..> c0264: `type in evidenceReadTool`
-- c0081 ..> c0264: `type in executeLinkReview`
-- c0081 ..> c0264: `type in executeLinkReviews`
-- c0081 ..> c0264: `type in existingNeighborhood`
-- c0081 ..> c0264: `type in finishMerge`
-- c0081 ..> c0264: `type in finishReviewedSupersession`
-- c0081 ..> c0264: `type in finishSupersession`
-- c0081 ..> c0264: `type in loadCandidates`
-- c0081 ..> c0264: `type in loadOverlaps`
-- c0081 ..> c0264: `type in mergeCandidate`
-- c0081 ..> c0264: `type in migrateLegacyLinkReview`
-- c0081 ..> c0264: `type in neighborhoodEntities`
-- c0081 ..> c0264: `type in neighborhoodEntity`
-- c0081 ..> c0264: `type in neighborhoodMatches`
-- c0081 ..> c0264: `type in neighborhoodRelationships`
-- c0081 ..> c0264: `type in pauseCandidate`
-- c0081 ..> c0264: `type in planLinkReviews`
-- c0081 ..> c0264: `type in preflightRetirement`
-- c0081 ..> c0264: `type in prepareDestination`
-- c0081 ..> c0264: `type in prepareLinkReviews`
-- c0081 ..> c0264: `type in prepareOverlapBatch`
-- c0081 ..> c0264: `type in previousSupersessionCompleted`
-- c0081 ..> c0264: `type in processBranchJob`
-- c0081 ..> c0264: `type in processCandidate`
-- c0081 ..> c0264: `type in processCandidates`
-- c0081 ..> c0264: `type in processJob`
-- c0081 ..> c0264: `type in processKnowledgeCheckpoint`
-- c0081 ..> c0264: `type in processOrderedCandidates`
-- c0081 ..> c0264: `type in processReplacementCheckpoint`
-- c0081 ..> c0264: `type in readMaintenanceTargets`
-- c0081 ..> c0264: `type in recordBranchFailure`
-- c0081 ..> c0264: `type in recordCandidateFailure`
-- c0081 ..> c0264: `type in recordEscalation`
-- c0081 ..> c0264: `type in recordLinkReviewFailure`
-- c0081 ..> c0264: `type in refreshLinkReview`
-- c0081 ..> c0264: `type in retireCandidate`
-- c0081 ..> c0264: `type in reviewExecutionFailure`
-- c0081 ..> c0264: `type in reviewLinks`
-- c0081 ..> c0264: `type in saveCorrectableFailure`
-- c0081 ..> c0264: `type in skipCandidate`
-- c0081 ..> c0264: `type in sourceInspectionTool`
-- c0081 ..> c0264: `type in supersedeCandidate`
-- c0081 ..> c0264: `type in supersessionAlreadyApplied`
-- c0081 ..> c0264: `type in verifyRequestedMerge`
-- c0081 ..> c0264: `type in writeKnowledge`
-- c0081 ..> c0271: `type in recordSupersession`
-- c0081 ..> c0284: `composeMerge() calls trim()`
-- c0081 ..> c0284: `neighborhoodMatches() calls trim()`
-- c0081 ..> c0284: `retireCandidate() calls trim()`
-- c0081 ..> c0284: `validateDecisionTargets() calls trim()`
-- c0081 ..> c0293: `decideOverlap() calls captureConversation()`
-- c0081 ..> c0293: `decideOverlapBatch() calls captureConversation()`
-- c0081 ..> c0293: `loadCandidates() calls captureConversation()`
-- c0081 ..> c0293: `planConflictReplacement() calls captureConversation()`
-- c0081 ..> c0293: `planConflictReplacement() calls sanitizeCaptureConversation()`
-- c0081 ..> c0297: `sourceInspectionTool() calls inspect()`
-- c0081 ..> c0297: `sourceInspectionTool() constructs SourceInspector`
-- c0082 --> c0056: `field onActivity`
-- c0082 --> c0104: `field getMode`
-- c0082 --> c0120: `field client`
-- c0082 --> c0128: `field model`
-- c0082 --> c0233: `field logger`
-- c0082 --> c0255: `field queue`
-- c0083 --|> c0075: `inherits`
-- c0084 --> c0118: `field selectedAdditionalEntries`
-- c0085 --> c0060: `field candidate`
-- c0085 --> c0125: `field oldMemory`
-- c0085 --> c0264: `field fakeJob`
-- c0087 --|> c0039: `inherits`
-- c0087 ..> c0060: `type in constructor`
-- c0088 --> c0118: `field additionalEntries`
-- c0089 ..> c0021: `overlapSearchQuery() calls text()`
-- c0089 ..> c0041: `overlapCandidate() calls withContentLength()`
-- c0089 ..> c0053: `type in parseCandidates`
-- c0089 ..> c0054: `type in eligibleCandidate`
-- c0089 ..> c0054: `type in invalidCandidate`
-- c0089 ..> c0054: `type in validCandidate`
-- c0089 ..> c0060: `type in captureKnowledgePlan`
-- c0089 ..> c0060: `type in captureProvenance`
-- c0089 ..> c0060: `type in citedEntryIds`
-- c0089 ..> c0060: `type in eligibleCandidate`
-- c0089 ..> c0060: `type in hasCandidateResources`
-- c0089 ..> c0060: `type in memoryInput`
-- c0089 ..> c0060: `type in overlapCandidate`
-- c0089 ..> c0060: `type in overlapSearchQuery`
-- c0089 ..> c0060: `type in populateCandidateResources`
-- c0089 ..> c0060: `type in sharedSourceEvidence`
-- c0089 ..> c0060: `type in sourceEvidence`
-- c0089 ..> c0060: `type in stripMaintenanceEnvelope`
-- c0089 ..> c0064: `type in applyEnrichmentDecision`
-- c0089 ..> c0064: `type in applyEquivalentCandidate`
-- c0089 ..> c0064: `type in citedEntryIds`
-- c0089 ..> c0064: `type in decisionConflictIds`
-- c0089 ..> c0064: `type in firstConflictId`
-- c0089 ..> c0064: `type in parseDecision`
-- c0089 ..> c0064: `type in reusableMergeComposition`
-- c0089 ..> c0072: `type in reusableMergeComposition`
-- c0089 ..> c0084: `type in conflictResolutionEvidence`
-- c0089 ..> c0086: `applyEnrichmentDecision() constructs InvalidCaptureOutput`
-- c0089 ..> c0086: `applyEquivalentCandidate() constructs InvalidCaptureOutput`
-- c0089 ..> c0086: `captureResource() constructs InvalidCaptureOutput`
-- c0089 ..> c0086: `decisionEvidenceIds() constructs InvalidCaptureOutput`
-- c0089 ..> c0086: `decisionMemoryId() constructs InvalidCaptureOutput`
-- c0089 ..> c0086: `decisionMemoryIds() constructs InvalidCaptureOutput`
-- c0089 ..> c0086: `decisionPartial() constructs InvalidCaptureOutput`
-- c0089 ..> c0086: `decisionTargetMemoryId() constructs InvalidCaptureOutput`
-- c0089 ..> c0086: `decisionText() constructs InvalidCaptureOutput`
-- c0089 ..> c0086: `parseCandidates() constructs InvalidCaptureOutput`
-- c0089 ..> c0086: `parseDecision() constructs InvalidCaptureOutput`
-- c0089 ..> c0089: `appendSubmissionRejection() calls boundedSubmissionRejections()`
-- c0089 ..> c0089: `captureEvidenceError() calls record()`
-- c0089 ..> c0089: `captureEvidenceError() calls stringValue()`
-- c0089 ..> c0089: `captureKnowledgePlan() calls captureProvenance()`
-- c0089 ..> c0089: `captureKnowledgePlan() calls resourceInput()`
-- c0089 ..> c0089: `captureResource() calls record()`
-- c0089 ..> c0089: `captureWorkMetadata() calls eligibleEvidenceFor()`
-- c0089 ..> c0089: `captureWorkMetadata() calls newEvidenceIdsSinceProcessed()`
-- c0089 ..> c0089: `citedImageConversation() calls containsImageBlock()`
-- c0089 ..> c0089: `citedImageConversation() calls record()`
-- c0089 ..> c0089: `correctionOutcomeForModel() calls plannedMemoryIds()`
-- c0089 ..> c0089: `correctionOutcomeForModel() calls record()`
-- c0089 ..> c0089: `correctionOutcomeForModel() calls stripCreationInput()`
-- c0089 ..> c0089: `correctionOutcomeForModel() calls unselectedOverlaps()`
-- c0089 ..> c0089: `currentProjectId() calls projectId()`
-- c0089 ..> c0089: `decisionMemoryId() calls projectId()`
-- c0089 ..> c0089: `decisionMemoryIds() calls projectId()`
-- c0089 ..> c0089: `decisionTargetMemoryId() calls projectId()`
-- c0089 ..> c0089: `eligibleCandidate() calls captureEvidenceError()`
-- c0089 ..> c0089: `eligibleCandidate() calls invalidCandidate()`
-- c0089 ..> c0089: `eligibleCandidate() calls populateCandidateResources()`
-- c0089 ..> c0089: `eligibleCandidate() calls record()`
-- c0089 ..> c0089: `eligibleCandidate() calls stringValue()`
-- c0089 ..> c0089: `eligibleCandidate() calls validCandidate()`
-- c0089 ..> c0089: `eligibleCandidate() calls validateMaintenanceCandidateFields()`
-- c0089 ..> c0089: `eligibleCandidate() calls validateMemoryCandidateFields()`
-- c0089 ..> c0089: `isFinalOutcome() calls record()`
-- c0089 ..> c0089: `memoryInput() calls captureProvenance()`
-- c0089 ..> c0089: `newEvidenceIdsSinceProcessed() calls eligibleEvidenceFor()`
-- c0089 ..> c0089: `newEvidenceIdsSinceProcessed() calls record()`
-- c0089 ..> c0089: `newEvidenceIdsSinceProcessed() calls stringValue()`
-- c0089 ..> c0089: `parseCandidates() calls allocateCandidateId()`
-- c0089 ..> c0089: `parseCandidates() calls eligibleCandidate()`
-- c0089 ..> c0089: `parseCandidates() calls record()`
-- c0089 ..> c0089: `parseCandidates() calls stringValue()`
-- c0089 ..> c0089: `parseDecision() calls applyEnrichmentDecision()`
-- c0089 ..> c0089: `parseDecision() calls applyEquivalentCandidate()`
-- c0089 ..> c0089: `parseDecision() calls decisionEvidenceIds()`
-- c0089 ..> c0089: `parseDecision() calls decisionMemoryId()`
-- c0089 ..> c0089: `parseDecision() calls decisionMemoryIds()`
-- c0089 ..> c0089: `parseDecision() calls decisionPartial()`
-- c0089 ..> c0089: `parseDecision() calls decisionTargetMemoryId()`
-- c0089 ..> c0089: `parseDecision() calls decisionText()`
-- c0089 ..> c0089: `parseDecision() calls record()`
-- c0089 ..> c0089: `plannedMemoryIds() calls projectId()`
-- c0089 ..> c0089: `plannedMemoryIds() calls record()`
-- c0089 ..> c0089: `populateCandidateResources() calls captureResource()`
-- c0089 ..> c0089: `resourceInput() calls record()`
-- c0089 ..> c0089: `reusableMergeComposition() calls decisionConflictIds()`
-- c0089 ..> c0089: `sharedSourceEvidence() calls sourceEvidence()`
-- c0089 ..> c0089: `slimExecutionResult() calls record()`
-- c0089 ..> c0089: `slimExecutionResult() calls stripCreationInput()`
-- c0089 ..> c0089: `snapshotForPersistence() calls clone()`
-- c0089 ..> c0089: `trustedAdditionalEntries() calls record()`
-- c0089 ..> c0089: `trustedAdditionalEntries() calls stringValue()`
-- c0089 ..> c0089: `unselectedOverlaps() calls projectId()`
-- c0089 ..> c0089: `unselectedOverlaps() calls record()`
-- c0089 ..> c0089: `validateMaintenanceCandidateFields() calls stringValue()`
-- c0089 ..> c0089: `validateMemoryCandidateFields() calls missingMemoryFields()`
-- c0089 ..> c0105: `type in captureCandidateSubmission`
-- c0089 ..> c0105: `type in captureEvidenceError`
-- c0089 ..> c0105: `type in captureWorkMetadata`
-- c0089 ..> c0105: `type in citedImageConversation`
-- c0089 ..> c0105: `type in eligibleCandidate`
-- c0089 ..> c0105: `type in eligibleEvidenceFor`
-- c0089 ..> c0105: `type in evidenceForIds`
-- c0089 ..> c0105: `type in newEvidenceIdsSinceProcessed`
-- c0089 ..> c0105: `type in parseCandidates`
-- c0089 ..> c0105: `type in sharedSourceEvidence`
-- c0089 ..> c0105: `type in snapshotForPersistence`
-- c0089 ..> c0105: `type in sourceEvidence`
-- c0089 ..> c0118: `type in evidenceForIds`
-- c0089 ..> c0118: `type in sharedSourceEvidence`
-- c0089 ..> c0118: `type in sourceEvidence`
-- c0089 ..> c0118: `type in trustedAdditionalEntries`
-- c0089 ..> c0125: `type in captureKnowledgePlan`
-- c0089 ..> c0127: `type in memoryInput`
-- c0089 ..> c0135: `type in captureCandidateSubmission`
-- c0089 ..> c0143: `type in captureKnowledgePlan`
-- c0089 ..> c0143: `type in captureProvenance`
-- c0089 ..> c0143: `type in currentProjectId`
-- c0089 ..> c0143: `type in memoryInput`
-- c0089 ..> c0188: `captureEvidenceError() calls get()`
-- c0089 ..> c0188: `evidenceForIds() calls get()`
-- c0089 ..> c0188: `sourceEvidence() calls get()`
-- c0089 ..> c0225: `type in captureKnowledgePlan`
-- c0089 ..> c0251: `boundedSubmissionRejections() calls sanitizeText()`
-- c0089 ..> c0251: `captureEvidenceError() calls isMemoryOperation()`
-- c0089 ..> c0251: `captureEvidenceError() calls sanitizeText()`
-- c0089 ..> c0251: `eligibleEvidenceFor() calls isMemoryOperation()`
-- c0089 ..> c0251: `scrubError() calls errorMessage()`
-- c0089 ..> c0251: `scrubError() calls sanitizeText()`
-- c0089 ..> c0251: `strings() calls sanitizeText()`
-- c0089 ..> c0251: `trustedAdditionalEntries() calls hasSensitiveData()`
-- c0089 ..> c0251: `trustedAdditionalEntries() calls isMemoryOperation()`
-- c0089 ..> c0251: `trustedAdditionalEntries() calls sanitizeText()`
-- c0089 ..> c0284: `applyEnrichmentDecision() calls trim()`
-- c0089 ..> c0284: `applyEquivalentCandidate() calls trim()`
-- c0089 ..> c0284: `decisionEvidenceIds() calls trim()`
-- c0089 ..> c0284: `eligibleCandidate() calls trim()`
-- c0089 ..> c0284: `parseDecision() calls trim()`
-- c0089 ..> c0284: `stringValue() calls trim()`
-- c0089 ..> c0284: `strings() calls trim()`
-- c0089 ..> c0293: `citedImageConversation() calls captureConversation()`
-- c0089 ..> c0293: `snapshotForPersistence() calls sanitizeCaptureSnapshot()`
-- c0089 ..> c0297: `errorMessage() calls inspect()`
-- c0091 --> c0092: `field instance`
-- c0091 --> c0095: `field model`
-- c0091 --> c0099: `field prompts`
-- c0091 --> c0100: `field scopeSource`
-- c0091 --> c0101: `field verbosity`
-- c0091 --> c0104: `field captureMode`
-- c0091 --> c0140: `field scope`
-- c0091 --> c0234: `field logging`
-- c0102 ..> c0018: `writeJson() calls open()`
-- c0102 ..> c0018: `writeJson() calls sync()`
-- c0102 ..> c0081: `resolveLogDirectory() calls resolve()`
-- c0102 ..> c0091: `type in loadForgetfulConfig`
-- c0102 ..> c0093: `type in readJson`
-- c0102 ..> c0093: `type in resolveScope`
-- c0102 ..> c0094: `type in loadForgetfulConfig`
-- c0102 ..> c0095: `type in modelToString`
-- c0102 ..> c0095: `type in parseModel`
-- c0102 ..> c0097: `type in resolveVerbosity`
-- c0102 ..> c0097: `type in updateUserSettings`
-- c0102 ..> c0099: `type in mergePrompts`
-- c0102 ..> c0099: `type in readPromptDirectory`
-- c0102 ..> c0100: `type in resolveScope`
-- c0102 ..> c0101: `type in isVerbosity`
-- c0102 ..> c0101: `type in resolveVerbosity`
-- c0102 ..> c0102: `loadForgetfulConfig() calls asBoolean()`
-- c0102 ..> c0102: `loadForgetfulConfig() calls asPositiveInteger()`
-- c0102 ..> c0102: `loadForgetfulConfig() calls asString()`
-- c0102 ..> c0102: `loadForgetfulConfig() calls defaultAgentDir()`
-- c0102 ..> c0102: `loadForgetfulConfig() calls isFileLogLevel()`
-- c0102 ..> c0102: `loadForgetfulConfig() calls isRecord()`
-- c0102 ..> c0102: `loadForgetfulConfig() calls mergePrompts()`
-- c0102 ..> c0102: `loadForgetfulConfig() calls parseModel()`
-- c0102 ..> c0102: `loadForgetfulConfig() calls projectSettingsPath()`
-- c0102 ..> c0102: `loadForgetfulConfig() calls readJson()`
-- c0102 ..> c0102: `loadForgetfulConfig() calls readPromptDirectory()`
-- c0102 ..> c0102: `loadForgetfulConfig() calls resolveCaptureMode()`
-- c0102 ..> c0102: `loadForgetfulConfig() calls resolveContextLimit()`
-- c0102 ..> c0102: `loadForgetfulConfig() calls resolveLogDirectory()`
-- c0102 ..> c0102: `loadForgetfulConfig() calls resolveRecallConcurrency()`
-- c0102 ..> c0102: `loadForgetfulConfig() calls resolveScope()`
-- c0102 ..> c0102: `loadForgetfulConfig() calls resolveVerbosity()`
-- c0102 ..> c0102: `loadForgetfulConfig() calls userSettingsPath()`
-- c0102 ..> c0102: `parseModel() calls isRecord()`
-- c0102 ..> c0102: `readPlanningPanel() calls isRecord()`
-- c0102 ..> c0102: `readPlanningPanel() calls readJson()`
-- c0102 ..> c0102: `resolveRecallConcurrency() calls isRecallConcurrency()`
-- c0102 ..> c0102: `resolveScope() calls isRecord()`
-- c0102 ..> c0102: `resolveVerbosity() calls isVerbosity()`
-- c0102 ..> c0102: `updateForgetfulConnection() calls isRecord()`
-- c0102 ..> c0102: `updateForgetfulConnection() calls readJson()`
-- c0102 ..> c0102: `updateForgetfulConnection() calls writeJson()`
-- c0102 ..> c0102: `updateUserSettings() calls isRecord()`
-- c0102 ..> c0102: `updateUserSettings() calls readJson()`
-- c0102 ..> c0102: `updateUserSettings() calls writeJson()`
-- c0102 ..> c0102: `userSettingsPath() calls defaultAgentDir()`
-- c0102 ..> c0102: `writeProjectScope() calls projectSettingsPath()`
-- c0102 ..> c0102: `writeProjectScope() calls writeJson()`
-- c0102 ..> c0104: `type in resolveCaptureMode`
-- c0102 ..> c0140: `type in resolveScope`
-- c0102 ..> c0140: `type in writeProjectScope`
-- c0102 ..> c0215: `readJson() calls readFile()`
-- c0102 ..> c0215: `readPromptDirectory() calls readFile()`
-- c0102 ..> c0234: `type in isFileLogLevel`
-- c0102 ..> c0235: `writeJson() calls close()`
-- c0102 ..> c0284: `asString() calls trim()`
-- c0102 ..> c0284: `parseModel() calls trim()`
-- c0102 ..> c0284: `readPromptDirectory() calls trim()`
-- c0102 ..> c0284: `resolveLogDirectory() calls trim()`
-- c0105 --> c0103: `field historySummary`
-- c0105 --> c0104: `field mode`
-- c0105 --> c0118: `field entries`
-- c0105 --> c0140: `field scope`
-- c0105 --> c0143: `field context`
-- c0106 --|> c0107: `inherits`
-- c0107 --|> c0139: `inherits`
-- c0110 --|> c0111: `inherits`
-- c0111 --|> c0139: `inherits`
+- c0072 --> c0128: `field memories`
+- c0073 --> c0109: `field codeArtifacts`
+- c0073 --> c0113: `field documents`
+- c0073 --> c0116: `field entities`
+- c0073 --> c0118: `field relationships`
+- c0074 --> c0085: `field uncertainWrite`
+- c0074 --> c0274: `field supersession`
+- c0075 --|> c0139: `inherits`
+- c0076 --|> c0262: `inherits`
+- c0078 --|> c0225: `inherits`
+- c0079 --> c0262: `field conflict`
+- c0081 --> c0082: `field codeArtifacts`
+- c0081 --> c0082: `field documents`
+- c0081 --> c0082: `field entities`
+- c0081 --> c0082: `field relationships`
+- c0083 ..> c0004: `activity() calls set()`
+- c0083 ..> c0004: `neighborhoodEntities() calls set()`
+- c0083 ..> c0004: `neighborhoodMatches() calls set()`
+- c0083 ..> c0004: `preflightReuseSelections() calls set()`
+- c0083 ..> c0019: `checkpoint() calls run()`
+- c0083 ..> c0019: `resolveConflict() calls run()`
+- c0083 ..> c0019: `runBranchWorker() calls run()`
+- c0083 ..> c0039: `composeMerge() constructs CaptureSelectionError`
+- c0083 ..> c0039: `equivalentMemory() constructs CaptureSelectionError`
+- c0083 ..> c0039: `finishMerge() constructs CaptureSelectionError`
+- c0083 ..> c0039: `processCandidates() constructs CaptureSelectionError`
+- c0083 ..> c0039: `readMaintenanceTargets() constructs CaptureSelectionError`
+- c0083 ..> c0039: `retireCandidate() constructs CaptureSelectionError`
+- c0083 ..> c0039: `supersedeCandidate() constructs CaptureSelectionError`
+- c0083 ..> c0039: `supersessionAlreadyApplied() constructs CaptureSelectionError`
+- c0083 ..> c0039: `verifyEnrichmentTargetScope() constructs CaptureSelectionError`
+- c0083 ..> c0039: `verifyRequestedMerge() constructs CaptureSelectionError`
+- c0083 ..> c0039: `verifySiblingResourceScope() constructs CaptureSelectionError`
+- c0083 ..> c0040: `executeLinkReview() calls initialCorrectionCycle()`
+- c0083 ..> c0040: `migrateLegacyLinkReview() calls initialCorrectionCycle()`
+- c0083 ..> c0040: `planLinkReviews() calls captureFailureReport()`
+- c0083 ..> c0040: `planLinkReviews() calls initialCorrectionCycle()`
+- c0083 ..> c0040: `processOrderedCandidates() calls initialCorrectionCycle()`
+- c0083 ..> c0040: `recordCandidateFailure() calls correctableCaptureError()`
+- c0083 ..> c0040: `recordCandidateFailure() calls initialCorrectionCycle()`
+- c0083 ..> c0040: `recordLinkReviewFailure() calls correctableCaptureError()`
+- c0083 ..> c0040: `refreshLinkReview() calls correctableCaptureError()`
+- c0083 ..> c0040: `reviewExecutionFailure() calls captureFailureReport()`
+- c0083 ..> c0040: `reviewExecutionFailure() calls initialCorrectionCycle()`
+- c0083 ..> c0040: `saveCorrectableFailure() calls correctableCaptureError()`
+- c0083 ..> c0040: `saveCorrectableFailure() calls initialCorrectionCycle()`
+- c0083 ..> c0041: `composeMerge() calls composeFitRule()`
+- c0083 ..> c0041: `composeMerge() calls fieldLimitGuidance()`
+- c0083 ..> c0041: `composeMerge() calls withContentLength()`
+- c0083 ..> c0041: `policyFor() calls candidateFitRule()`
+- c0083 ..> c0041: `policyFor() calls fieldLimitGuidance()`
+- c0083 ..> c0041: `policyFor() calls mergeFitRule()`
+- c0083 ..> c0041: `reviewExecutionFailure() calls fieldLimitGuidance()`
+- c0083 ..> c0042: `type in planLinkReviews`
+- c0083 ..> c0042: `type in prepareLinkReviews`
+- c0083 ..> c0042: `type in previousSupersessionCompleted`
+- c0083 ..> c0042: `type in recordLinkReviewFailure`
+- c0083 ..> c0042: `type in refreshLinkReview`
+- c0083 ..> c0047: `executeLinkReview() calls applyLinkReview()`
+- c0083 ..> c0047: `executeLinkReview() calls preserveConnections()`
+- c0083 ..> c0047: `refreshLinkReview() calls prepareLinkReview()`
+- c0083 ..> c0047: `refreshLinkReview() calls preparePreviousConnections()`
+- c0083 ..> c0052: `composeMerge() calls collectMergeConnections()`
+- c0083 ..> c0052: `composeMerge() calls preflightMergeConnections()`
+- c0083 ..> c0052: `finishMerge() calls collectMergeConnections()`
+- c0083 ..> c0052: `finishMerge() calls preserveMergeConnections()`
+- c0083 ..> c0052: `mergeCandidate() calls collectMergeConnections()`
+- c0083 ..> c0052: `mergeCandidate() calls preflightMergeConnections()`
+- c0083 --> c0056: `field activityPhase`
+- c0083 ..> c0056: `type in activity`
+- c0083 ..> c0057: `type in advance`
+- c0083 ..> c0057: `type in advanceWatermark`
+- c0083 ..> c0058: `type in prepareOverlapBatch`
+- c0083 ..> c0059: `type in checkpointBranch`
+- c0083 ..> c0059: `type in checkpointBranches`
+- c0083 ..> c0059: `type in runBranchWorker`
+- c0083 ..> c0060: `type in addConflict`
+- c0083 ..> c0060: `type in applyDecision`
+- c0083 ..> c0060: `type in buildCorrectionParameters`
+- c0083 ..> c0060: `type in composeMerge`
+- c0083 ..> c0060: `type in correctCandidateFailures`
+- c0083 ..> c0060: `type in correctedCaptureOutcome`
+- c0083 ..> c0060: `type in correctionDraftCandidate`
+- c0083 ..> c0060: `type in createMemory`
+- c0083 ..> c0060: `type in decideOverlap`
+- c0083 ..> c0060: `type in decideOverlapBatch`
+- c0083 ..> c0060: `type in destinationProjects`
+- c0083 ..> c0060: `type in executeLinkReview`
+- c0083 ..> c0060: `type in executeLinkReviews`
+- c0083 ..> c0060: `type in existingNeighborhood`
+- c0083 ..> c0060: `type in finishMerge`
+- c0083 ..> c0060: `type in finishReviewedSupersession`
+- c0083 ..> c0060: `type in finishSupersession`
+- c0083 ..> c0060: `type in loadCandidates`
+- c0083 ..> c0060: `type in loadOverlaps`
+- c0083 ..> c0060: `type in mergeCandidate`
+- c0083 ..> c0060: `type in neighborhoodEntities`
+- c0083 ..> c0060: `type in parseCorrectionSubmission`
+- c0083 ..> c0060: `type in planConflictReplacement`
+- c0083 ..> c0060: `type in planLinkReviews`
+- c0083 ..> c0060: `type in prepareDestination`
+- c0083 ..> c0060: `type in prepareLinkReviews`
+- c0083 ..> c0060: `type in prepareOverlapBatch`
+- c0083 ..> c0060: `type in processCandidate`
+- c0083 ..> c0060: `type in processCandidates`
+- c0083 ..> c0060: `type in processKnowledgeCheckpoint`
+- c0083 ..> c0060: `type in processOrderedCandidates`
+- c0083 ..> c0060: `type in processReplacementCheckpoint`
+- c0083 ..> c0060: `type in recordCandidateFailure`
+- c0083 ..> c0060: `type in recordEscalation`
+- c0083 ..> c0060: `type in recordLinkReviewFailure`
+- c0083 ..> c0060: `type in refreshLinkReview`
+- c0083 ..> c0060: `type in resolveCorrectionCandidate`
+- c0083 ..> c0060: `type in resolveDestination`
+- c0083 ..> c0060: `type in retireCandidate`
+- c0083 ..> c0060: `type in reviewExecutionFailure`
+- c0083 ..> c0060: `type in reviewLinks`
+- c0083 ..> c0060: `type in saveCorrectableFailure`
+- c0083 ..> c0060: `type in savedCorrectedCandidate`
+- c0083 ..> c0060: `type in skipCandidate`
+- c0083 ..> c0060: `type in supersedeCandidate`
+- c0083 ..> c0060: `type in validateDecision`
+- c0083 ..> c0060: `type in validateMaintenanceAction`
+- c0083 ..> c0060: `type in writeKnowledge`
+- c0083 ..> c0061: `type in checkpoint`
+- c0083 ..> c0061: `type in checkpointBranches`
+- c0083 ..> c0061: `type in checkpointPass`
+- c0083 ..> c0061: `type in processPending`
+- c0083 ..> c0062: `type in appendCheckpointResult`
+- c0083 ..> c0062: `type in checkpoint`
+- c0083 ..> c0062: `type in checkpointBranch`
+- c0083 ..> c0062: `type in checkpointPass`
+- c0083 ..> c0062: `type in correctCandidateFailures`
+- c0083 ..> c0062: `type in pauseCandidate`
+- c0083 ..> c0062: `type in processBranchJob`
+- c0083 ..> c0062: `type in processCandidates`
+- c0083 ..> c0062: `type in processJob`
+- c0083 ..> c0062: `type in processOrderedCandidates`
+- c0083 ..> c0062: `type in processPending`
+- c0083 ..> c0062: `type in recordBranchFailure`
+- c0083 ..> c0062: `type in recordCandidateFailure`
+- c0083 ..> c0062: `type in runBranchWorker`
+- c0083 ..> c0064: `type in addConflict`
+- c0083 ..> c0064: `type in applyDecision`
+- c0083 ..> c0064: `type in composeMerge`
+- c0083 ..> c0064: `type in correctedCaptureOutcome`
+- c0083 ..> c0064: `type in decideOverlap`
+- c0083 ..> c0064: `type in finishMerge`
+- c0083 ..> c0064: `type in finishSupersession`
+- c0083 ..> c0064: `type in mergeCandidate`
+- c0083 ..> c0064: `type in parseCorrectionSubmission`
+- c0083 ..> c0064: `type in preflightReuseSelections`
+- c0083 ..> c0064: `type in recordEscalation`
+- c0083 ..> c0064: `type in retireCandidate`
+- c0083 ..> c0064: `type in savedCorrectedCandidate`
+- c0083 ..> c0064: `type in skipCandidate`
+- c0083 ..> c0064: `type in supersedeCandidate`
+- c0083 ..> c0064: `type in validateDecision`
+- c0083 ..> c0064: `type in validateDecisionEnrichment`
+- c0083 ..> c0064: `type in validateDecisionReuse`
+- c0083 ..> c0064: `type in validateDecisionTargets`
+- c0083 ..> c0064: `type in validateMaintenanceAction`
+- c0083 ..> c0068: `type in diagnostics`
+- c0083 ..> c0070: `type in enqueue`
+- c0083 ..> c0070: `type in enqueueSnapshot`
+- c0083 ..> c0072: `type in composeMerge`
+- c0083 ..> c0072: `type in correctedCaptureOutcome`
+- c0083 ..> c0072: `type in correctionDraftCandidate`
+- c0083 ..> c0072: `type in finishMerge`
+- c0083 ..> c0072: `type in parseCorrectionSubmission`
+- c0083 ..> c0072: `type in savedCorrectedCandidate`
+- c0083 ..> c0073: `type in existingNeighborhood`
+- c0083 ..> c0073: `type in validateDecision`
+- c0083 ..> c0075: `assertModelCallAllowedNow() constructs CapturePause`
+- c0083 ..> c0075: `assertWriteAllowedNow() constructs CapturePause`
+- c0083 ..> c0075: `decideOverlap() constructs CapturePause`
+- c0083 ..> c0075: `ensureModelCallAllowed() constructs CapturePause`
+- c0083 ..> c0075: `ensureWriteAllowed() constructs CapturePause`
+- c0083 ..> c0075: `evidenceReadTool() constructs CapturePause`
+- c0083 ..> c0075: `loadOverlaps() constructs CapturePause`
+- c0083 ..> c0075: `neighborhoodEntity() constructs CapturePause`
+- c0083 ..> c0075: `neighborhoodMatches() constructs CapturePause`
+- c0083 ..> c0075: `neighborhoodRelationships() constructs CapturePause`
+- c0083 ..> c0075: `processCandidate() constructs CapturePause`
+- c0083 ..> c0075: `processJob() constructs CapturePause`
+- c0083 ..> c0075: `stop() constructs CapturePause`
+- c0083 ..> c0075: `type in pauseCandidate`
+- c0083 ..> c0076: `type in pendingConflicts`
+- c0083 ..> c0076: `type in verifyConflictOrigin`
+- c0083 ..> c0077: `ensureModelCallAllowed() constructs CaptureProgress`
+- c0083 ..> c0079: `type in applyConflictResolution`
+- c0083 ..> c0079: `type in markConflictResolved`
+- c0083 ..> c0079: `type in rejectConflict`
+- c0083 ..> c0079: `type in resolve`
+- c0083 ..> c0079: `type in resolveConflict`
+- c0083 ..> c0079: `type in resolveConflictOwned`
+- c0083 ..> c0080: `type in isResourceInDestination`
+- c0083 ..> c0080: `type in preflightReuseSelections`
+- c0083 ..> c0080: `type in verifySiblingResourceScope`
+- c0083 ..> c0083: `activity() calls publishActivity()`
+- c0083 ..> c0083: `advanceWatermark() calls advance()`
+- c0083 ..> c0083: `applyConflictResolution() calls applySupersession()`
+- c0083 ..> c0083: `applyConflictResolution() calls createResolutionReplacement()`
+- c0083 ..> c0083: `applyConflictResolution() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `applyConflictResolution() calls executeResolutionLinks()`
+- c0083 ..> c0083: `applyConflictResolution() calls failConflictResolution()`
+- c0083 ..> c0083: `applyConflictResolution() calls markConflictResolved()`
+- c0083 ..> c0083: `applyConflictResolution() calls planConflictReplacement()`
+- c0083 ..> c0083: `applyConflictResolution() calls updateResolutionReplacement()`
+- c0083 ..> c0083: `applyDecision() calls checkpointOutcome()`
+- c0083 ..> c0083: `applyDecision() calls createMemory()`
+- c0083 ..> c0083: `applyDecision() calls ensureModelCallAllowed()`
+- c0083 ..> c0083: `applyDecision() calls equivalentMemory()`
+- c0083 ..> c0083: `applyDecision() calls mergeCandidate()`
+- c0083 ..> c0083: `applyDecision() calls preflightReuseSelections()`
+- c0083 ..> c0083: `applyDecision() calls recordEscalation()`
+- c0083 ..> c0083: `applyDecision() calls retireCandidate()`
+- c0083 ..> c0083: `applyDecision() calls skipCandidate()`
+- c0083 ..> c0083: `applyDecision() calls supersedeCandidate()`
+- c0083 ..> c0083: `applyDecision() calls writeKnowledge()`
+- c0083 ..> c0083: `applySupersession() calls assertWriteAllowedNow()`
+- c0083 ..> c0083: `applySupersession() calls recordSupersession()`
+- c0083 ..> c0083: `applySupersession() calls supersessionAlreadyApplied()`
+- c0083 ..> c0083: `assertModelCallAllowedNow() calls canReadNow()`
+- c0083 ..> c0083: `assertWriteAllowedNow() calls canWriteNow()`
+- c0083 ..> c0083: `cancellableClient() calls read()`
+- c0083 ..> c0083: `cancellableKnowledge() calls read()`
+- c0083 ..> c0083: `checkpoint() calls checkpointPass()`
+- c0083 ..> c0083: `checkpoint() calls enabled()`
+- c0083 ..> c0083: `checkpointBranch() calls runBranchWorker()`
+- c0083 ..> c0083: `checkpointPass() calls appendCheckpointResult()`
+- c0083 ..> c0083: `checkpointPass() calls checkpointBranch()`
+- c0083 ..> c0083: `checkpointPass() calls checkpointBranches()`
+- c0083 ..> c0083: `checkpointPass() calls enabled()`
+- c0083 ..> c0083: `composeMerge() calls checkpointOutcome()`
+- c0083 ..> c0083: `composeMerge() calls ensureModelCallAllowed()`
+- c0083 ..> c0083: `composeMerge() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `composeMerge() calls fieldLimits()`
+- c0083 ..> c0083: `composeMerge() calls readMaintenanceTargets()`
+- c0083 ..> c0083: `constructor() calls activity()`
+- c0083 ..> c0083: `constructor() calls assertModelCallAllowedNow()`
+- c0083 ..> c0083: `constructor() calls assertWriteAllowedNow()`
+- c0083 ..> c0083: `constructor() calls cancellableClient()`
+- c0083 ..> c0083: `constructor() calls read()`
+- c0083 ..> c0083: `correctCandidateFailures() calls recordCandidateFailure()`
+- c0083 ..> c0083: `correctCandidateFailures() calls reviewExecutionFailure()`
+- c0083 ..> c0083: `createMemory() calls assertWriteAllowedNow()`
+- c0083 ..> c0083: `createMemory() calls checkpointOutcome()`
+- c0083 ..> c0083: `createMemory() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `createResolutionReplacement() calls assertWriteAllowedNow()`
+- c0083 ..> c0083: `createResolutionReplacement() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `decideOverlap() calls checkpointOutcome()`
+- c0083 ..> c0083: `decideOverlap() calls enabled()`
+- c0083 ..> c0083: `decideOverlap() calls ensureModelCallAllowed()`
+- c0083 ..> c0083: `decideOverlap() calls existingNeighborhood()`
+- c0083 ..> c0083: `decideOverlap() calls fieldLimits()`
+- c0083 ..> c0083: `decideOverlap() calls policyFor()`
+- c0083 ..> c0083: `decideOverlap() calls validateDecision()`
+- c0083 ..> c0083: `decideOverlapBatch() calls ensureModelCallAllowed()`
+- c0083 ..> c0083: `decideOverlapBatch() calls fieldLimits()`
+- c0083 ..> c0083: `decideOverlapBatch() calls policyFor()`
+- c0083 ..> c0083: `decideOverlapBatch() calls prepareOverlapBatch()`
+- c0083 ..> c0083: `destinationProjects() calls resolveDestination()`
+- c0083 ..> c0083: `enabled() calls getMode()`
+- c0083 ..> c0083: `enabled() calls isEnabled()`
+- c0083 ..> c0083: `enqueueSnapshot() calls getMode()`
+- c0083 ..> c0083: `enqueueSnapshot() calls isEnabled()`
+- c0083 ..> c0083: `ensureModelCallAllowed() calls enabled()`
+- c0083 ..> c0083: `ensureWriteAllowed() calls assertWriteAllowedNow()`
+- c0083 ..> c0083: `ensureWriteAllowed() calls enabled()`
+- c0083 ..> c0083: `ensureWriteAllowed() calls getMode()`
+- c0083 ..> c0083: `equivalentMemory() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `evidenceReadTool() calls canReadNow()`
+- c0083 ..> c0083: `evidenceReadTool() calls enabled()`
+- c0083 ..> c0083: `executeLinkReview() calls assertWriteAllowedNow()`
+- c0083 ..> c0083: `executeLinkReview() calls checkpointOutcome()`
+- c0083 ..> c0083: `executeLinkReview() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `executeLinkReview() calls finishReviewedSupersession()`
+- c0083 ..> c0083: `executeLinkReview() calls previousSupersessionCompleted()`
+- c0083 ..> c0083: `executeLinkReview() calls recordLinkReviewFailure()`
+- c0083 ..> c0083: `executeLinkReviews() calls executeLinkReview()`
+- c0083 ..> c0083: `executeResolutionLinks() calls assertWriteAllowedNow()`
+- c0083 ..> c0083: `executeResolutionLinks() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `executeResolutionLinks() calls linkResolutionEntity()`
+- c0083 ..> c0083: `existingNeighborhood() calls neighborhoodEntities()`
+- c0083 ..> c0083: `existingNeighborhood() calls neighborhoodRelationships()`
+- c0083 ..> c0083: `fieldLimits() calls read()`
+- c0083 ..> c0083: `finishMerge() calls applySupersession()`
+- c0083 ..> c0083: `finishMerge() calls assertWriteAllowedNow()`
+- c0083 ..> c0083: `finishMerge() calls checkpointOutcome()`
+- c0083 ..> c0083: `finishMerge() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `finishMerge() calls readMaintenanceTargets()`
+- c0083 ..> c0083: `finishMerge() calls verifyRequestedMerge()`
+- c0083 ..> c0083: `finishReviewedSupersession() calls finishSupersession()`
+- c0083 ..> c0083: `finishSupersession() calls applySupersession()`
+- c0083 ..> c0083: `finishSupersession() calls checkpointOutcome()`
+- c0083 ..> c0083: `linkResolutionEntity() calls assertWriteAllowedNow()`
+- c0083 ..> c0083: `linkResolutionEntity() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `loadCandidates() calls ensureModelCallAllowed()`
+- c0083 ..> c0083: `loadCandidates() calls evidenceReadTool()`
+- c0083 ..> c0083: `loadCandidates() calls fieldLimits()`
+- c0083 ..> c0083: `loadCandidates() calls policyFor()`
+- c0083 ..> c0083: `loadCandidates() calls sourceInspectionTool()`
+- c0083 ..> c0083: `loadOverlaps() calls checkpointOutcome()`
+- c0083 ..> c0083: `loadOverlaps() calls enabled()`
+- c0083 ..> c0083: `mergeCandidate() calls checkpointOutcome()`
+- c0083 ..> c0083: `mergeCandidate() calls composeMerge()`
+- c0083 ..> c0083: `mergeCandidate() calls createMemory()`
+- c0083 ..> c0083: `mergeCandidate() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `mergeCandidate() calls finishMerge()`
+- c0083 ..> c0083: `mergeCandidate() calls preflightReuseSelections()`
+- c0083 ..> c0083: `mergeCandidate() calls readMaintenanceTargets()`
+- c0083 ..> c0083: `mergeCandidate() calls writeKnowledge()`
+- c0083 ..> c0083: `migrateLegacyLinkReview() calls checkpointOutcome()`
+- c0083 ..> c0083: `migrateLegacyLinkReview() calls connectionUncertainty()`
+- c0083 ..> c0083: `mutate() calls activity()`
+- c0083 ..> c0083: `mutate() calls assertWriteAllowedNow()`
+- c0083 ..> c0083: `neighborhoodEntities() calls neighborhoodEntity()`
+- c0083 ..> c0083: `neighborhoodEntities() calls neighborhoodMatches()`
+- c0083 ..> c0083: `neighborhoodEntity() calls enabled()`
+- c0083 ..> c0083: `neighborhoodMatches() calls enabled()`
+- c0083 ..> c0083: `neighborhoodRelationships() calls enabled()`
+- c0083 ..> c0083: `ownedConflict() calls verifyConflictOrigin()`
+- c0083 ..> c0083: `parseCorrectionSubmission() calls resolveCorrectionCandidate()`
+- c0083 ..> c0083: `parseCorrectionSubmission() calls validateDecision()`
+- c0083 ..> c0083: `pendingConflicts() calls verifyConflictOrigin()`
+- c0083 ..> c0083: `planConflictReplacement() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `planConflictReplacement() calls readSavedMemory()`
+- c0083 ..> c0083: `planConflictReplacement() calls revisionResources()`
+- c0083 ..> c0083: `planLinkReviews() calls ensureModelCallAllowed()`
+- c0083 ..> c0083: `planLinkReviews() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `preflightRetirement() calls confirmedRetirement()`
+- c0083 ..> c0083: `preflightRetirement() calls readMaintenanceTargets()`
+- c0083 ..> c0083: `preflightReuseSelections() calls verifySiblingResourceScope()`
+- c0083 ..> c0083: `prepareDestination() calls checkpointOutcome()`
+- c0083 ..> c0083: `prepareDestination() calls destinationProjects()`
+- c0083 ..> c0083: `prepareLinkReviews() calls checkpointOutcome()`
+- c0083 ..> c0083: `prepareLinkReviews() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `prepareLinkReviews() calls migrateLegacyLinkReview()`
+- c0083 ..> c0083: `prepareLinkReviews() calls refreshLinkReview()`
+- c0083 ..> c0083: `prepareOverlapBatch() calls existingNeighborhood()`
+- c0083 ..> c0083: `prepareOverlapBatch() calls loadOverlaps()`
+- c0083 ..> c0083: `prepareOverlapBatch() calls prepareDestination()`
+- c0083 ..> c0083: `previousSupersessionCompleted() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `processBranchJob() calls processJob()`
+- c0083 ..> c0083: `processBranchJob() calls recordBranchFailure()`
+- c0083 ..> c0083: `processCandidate() calls applyDecision()`
+- c0083 ..> c0083: `processCandidate() calls checkpointOutcome()`
+- c0083 ..> c0083: `processCandidate() calls decideOverlap()`
+- c0083 ..> c0083: `processCandidate() calls enabled()`
+- c0083 ..> c0083: `processCandidate() calls getMode()`
+- c0083 ..> c0083: `processCandidate() calls loadOverlaps()`
+- c0083 ..> c0083: `processCandidate() calls mergeCandidate()`
+- c0083 ..> c0083: `processCandidate() calls prepareDestination()`
+- c0083 ..> c0083: `processCandidate() calls processKnowledgeCheckpoint()`
+- c0083 ..> c0083: `processCandidate() calls processReplacementCheckpoint()`
+- c0083 ..> c0083: `processCandidate() calls retireCandidate()`
+- c0083 ..> c0083: `processCandidates() calls correctCandidateFailures()`
+- c0083 ..> c0083: `processCandidates() calls processOrderedCandidates()`
+- c0083 ..> c0083: `processCandidates() calls recordCandidateFailure()`
+- c0083 ..> c0083: `processCandidates() calls saveCorrectableFailure()`
+- c0083 ..> c0083: `processJob() calls decideOverlapBatch()`
+- c0083 ..> c0083: `processJob() calls enabled()`
+- c0083 ..> c0083: `processJob() calls getMode()`
+- c0083 ..> c0083: `processJob() calls loadCandidates()`
+- c0083 ..> c0083: `processJob() calls processCandidates()`
+- c0083 ..> c0083: `processJob() calls reviewLinks()`
+- c0083 ..> c0083: `processKnowledgeCheckpoint() calls finishSupersession()`
+- c0083 ..> c0083: `processKnowledgeCheckpoint() calls writeKnowledge()`
+- c0083 ..> c0083: `processOrderedCandidates() calls checkpointOutcome()`
+- c0083 ..> c0083: `processOrderedCandidates() calls processCandidate()`
+- c0083 ..> c0083: `processOrderedCandidates() calls processCandidates()`
+- c0083 ..> c0083: `processOrderedCandidates() calls recordCandidateFailure()`
+- c0083 ..> c0083: `processOrderedCandidates() calls saveCorrectableFailure()`
+- c0083 ..> c0083: `processReplacementCheckpoint() calls finishSupersession()`
+- c0083 ..> c0083: `processReplacementCheckpoint() calls writeKnowledge()`
+- c0083 ..> c0083: `publishActivity() calls onActivity()`
+- c0083 ..> c0083: `read() calls activity()`
+- c0083 ..> c0083: `read() calls readSignal()`
+- c0083 ..> c0083: `readMaintenanceTargets() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `recordCandidateFailure() calls candidateUncertainty()`
+- c0083 ..> c0083: `recordCandidateFailure() calls checkpointOutcome()`
+- c0083 ..> c0083: `recordCandidateFailure() calls isModelFailure()`
+- c0083 ..> c0083: `recordCandidateFailure() calls pauseCandidate()`
+- c0083 ..> c0083: `recordEscalation() calls checkpointOutcome()`
+- c0083 ..> c0083: `recordLinkReviewFailure() calls checkpointOutcome()`
+- c0083 ..> c0083: `recordLinkReviewFailure() calls connectionUncertainty()`
+- c0083 ..> c0083: `refreshLinkReview() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `resolve() calls resolveConflict()`
+- c0083 ..> c0083: `resolveConflict() calls resolveConflictOwned()`
+- c0083 ..> c0083: `resolveConflictOwned() calls applyConflictResolution()`
+- c0083 ..> c0083: `resolveConflictOwned() calls enabled()`
+- c0083 ..> c0083: `resolveConflictOwned() calls ownedConflict()`
+- c0083 ..> c0083: `resolveConflictOwned() calls rejectConflict()`
+- c0083 ..> c0083: `resolveConflictOwned() calls resolutionTarget()`
+- c0083 ..> c0083: `resolveConflictOwned() calls validateResolutionEvidence()`
+- c0083 ..> c0083: `retireCandidate() calls applySupersession()`
+- c0083 ..> c0083: `retireCandidate() calls checkpointOutcome()`
+- c0083 ..> c0083: `retireCandidate() calls confirmedRetirement()`
+- c0083 ..> c0083: `retireCandidate() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `retireCandidate() calls preflightRetirement()`
+- c0083 ..> c0083: `reviewExecutionFailure() calls buildCorrectionParameters()`
+- c0083 ..> c0083: `reviewExecutionFailure() calls checkpointOutcome()`
+- c0083 ..> c0083: `reviewExecutionFailure() calls correctedCaptureOutcome()`
+- c0083 ..> c0083: `reviewExecutionFailure() calls correctionDraftCandidate()`
+- c0083 ..> c0083: `reviewExecutionFailure() calls ensureModelCallAllowed()`
+- c0083 ..> c0083: `reviewExecutionFailure() calls fieldLimits()`
+- c0083 ..> c0083: `reviewExecutionFailure() calls parseCorrectionSubmission()`
+- c0083 ..> c0083: `reviewExecutionFailure() calls savedCorrectedCandidate()`
+- c0083 ..> c0083: `reviewLinks() calls executeLinkReviews()`
+- c0083 ..> c0083: `reviewLinks() calls planLinkReviews()`
+- c0083 ..> c0083: `reviewLinks() calls prepareLinkReviews()`
+- c0083 ..> c0083: `revisionResources() calls read()`
+- c0083 ..> c0083: `runBranchWorker() calls enabled()`
+- c0083 ..> c0083: `runBranchWorker() calls processBranchJob()`
+- c0083 ..> c0083: `saveCorrectableFailure() calls candidateUncertainty()`
+- c0083 ..> c0083: `saveCorrectableFailure() calls checkpointOutcome()`
+- c0083 ..> c0083: `saveCorrectableFailure() calls isModelFailure()`
+- c0083 ..> c0083: `skipCandidate() calls checkpointOutcome()`
+- c0083 ..> c0083: `skipCandidate() calls verifyEnrichmentTargetScope()`
+- c0083 ..> c0083: `skipCandidate() calls writeKnowledge()`
+- c0083 ..> c0083: `supersedeCandidate() calls checkpointOutcome()`
+- c0083 ..> c0083: `supersedeCandidate() calls createMemory()`
+- c0083 ..> c0083: `supersedeCandidate() calls ensureModelCallAllowed()`
+- c0083 ..> c0083: `supersedeCandidate() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `supersedeCandidate() calls finishSupersession()`
+- c0083 ..> c0083: `supersedeCandidate() calls preflightReuseSelections()`
+- c0083 ..> c0083: `supersedeCandidate() calls writeKnowledge()`
+- c0083 ..> c0083: `supersessionAlreadyApplied() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `updateResolutionReplacement() calls assertWriteAllowedNow()`
+- c0083 ..> c0083: `updateResolutionReplacement() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `validateDecision() calls validateDecisionEnrichment()`
+- c0083 ..> c0083: `validateDecision() calls validateDecisionReuse()`
+- c0083 ..> c0083: `validateDecision() calls validateDecisionTargets()`
+- c0083 ..> c0083: `validateDecision() calls validateMaintenanceAction()`
+- c0083 ..> c0083: `validateResolutionEvidence() calls selectResolutionEvidence()`
+- c0083 ..> c0083: `verifyEnrichmentTargetScope() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `verifyRequestedMerge() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `verifySiblingResourceScope() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `verifySiblingResourceScope() calls isResourceInDestination()`
+- c0083 ..> c0083: `writeKnowledge() calls checkpointOutcome()`
+- c0083 ..> c0083: `writeKnowledge() calls ensureWriteAllowed()`
+- c0083 ..> c0083: `writeKnowledge() calls preflightReuseSelections()`
+- c0083 ..> c0083: `writeKnowledge() calls verifyEnrichmentTargetScope()`
+- c0083 --> c0084: `field onActivity`
+- c0083 ..> c0084: `type in constructor`
+- c0083 ..> c0085: `applySupersession() constructs CaptureUncertainWrite`
+- c0083 ..> c0085: `candidateUncertainty() constructs CaptureUncertainWrite`
+- c0083 ..> c0085: `connectionUncertainty() constructs CaptureUncertainWrite`
+- c0083 ..> c0085: `createMemory() constructs CaptureUncertainWrite`
+- c0083 ..> c0085: `mutate() constructs CaptureUncertainWrite`
+- c0083 ..> c0085: `processJob() constructs CaptureUncertainWrite`
+- c0083 ..> c0085: `reviewExecutionFailure() constructs CaptureUncertainWrite`
+- c0083 ..> c0085: `type in candidateUncertainty`
+- c0083 ..> c0085: `type in connectionUncertainty`
+- c0083 ..> c0086: `type in applyConflictResolution`
+- c0083 ..> c0086: `type in planConflictReplacement`
+- c0083 ..> c0086: `type in validateResolutionEvidence`
+- c0083 ..> c0087: `type in applyConflictResolution`
+- c0083 ..> c0087: `type in resolutionTarget`
+- c0083 ..> c0088: `destinationProjects() constructs InvalidCaptureOutput`
+- c0083 ..> c0088: `parseCorrectionSubmission() constructs InvalidCaptureOutput`
+- c0083 ..> c0088: `processKnowledgeCheckpoint() constructs InvalidCaptureOutput`
+- c0083 ..> c0088: `processReplacementCheckpoint() constructs InvalidCaptureOutput`
+- c0083 ..> c0088: `resolveCorrectionCandidate() constructs InvalidCaptureOutput`
+- c0083 ..> c0088: `validateDecisionEnrichment() constructs InvalidCaptureOutput`
+- c0083 ..> c0088: `validateDecisionTargets() constructs InvalidCaptureOutput`
+- c0083 ..> c0088: `validateMaintenanceAction() constructs InvalidCaptureOutput`
+- c0083 ..> c0089: `resolveDestination() constructs MissingCaptureDestination`
+- c0083 ..> c0090: `type in rejectConflict`
+- c0083 ..> c0090: `type in resolve`
+- c0083 ..> c0090: `type in resolveConflict`
+- c0083 ..> c0090: `type in resolveConflictOwned`
+- c0083 ..> c0090: `type in selectResolutionEvidence`
+- c0083 ..> c0090: `type in validateResolutionEvidence`
+- c0083 ..> c0091: `type in preflightReuseSelections`
+- c0083 ..> c0091: `type in verifySiblingResourceScope`
+- c0083 ..> c0092: `addConflict() calls clone()`
+- c0083 ..> c0092: `addConflict() calls sourceEvidence()`
+- c0083 ..> c0092: `applyConflictResolution() calls blockedSave()`
+- c0083 ..> c0092: `applyConflictResolution() calls conflictResolutionEvidence()`
+- c0083 ..> c0092: `applyDecision() calls firstConflictId()`
+- c0083 ..> c0092: `buildCorrectionParameters() calls hasCandidateResources()`
+- c0083 ..> c0092: `candidateUncertainty() calls record()`
+- c0083 ..> c0092: `checkpointBranch() calls scrubError()`
+- c0083 ..> c0092: `checkpointOutcome() calls clone()`
+- c0083 ..> c0092: `checkpointOutcome() calls record()`
+- c0083 ..> c0092: `composeMerge() calls citedEntryIds()`
+- c0083 ..> c0092: `composeMerge() calls citedImageConversation()`
+- c0083 ..> c0092: `composeMerge() calls decisionConflictIds()`
+- c0083 ..> c0092: `composeMerge() calls evidenceForIds()`
+- c0083 ..> c0092: `composeMerge() calls record()`
+- c0083 ..> c0092: `composeMerge() calls stripMaintenanceEnvelope()`
+- c0083 ..> c0092: `correctCandidateFailures() calls isFinalOutcome()`
+- c0083 ..> c0092: `correctedCaptureOutcome() calls correctedDecisionForOutcome()`
+- c0083 ..> c0092: `correctedCaptureOutcome() calls decisionConflictIds()`
+- c0083 ..> c0092: `correctedCaptureOutcome() calls record()`
+- c0083 ..> c0092: `correctedCaptureOutcome() calls reusableMergeComposition()`
+- c0083 ..> c0092: `correctionDraftCandidate() calls stripMaintenanceEnvelope()`
+- c0083 ..> c0092: `createMemory() calls memoryInput()`
+- c0083 ..> c0092: `createMemory() calls projectId()`
+- c0083 ..> c0092: `createMemory() calls record()`
+- c0083 ..> c0092: `createResolutionReplacement() calls projectId()`
+- c0083 ..> c0092: `decideOverlap() calls appendSubmissionRejection()`
+- c0083 ..> c0092: `decideOverlap() calls boundedSubmissionRejections()`
+- c0083 ..> c0092: `decideOverlap() calls captureWorkMetadata()`
+- c0083 ..> c0092: `decideOverlap() calls decisionConflictIds()`
+- c0083 ..> c0092: `decideOverlap() calls overlapCandidate()`
+- c0083 ..> c0092: `decideOverlap() calls parseDecision()`
+- c0083 ..> c0092: `decideOverlap() calls sourceEvidence()`
+- c0083 ..> c0092: `decideOverlapBatch() calls appendSubmissionRejection()`
+- c0083 ..> c0092: `decideOverlapBatch() calls boundedSubmissionRejections()`
+- c0083 ..> c0092: `decideOverlapBatch() calls captureWorkMetadata()`
+- c0083 ..> c0092: `decideOverlapBatch() calls overlapCandidate()`
+- c0083 ..> c0092: `decideOverlapBatch() calls record()`
+- c0083 ..> c0092: `decideOverlapBatch() calls scrubError()`
+- c0083 ..> c0092: `decideOverlapBatch() calls sharedSourceEvidence()`
+- c0083 ..> c0092: `diagnostics() calls boundedSubmissionRejections()`
+- c0083 ..> c0092: `diagnostics() calls projectId()`
+- c0083 ..> c0092: `diagnostics() calls record()`
+- c0083 ..> c0092: `diagnostics() calls scrubError()`
+- c0083 ..> c0092: `diagnostics() calls stringValue()`
+- c0083 ..> c0092: `diagnostics() calls strings()`
+- c0083 ..> c0092: `enqueue() calls scrubError()`
+- c0083 ..> c0092: `enqueueSnapshot() calls snapshotForPersistence()`
+- c0083 ..> c0092: `equivalentMemory() calls projectId()`
+- c0083 ..> c0092: `equivalentMemory() calls record()`
+- c0083 ..> c0092: `evidenceReadTool() calls record()`
+- c0083 ..> c0092: `executeLinkReview() calls record()`
+- c0083 ..> c0092: `executeLinkReviews() calls record()`
+- c0083 ..> c0092: `fieldLimits() calls scrubError()`
+- c0083 ..> c0092: `finishMerge() calls record()`
+- c0083 ..> c0092: `finishSupersession() calls record()`
+- c0083 ..> c0092: `loadCandidates() calls appendSubmissionRejection()`
+- c0083 ..> c0092: `loadCandidates() calls boundedSubmissionRejections()`
+- c0083 ..> c0092: `loadCandidates() calls captureCandidateSubmission()`
+- c0083 ..> c0092: `loadCandidates() calls captureWorkMetadata()`
+- c0083 ..> c0092: `loadCandidates() calls parseCandidates()`
+- c0083 ..> c0092: `loadCandidates() calls record()`
+- c0083 ..> c0092: `loadCandidates() calls strings()`
+- c0083 ..> c0092: `loadOverlaps() calls overlapSearchQuery()`
+- c0083 ..> c0092: `loadOverlaps() calls record()`
+- c0083 ..> c0092: `mergeCandidate() calls projectId()`
+- c0083 ..> c0092: `mergeCandidate() calls record()`
+- c0083 ..> c0092: `neighborhoodMatches() calls entityMatchRank()`
+- c0083 ..> c0092: `neighborhoodMatches() calls entitySearchTerms()`
+- c0083 ..> c0092: `parseCorrectionSubmission() calls eligibleCandidate()`
+- c0083 ..> c0092: `parseCorrectionSubmission() calls missingMemoryFields()`
+- c0083 ..> c0092: `parseCorrectionSubmission() calls parseDecision()`
+- c0083 ..> c0092: `parseCorrectionSubmission() calls reusableMergeComposition()`
+- c0083 ..> c0092: `parseCorrectionSubmission() calls validateMergeAttachmentCorrection()`
+- c0083 ..> c0092: `pauseCandidate() calls scrubError()`
+- c0083 ..> c0092: `planLinkReviews() calls appendSubmissionRejection()`
+- c0083 ..> c0092: `planLinkReviews() calls boundedSubmissionRejections()`
+- c0083 ..> c0092: `planLinkReviews() calls citedEntryIds()`
+- c0083 ..> c0092: `planLinkReviews() calls citedImageConversation()`
+- c0083 ..> c0092: `planLinkReviews() calls evidenceForIds()`
+- c0083 ..> c0092: `planLinkReviews() calls record()`
+- c0083 ..> c0092: `preflightRetirement() calls record()`
+- c0083 ..> c0092: `preflightReuseSelections() calls resolveReuseSelections()`
+- c0083 ..> c0092: `prepareLinkReviews() calls record()`
+- c0083 ..> c0092: `prepareOverlapBatch() calls isFinalOutcome()`
+- c0083 ..> c0092: `prepareOverlapBatch() calls record()`
+- c0083 ..> c0092: `processCandidate() calls isFinalOutcome()`
+- c0083 ..> c0092: `processCandidate() calls record()`
+- c0083 ..> c0092: `processJob() calls isFinalOutcome()`
+- c0083 ..> c0092: `processKnowledgeCheckpoint() calls projectId()`
+- c0083 ..> c0092: `processKnowledgeCheckpoint() calls record()`
+- c0083 ..> c0092: `processOrderedCandidates() calls isFinalOutcome()`
+- c0083 ..> c0092: `processOrderedCandidates() calls record()`
+- c0083 ..> c0092: `processReplacementCheckpoint() calls projectId()`
+- c0083 ..> c0092: `processReplacementCheckpoint() calls record()`
+- c0083 ..> c0092: `recordBranchFailure() calls scrubError()`
+- c0083 ..> c0092: `recordCandidateFailure() calls record()`
+- c0083 ..> c0092: `recordCandidateFailure() calls scrubError()`
+- c0083 ..> c0092: `recordLinkReviewFailure() calls record()`
+- c0083 ..> c0092: `refreshLinkReview() calls projectId()`
+- c0083 ..> c0092: `refreshLinkReview() calls record()`
+- c0083 ..> c0092: `resolutionTarget() calls record()`
+- c0083 ..> c0092: `resolveDestination() calls currentProjectId()`
+- c0083 ..> c0092: `resolveDestination() calls projectId()`
+- c0083 ..> c0092: `retireCandidate() calls decisionConflictIds()`
+- c0083 ..> c0092: `retireCandidate() calls record()`
+- c0083 ..> c0092: `reviewExecutionFailure() calls citedEntryIds()`
+- c0083 ..> c0092: `reviewExecutionFailure() calls citedImageConversation()`
+- c0083 ..> c0092: `reviewExecutionFailure() calls correctionOutcomeForModel()`
+- c0083 ..> c0092: `reviewExecutionFailure() calls eligibleEvidenceFor()`
+- c0083 ..> c0092: `reviewExecutionFailure() calls evidenceForIds()`
+- c0083 ..> c0092: `reviewExecutionFailure() calls record()`
+- c0083 ..> c0092: `reviewLinks() calls record()`
+- c0083 ..> c0092: `saveCorrectableFailure() calls record()`
+- c0083 ..> c0092: `saveCorrectableFailure() calls scrubError()`
+- c0083 ..> c0092: `savedCorrectedCandidate() calls reusableMergeComposition()`
+- c0083 ..> c0092: `skipCandidate() calls firstConflictId()`
+- c0083 ..> c0092: `skipCandidate() calls record()`
+- c0083 ..> c0092: `supersedeCandidate() calls decisionConflictIds()`
+- c0083 ..> c0092: `validateDecisionReuse() calls validateReuseItem()`
+- c0083 ..> c0092: `validateDecisionTargets() calls decisionConflictIds()`
+- c0083 ..> c0092: `validateMaintenanceAction() calls missingMemoryFields()`
+- c0083 ..> c0092: `validateResolutionEvidence() calls stringValue()`
+- c0083 ..> c0092: `validateResolutionEvidence() calls trustedAdditionalEntries()`
+- c0083 ..> c0092: `verifyConflictOrigin() calls record()`
+- c0083 ..> c0092: `verifySiblingResourceScope() calls projectId()`
+- c0083 ..> c0092: `verifySiblingResourceScope() calls record()`
+- c0083 ..> c0092: `writeKnowledge() calls applyReuseSelections()`
+- c0083 ..> c0092: `writeKnowledge() calls captureKnowledgePlan()`
+- c0083 ..> c0092: `writeKnowledge() calls record()`
+- c0083 --> c0107: `field getMode`
+- c0083 ..> c0107: `type in enabled`
+- c0083 ..> c0107: `type in ensureWriteAllowed`
+- c0083 ..> c0107: `type in refreshLinkReview`
+- c0083 ..> c0108: `type in advance`
+- c0083 ..> c0108: `type in advanceWatermark`
+- c0083 ..> c0108: `type in checkpoint`
+- c0083 ..> c0108: `type in checkpointBranches`
+- c0083 ..> c0108: `type in checkpointPass`
+- c0083 ..> c0108: `type in enqueue`
+- c0083 ..> c0108: `type in enqueueSnapshot`
+- c0083 ..> c0108: `type in parseCorrectionSubmission`
+- c0083 ..> c0108: `type in policyFor`
+- c0083 ..> c0116: `type in neighborhoodEntities`
+- c0083 ..> c0116: `type in neighborhoodEntity`
+- c0083 ..> c0116: `type in neighborhoodMatches`
+- c0083 ..> c0116: `type in neighborhoodRelationships`
+- c0083 ..> c0118: `type in neighborhoodRelationships`
+- c0083 --> c0123: `field client`
+- c0083 ..> c0123: `type in cancellableClient`
+- c0083 ..> c0125: `type in fieldLimits`
+- c0083 ..> c0125: `type in policyFor`
+- c0083 ..> c0126: `type in cancellableKnowledge`
+- c0083 ..> c0126: `type in isResourceInDestination`
+- c0083 --> c0128: `field readSavedMemory`
+- c0083 ..> c0128: `type in addConflict`
+- c0083 ..> c0128: `type in applyDecision`
+- c0083 ..> c0128: `type in applySupersession`
+- c0083 ..> c0128: `type in decideOverlap`
+- c0083 ..> c0128: `type in equivalentMemory`
+- c0083 ..> c0128: `type in finishSupersession`
+- c0083 ..> c0128: `type in loadOverlaps`
+- c0083 ..> c0128: `type in planConflictReplacement`
+- c0083 ..> c0128: `type in readMaintenanceTargets`
+- c0083 ..> c0128: `type in recordEscalation`
+- c0083 ..> c0128: `type in revisionResources`
+- c0083 ..> c0128: `type in skipCandidate`
+- c0083 ..> c0128: `type in supersedeCandidate`
+- c0083 ..> c0128: `type in validateDecision`
+- c0083 ..> c0128: `type in writeKnowledge`
+- c0083 ..> c0129: `type in createMemory`
+- c0083 --> c0131: `field model`
+- c0083 ..> c0133: `evidenceReadTool() constructs ModelEvidencePage`
+- c0083 ..> c0134: `sourceInspectionTool() constructs ModelReadErrorResult`
+- c0083 ..> c0135: `type in evidenceReadTool`
+- c0083 ..> c0135: `type in sourceInspectionTool`
+- c0083 ..> c0146: `type in destinationProjects`
+- c0083 ..> c0146: `type in planConflictReplacement`
+- c0083 ..> c0146: `type in resolveDestination`
+- c0083 ..> c0146: `type in watermark`
+- c0083 ..> c0147: `applySupersession() calls rejectedHttpError()`
+- c0083 ..> c0147: `connectionUncertainty() calls rejectedHttpStatus()`
+- c0083 ..> c0147: `createMemory() calls rejectedHttpError()`
+- c0083 ..> c0147: `createResolutionReplacement() calls rejectedHttpError()`
+- c0083 ..> c0147: `migrateLegacyLinkReview() calls rejectedHttpStatus()`
+- c0083 ..> c0188: `cancellableKnowledge() calls createCodeArtifact()`
+- c0083 ..> c0188: `cancellableKnowledge() calls createDocument()`
+- c0083 ..> c0188: `cancellableKnowledge() calls createEntity()`
+- c0083 ..> c0188: `cancellableKnowledge() calls createRelationship()`
+- c0083 ..> c0188: `cancellableKnowledge() calls getCodeArtifact()`
+- c0083 ..> c0188: `cancellableKnowledge() calls getDocument()`
+- c0083 ..> c0188: `cancellableKnowledge() calls getEntity()`
+- c0083 ..> c0188: `cancellableKnowledge() calls getEntityMemories()`
+- c0083 ..> c0188: `cancellableKnowledge() calls getFile()`
+- c0083 ..> c0188: `cancellableKnowledge() calls getRelationships()`
+- c0083 ..> c0188: `cancellableKnowledge() calls linkEntityMemory()`
+- c0083 ..> c0188: `cancellableKnowledge() calls linkMemories()`
+- c0083 ..> c0188: `cancellableKnowledge() calls listCodeArtifacts()`
+- c0083 ..> c0188: `cancellableKnowledge() calls listDocuments()`
+- c0083 ..> c0188: `cancellableKnowledge() calls listFiles()`
+- c0083 ..> c0188: `cancellableKnowledge() calls searchEntities()`
+- c0083 ..> c0188: `cancellableKnowledge() calls updateCodeArtifact()`
+- c0083 ..> c0188: `cancellableKnowledge() calls updateDocument()`
+- c0083 ..> c0188: `cancellableKnowledge() calls updateEntity()`
+- c0083 ..> c0188: `cancellableKnowledge() calls updateMemory()`
+- c0083 ..> c0188: `executeResolutionLinks() calls linkMemories()`
+- c0083 ..> c0188: `existingNeighborhood() calls getCodeArtifact()`
+- c0083 ..> c0188: `existingNeighborhood() calls getDocument()`
+- c0083 ..> c0188: `existingNeighborhood() calls listCodeArtifacts()`
+- c0083 ..> c0188: `existingNeighborhood() calls listDocuments()`
+- c0083 ..> c0188: `isResourceInDestination() calls getCodeArtifact()`
+- c0083 ..> c0188: `isResourceInDestination() calls getDocument()`
+- c0083 ..> c0188: `isResourceInDestination() calls getEntity()`
+- c0083 ..> c0188: `linkResolutionEntity() calls linkEntityMemory()`
+- c0083 ..> c0188: `neighborhoodEntity() calls getEntity()`
+- c0083 ..> c0188: `neighborhoodMatches() calls searchEntities()`
+- c0083 ..> c0188: `neighborhoodRelationships() calls getRelationships()`
+- c0083 ..> c0188: `revisionResources() calls getCodeArtifact()`
+- c0083 ..> c0188: `revisionResources() calls getDocument()`
+- c0083 ..> c0188: `revisionResources() calls getEntity()`
+- c0083 ..> c0188: `revisionResources() calls getFile()`
+- c0083 ..> c0188: `updateResolutionReplacement() calls updateMemory()`
+- c0083 ..> c0188: `verifyRequestedMerge() calls getEntity()`
+- c0083 ..> c0191: `applyConflictResolution() calls get()`
+- c0083 ..> c0191: `applySupersession() calls supersede()`
+- c0083 ..> c0191: `cancellableClient() calls create()`
+- c0083 ..> c0191: `cancellableClient() calls createProject()`
+- c0083 ..> c0191: `cancellableClient() calls get()`
+- c0083 ..> c0191: `cancellableClient() calls linkProject()`
+- c0083 ..> c0191: `cancellableClient() calls listProjects()`
+- c0083 ..> c0191: `cancellableClient() calls search()`
+- c0083 ..> c0191: `cancellableClient() calls supersede()`
+- c0083 ..> c0191: `constructor() calls get()`
+- c0083 ..> c0191: `createMemory() calls create()`
+- c0083 ..> c0191: `createResolutionReplacement() calls create()`
+- c0083 ..> c0191: `decideOverlapBatch() calls get()`
+- c0083 ..> c0191: `diagnostics() calls get()`
+- c0083 ..> c0191: `equivalentMemory() calls get()`
+- c0083 ..> c0191: `executeResolutionLinks() calls get()`
+- c0083 ..> c0191: `finishMerge() calls get()`
+- c0083 ..> c0191: `linkResolutionEntity() calls getMemoryEntityIds()`
+- c0083 ..> c0191: `loadOverlaps() calls search()`
+- c0083 ..> c0191: `neighborhoodEntities() calls get()`
+- c0083 ..> c0191: `neighborhoodMatches() calls get()`
+- c0083 ..> c0191: `planLinkReviews() calls get()`
+- c0083 ..> c0191: `previousSupersessionCompleted() calls get()`
+- c0083 ..> c0191: `read() calls get()`
+- c0083 ..> c0191: `readMaintenanceTargets() calls get()`
+- c0083 ..> c0191: `resolveDestination() calls listProjects()`
+- c0083 ..> c0191: `retireCandidate() calls get()`
+- c0083 ..> c0191: `revisionResources() calls get()`
+- c0083 ..> c0191: `revisionResources() calls getMemoryEntityIds()`
+- c0083 ..> c0191: `skipCandidate() calls get()`
+- c0083 ..> c0191: `supersedeCandidate() calls get()`
+- c0083 ..> c0191: `supersessionAlreadyApplied() calls get()`
+- c0083 ..> c0191: `verifyConflictOrigin() calls get()`
+- c0083 ..> c0191: `verifyEnrichmentTargetScope() calls get()`
+- c0083 ..> c0191: `verifyRequestedMerge() calls get()`
+- c0083 ..> c0191: `writeKnowledge() calls get()`
+- c0083 ..> c0195: `fieldLimits() calls fieldLimits()`
+- c0083 --> c0232: `field knowledgeWriter`
+- c0083 ..> c0232: `constructor() constructs KnowledgeWriter`
+- c0083 ..> c0232: `writeKnowledge() calls execute()`
+- c0083 --> c0236: `field logger`
+- c0083 ..> c0238: `checkpointBranch() calls emit()`
+- c0083 ..> c0238: `checkpointOutcome() calls emit()`
+- c0083 ..> c0238: `createMemory() calls emit()`
+- c0083 ..> c0238: `decideOverlap() calls emit()`
+- c0083 ..> c0238: `emit() calls emit()`
+- c0083 ..> c0238: `enqueue() calls emit()`
+- c0083 ..> c0238: `enqueueSnapshot() calls emit()`
+- c0083 ..> c0238: `enqueueSnapshot() calls enqueue()`
+- c0083 ..> c0238: `fieldLimits() calls emit()`
+- c0083 ..> c0238: `loadCandidates() calls emit()`
+- c0083 ..> c0238: `processBranchJob() calls emit()`
+- c0083 ..> c0238: `recordBranchFailure() calls emit()`
+- c0083 ..> c0238: `recordCandidateFailure() calls emit()`
+- c0083 ..> c0238: `runBranchWorker() calls emit()`
+- c0083 ..> c0238: `saveCorrectableFailure() calls emit()`
+- c0083 ..> c0239: `checkpointOutcome() calls correlation()`
+- c0083 ..> c0239: `composeMerge() calls correlation()`
+- c0083 ..> c0239: `createMemory() calls correlation()`
+- c0083 ..> c0239: `decideOverlap() calls correlation()`
+- c0083 ..> c0239: `decideOverlapBatch() calls correlation()`
+- c0083 ..> c0239: `loadCandidates() calls correlation()`
+- c0083 ..> c0239: `planLinkReviews() calls correlation()`
+- c0083 ..> c0239: `processBranchJob() calls correlation()`
+- c0083 ..> c0239: `recordBranchFailure() calls correlation()`
+- c0083 ..> c0239: `recordCandidateFailure() calls correlation()`
+- c0083 ..> c0239: `reviewExecutionFailure() calls correlation()`
+- c0083 ..> c0239: `saveCorrectableFailure() calls correlation()`
+- c0083 ..> c0240: `createMemory() calls replacementMemoryInput()`
+- c0083 ..> c0240: `createResolutionReplacement() calls replacementMemoryInput()`
+- c0083 ..> c0240: `planConflictReplacement() calls replacementMemoryInput()`
+- c0083 ..> c0240: `updateResolutionReplacement() calls replacementMemoryInput()`
+- c0083 ..> c0244: `loadCandidates() calls prepareCapture()`
+- c0083 ..> c0254: `addConflict() calls sanitizeText()`
+- c0083 ..> c0254: `addConflict() calls sanitizeValue()`
+- c0083 ..> c0254: `applySupersession() calls errorMessage()`
+- c0083 ..> c0254: `candidateUncertainty() calls errorMessage()`
+- c0083 ..> c0254: `createMemory() calls errorMessage()`
+- c0083 ..> c0254: `createResolutionReplacement() calls errorMessage()`
+- c0083 ..> c0254: `decideOverlap() calls sanitizeValue()`
+- c0083 ..> c0254: `diagnostics() calls sanitizeText()`
+- c0083 ..> c0254: `emit() calls sanitizeValue()`
+- c0083 ..> c0254: `existingNeighborhood() calls hasSensitiveData()`
+- c0083 ..> c0254: `failConflictResolution() calls errorMessage()`
+- c0083 ..> c0254: `loadCandidates() calls sanitizeText()`
+- c0083 ..> c0254: `loadOverlaps() calls sanitizeValue()`
+- c0083 ..> c0254: `mutate() calls errorMessage()`
+- c0083 ..> c0254: `neighborhoodEntity() calls hasSensitiveData()`
+- c0083 ..> c0254: `neighborhoodRelationships() calls hasSensitiveData()`
+- c0083 ..> c0254: `recordCandidateFailure() calls errorMessage()`
+- c0083 ..> c0254: `recordLinkReviewFailure() calls errorMessage()`
+- c0083 ..> c0254: `refreshLinkReview() calls errorMessage()`
+- c0083 ..> c0254: `rejectConflict() calls sanitizeText()`
+- c0083 ..> c0254: `reviewExecutionFailure() calls errorMessage()`
+- c0083 ..> c0254: `saveCorrectableFailure() calls errorMessage()`
+- c0083 ..> c0254: `skipCandidate() calls sanitizeValue()`
+- c0083 --> c0258: `field queue`
+- c0083 ..> c0258: `addConflict() calls addConflict()`
+- c0083 ..> c0258: `addConflict() calls now()`
+- c0083 ..> c0258: `advance() calls advanceWatermark()`
+- c0083 ..> c0258: `applyConflictResolution() calls updateConflict()`
+- c0083 ..> c0258: `cancellableClient() calls mutate()`
+- c0083 ..> c0258: `cancellableKnowledge() calls mutate()`
+- c0083 ..> c0258: `checkpointBranch() calls withWorkerLock()`
+- c0083 ..> c0258: `checkpointBranches() calls listJobMetadata()`
+- c0083 ..> c0258: `checkpointOutcome() calls checkpoint()`
+- c0083 ..> c0258: `checkpointOutcome() calls getJob()`
+- c0083 ..> c0258: `checkpointPass() calls hasClaimableWork()`
+- c0083 ..> c0258: `composeMerge() calls checkpoint()`
+- c0083 ..> c0258: `composeMerge() calls complete()`
+- c0083 ..> c0258: `constructor() calls complete()`
+- c0083 ..> c0258: `createResolutionReplacement() calls updateConflict()`
+- c0083 ..> c0258: `decideOverlap() calls checkpoint()`
+- c0083 ..> c0258: `decideOverlap() calls complete()`
+- c0083 ..> c0258: `decideOverlapBatch() calls checkpoint()`
+- c0083 ..> c0258: `decideOverlapBatch() calls complete()`
+- c0083 ..> c0258: `diagnostics() calls listJobMetadata()`
+- c0083 ..> c0258: `diagnostics() calls pendingConflicts()`
+- c0083 ..> c0258: `enqueue() calls enqueueSnapshot()`
+- c0083 ..> c0258: `enqueueSnapshot() calls advanceWatermark()`
+- c0083 ..> c0258: `executeLinkReviews() calls getJob()`
+- c0083 ..> c0258: `executeResolutionLinks() calls updateConflict()`
+- c0083 ..> c0258: `failConflictResolution() calls getConflict()`
+- c0083 ..> c0258: `failConflictResolution() calls updateConflict()`
+- c0083 ..> c0258: `loadCandidates() calls checkpoint()`
+- c0083 ..> c0258: `loadCandidates() calls complete()`
+- c0083 ..> c0258: `loadCandidates() calls getJob()`
+- c0083 ..> c0258: `loadCandidates() calls refreshCaptureHistory()`
+- c0083 ..> c0258: `markConflictResolved() calls updateConflict()`
+- c0083 ..> c0258: `ownedConflict() calls getConflict()`
+- c0083 ..> c0258: `pauseCandidate() calls checkpoint()`
+- c0083 ..> c0258: `pauseCandidate() calls getJob()`
+- c0083 ..> c0258: `pendingConflicts() calls pendingConflicts()`
+- c0083 ..> c0258: `planConflictReplacement() calls complete()`
+- c0083 ..> c0258: `planConflictReplacement() calls getJob()`
+- c0083 ..> c0258: `planLinkReviews() calls checkpoint()`
+- c0083 ..> c0258: `planLinkReviews() calls complete()`
+- c0083 ..> c0258: `processBranchJob() calls getJob()`
+- c0083 ..> c0258: `processBranchJob() calls now()`
+- c0083 ..> c0258: `processBranchJob() calls releaseProgress()`
+- c0083 ..> c0258: `processJob() calls checkpoint()`
+- c0083 ..> c0258: `processJob() calls complete()`
+- c0083 ..> c0258: `processJob() calls getJob()`
+- c0083 ..> c0258: `processJob() calls releaseProgress()`
+- c0083 ..> c0258: `processPending() calls checkpoint()`
+- c0083 ..> c0258: `recordBranchFailure() calls cancel()`
+- c0083 ..> c0258: `recordBranchFailure() calls checkpoint()`
+- c0083 ..> c0258: `recordBranchFailure() calls getJob()`
+- c0083 ..> c0258: `recordBranchFailure() calls now()`
+- c0083 ..> c0258: `recordCandidateFailure() calls cancel()`
+- c0083 ..> c0258: `recordCandidateFailure() calls checkpoint()`
+- c0083 ..> c0258: `recordCandidateFailure() calls getJob()`
+- c0083 ..> c0258: `recordEscalation() calls addConflict()`
+- c0083 ..> c0258: `recordLinkReviewFailure() calls getJob()`
+- c0083 ..> c0258: `recordSupersession() calls checkpoint()`
+- c0083 ..> c0258: `recordSupersession() calls updateConflict()`
+- c0083 ..> c0258: `rejectConflict() calls updateConflict()`
+- c0083 ..> c0258: `resolveConflict() calls getConflict()`
+- c0083 ..> c0258: `resolveConflict() calls withWorkerLock()`
+- c0083 ..> c0258: `reviewExecutionFailure() calls checkpoint()`
+- c0083 ..> c0258: `reviewExecutionFailure() calls complete()`
+- c0083 ..> c0258: `runBranchWorker() calls claimNext()`
+- c0083 ..> c0258: `saveCorrectableFailure() calls getJob()`
+- c0083 ..> c0258: `sourceInspectionTool() calls checkpoint()`
+- c0083 ..> c0258: `updateResolutionReplacement() calls updateConflict()`
+- c0083 ..> c0258: `verifyConflictOrigin() calls getJob()`
+- c0083 ..> c0258: `watermark() calls getWatermark()`
+- c0083 ..> c0262: `type in addConflict`
+- c0083 ..> c0262: `type in applyConflictResolution`
+- c0083 ..> c0262: `type in createResolutionReplacement`
+- c0083 ..> c0262: `type in executeResolutionLinks`
+- c0083 ..> c0262: `type in linkResolutionEntity`
+- c0083 ..> c0262: `type in ownedConflict`
+- c0083 ..> c0262: `type in planConflictReplacement`
+- c0083 ..> c0262: `type in rejectConflict`
+- c0083 ..> c0262: `type in resolutionTarget`
+- c0083 ..> c0262: `type in selectResolutionEvidence`
+- c0083 ..> c0262: `type in updateResolutionReplacement`
+- c0083 ..> c0262: `type in validateResolutionEvidence`
+- c0083 ..> c0262: `type in verifyConflictOrigin`
+- c0083 --> c0266: `field identity`
+- c0083 ..> c0267: `type in addConflict`
+- c0083 ..> c0267: `type in applyDecision`
+- c0083 ..> c0267: `type in applySupersession`
+- c0083 ..> c0267: `type in checkpointOutcome`
+- c0083 ..> c0267: `type in composeMerge`
+- c0083 ..> c0267: `type in correctCandidateFailures`
+- c0083 ..> c0267: `type in correlation`
+- c0083 ..> c0267: `type in createMemory`
+- c0083 ..> c0267: `type in decideOverlap`
+- c0083 ..> c0267: `type in decideOverlapBatch`
+- c0083 ..> c0267: `type in ensureModelCallAllowed`
+- c0083 ..> c0267: `type in equivalentMemory`
+- c0083 ..> c0267: `type in evidenceReadTool`
+- c0083 ..> c0267: `type in executeLinkReview`
+- c0083 ..> c0267: `type in executeLinkReviews`
+- c0083 ..> c0267: `type in existingNeighborhood`
+- c0083 ..> c0267: `type in finishMerge`
+- c0083 ..> c0267: `type in finishReviewedSupersession`
+- c0083 ..> c0267: `type in finishSupersession`
+- c0083 ..> c0267: `type in loadCandidates`
+- c0083 ..> c0267: `type in loadOverlaps`
+- c0083 ..> c0267: `type in mergeCandidate`
+- c0083 ..> c0267: `type in migrateLegacyLinkReview`
+- c0083 ..> c0267: `type in neighborhoodEntities`
+- c0083 ..> c0267: `type in neighborhoodEntity`
+- c0083 ..> c0267: `type in neighborhoodMatches`
+- c0083 ..> c0267: `type in neighborhoodRelationships`
+- c0083 ..> c0267: `type in pauseCandidate`
+- c0083 ..> c0267: `type in planLinkReviews`
+- c0083 ..> c0267: `type in preflightRetirement`
+- c0083 ..> c0267: `type in preflightReuseSelections`
+- c0083 ..> c0267: `type in prepareDestination`
+- c0083 ..> c0267: `type in prepareLinkReviews`
+- c0083 ..> c0267: `type in prepareOverlapBatch`
+- c0083 ..> c0267: `type in previousSupersessionCompleted`
+- c0083 ..> c0267: `type in processBranchJob`
+- c0083 ..> c0267: `type in processCandidate`
+- c0083 ..> c0267: `type in processCandidates`
+- c0083 ..> c0267: `type in processJob`
+- c0083 ..> c0267: `type in processKnowledgeCheckpoint`
+- c0083 ..> c0267: `type in processOrderedCandidates`
+- c0083 ..> c0267: `type in processReplacementCheckpoint`
+- c0083 ..> c0267: `type in readMaintenanceTargets`
+- c0083 ..> c0267: `type in recordBranchFailure`
+- c0083 ..> c0267: `type in recordCandidateFailure`
+- c0083 ..> c0267: `type in recordEscalation`
+- c0083 ..> c0267: `type in recordLinkReviewFailure`
+- c0083 ..> c0267: `type in refreshLinkReview`
+- c0083 ..> c0267: `type in retireCandidate`
+- c0083 ..> c0267: `type in reviewExecutionFailure`
+- c0083 ..> c0267: `type in reviewLinks`
+- c0083 ..> c0267: `type in saveCorrectableFailure`
+- c0083 ..> c0267: `type in skipCandidate`
+- c0083 ..> c0267: `type in sourceInspectionTool`
+- c0083 ..> c0267: `type in supersedeCandidate`
+- c0083 ..> c0267: `type in supersessionAlreadyApplied`
+- c0083 ..> c0267: `type in verifyEnrichmentTargetScope`
+- c0083 ..> c0267: `type in verifyRequestedMerge`
+- c0083 ..> c0267: `type in verifySiblingResourceScope`
+- c0083 ..> c0267: `type in writeKnowledge`
+- c0083 ..> c0274: `type in recordSupersession`
+- c0083 ..> c0287: `composeMerge() calls trim()`
+- c0083 ..> c0287: `retireCandidate() calls trim()`
+- c0083 ..> c0287: `validateDecisionTargets() calls trim()`
+- c0083 ..> c0296: `decideOverlap() calls captureConversation()`
+- c0083 ..> c0296: `decideOverlapBatch() calls captureConversation()`
+- c0083 ..> c0296: `loadCandidates() calls captureConversation()`
+- c0083 ..> c0296: `planConflictReplacement() calls captureConversation()`
+- c0083 ..> c0296: `planConflictReplacement() calls sanitizeCaptureConversation()`
+- c0083 ..> c0300: `sourceInspectionTool() calls inspect()`
+- c0083 ..> c0300: `sourceInspectionTool() constructs SourceInspector`
+- c0084 --> c0056: `field onActivity`
+- c0084 --> c0107: `field getMode`
+- c0084 --> c0123: `field client`
+- c0084 --> c0131: `field model`
+- c0084 --> c0236: `field logger`
+- c0084 --> c0258: `field queue`
+- c0085 --|> c0075: `inherits`
+- c0086 --> c0121: `field selectedAdditionalEntries`
+- c0087 --> c0060: `field candidate`
+- c0087 --> c0128: `field oldMemory`
+- c0087 --> c0267: `field fakeJob`
+- c0089 --|> c0039: `inherits`
+- c0089 ..> c0060: `type in constructor`
+- c0090 --> c0121: `field additionalEntries`
+- c0092 ..> c0004: `applyReuseSelections() calls set()`
+- c0092 ..> c0004: `assertAttachmentKeysReceipted() calls set()`
+- c0092 ..> c0004: `assertReceiptedAttachmentsRetained() calls set()`
+- c0092 ..> c0004: `executableReuseSlots() calls set()`
+- c0092 ..> c0004: `resolveReuseSelections() calls set()`
+- c0092 ..> c0021: `overlapSearchQuery() calls text()`
+- c0092 ..> c0039: `resolveReuseSelections() constructs CaptureSelectionError`
+- c0092 ..> c0041: `overlapCandidate() calls withContentLength()`
+- c0092 ..> c0053: `type in parseCandidates`
+- c0092 ..> c0054: `type in eligibleCandidate`
+- c0092 ..> c0054: `type in invalidCandidate`
+- c0092 ..> c0054: `type in validCandidate`
+- c0092 ..> c0060: `type in assertReceiptedAttachmentsRetained`
+- c0092 ..> c0060: `type in candidateReuseDependencies`
+- c0092 ..> c0060: `type in captureKnowledgePlan`
+- c0092 ..> c0060: `type in captureProvenance`
+- c0092 ..> c0060: `type in citedEntryIds`
+- c0092 ..> c0060: `type in eligibleCandidate`
+- c0092 ..> c0060: `type in hasCandidateResources`
+- c0092 ..> c0060: `type in memoryInput`
+- c0092 ..> c0060: `type in overlapCandidate`
+- c0092 ..> c0060: `type in overlapSearchQuery`
+- c0092 ..> c0060: `type in populateCandidateResources`
+- c0092 ..> c0060: `type in sharedSourceEvidence`
+- c0092 ..> c0060: `type in sourceEvidence`
+- c0092 ..> c0060: `type in stripMaintenanceEnvelope`
+- c0092 ..> c0060: `type in validateMergeAttachmentCorrection`
+- c0092 ..> c0064: `type in applyEnrichmentDecision`
+- c0092 ..> c0064: `type in applyEquivalentCandidate`
+- c0092 ..> c0064: `type in assertReceiptedAttachmentsRetained`
+- c0092 ..> c0064: `type in citedEntryIds`
+- c0092 ..> c0064: `type in correctedDecisionForOutcome`
+- c0092 ..> c0064: `type in decisionConflictIds`
+- c0092 ..> c0064: `type in decisionWritesKnowledge`
+- c0092 ..> c0064: `type in executableReuseSlots`
+- c0092 ..> c0064: `type in firstConflictId`
+- c0092 ..> c0064: `type in parseDecision`
+- c0092 ..> c0064: `type in pendingReuseDependencies`
+- c0092 ..> c0064: `type in reusableMergeComposition`
+- c0092 ..> c0064: `type in validateMergeAttachmentCorrection`
+- c0092 ..> c0072: `type in reusableMergeComposition`
+- c0092 ..> c0080: `type in executableReuseSlots`
+- c0092 ..> c0080: `type in resolveReuseSelections`
+- c0092 ..> c0080: `type in savedKnowledgeReceiptId`
+- c0092 ..> c0082: `type in executableReuseSlots`
+- c0092 ..> c0082: `type in resolveReuseSelections`
+- c0092 ..> c0082: `type in validateReuseItem`
+- c0092 ..> c0086: `type in conflictResolutionEvidence`
+- c0092 ..> c0088: `applyEnrichmentDecision() constructs InvalidCaptureOutput`
+- c0092 ..> c0088: `applyEquivalentCandidate() constructs InvalidCaptureOutput`
+- c0092 ..> c0088: `assertAttachmentKeysReceipted() constructs InvalidCaptureOutput`
+- c0092 ..> c0088: `assertReceiptedAttachmentsRetained() constructs InvalidCaptureOutput`
+- c0092 ..> c0088: `captureResource() constructs InvalidCaptureOutput`
+- c0092 ..> c0088: `decisionEvidenceIds() constructs InvalidCaptureOutput`
+- c0092 ..> c0088: `decisionMemoryId() constructs InvalidCaptureOutput`
+- c0092 ..> c0088: `decisionMemoryIds() constructs InvalidCaptureOutput`
+- c0092 ..> c0088: `decisionPartial() constructs InvalidCaptureOutput`
+- c0092 ..> c0088: `decisionTargetMemoryId() constructs InvalidCaptureOutput`
+- c0092 ..> c0088: `decisionText() constructs InvalidCaptureOutput`
+- c0092 ..> c0088: `parseCandidates() constructs InvalidCaptureOutput`
+- c0092 ..> c0088: `parseDecision() constructs InvalidCaptureOutput`
+- c0092 ..> c0088: `validateReuseItem() constructs InvalidCaptureOutput`
+- c0092 ..> c0091: `type in resolveReuseSelections`
+- c0092 ..> c0092: `appendSubmissionRejection() calls boundedSubmissionRejections()`
+- c0092 ..> c0092: `assertAttachmentKeysReceipted() calls savedKnowledgeReceiptId()`
+- c0092 ..> c0092: `assertReceiptedAttachmentsRetained() calls savedReceiptSlots()`
+- c0092 ..> c0092: `candidateReuseDependencies() calls hasProtectedTargetMemory()`
+- c0092 ..> c0092: `candidateReuseDependencies() calls pendingReuseDependencies()`
+- c0092 ..> c0092: `candidateReuseDependencies() calls projectId()`
+- c0092 ..> c0092: `candidateReuseDependencies() calls record()`
+- c0092 ..> c0092: `captureEvidenceError() calls record()`
+- c0092 ..> c0092: `captureEvidenceError() calls stringValue()`
+- c0092 ..> c0092: `captureKnowledgePlan() calls captureProvenance()`
+- c0092 ..> c0092: `captureKnowledgePlan() calls resourceInput()`
+- c0092 ..> c0092: `captureResource() calls record()`
+- c0092 ..> c0092: `captureWorkMetadata() calls eligibleEvidenceFor()`
+- c0092 ..> c0092: `captureWorkMetadata() calls newEvidenceIdsSinceProcessed()`
+- c0092 ..> c0092: `citedImageConversation() calls containsImageBlock()`
+- c0092 ..> c0092: `citedImageConversation() calls record()`
+- c0092 ..> c0092: `correctionOutcomeForModel() calls plannedMemoryIds()`
+- c0092 ..> c0092: `correctionOutcomeForModel() calls record()`
+- c0092 ..> c0092: `correctionOutcomeForModel() calls stripCreationInput()`
+- c0092 ..> c0092: `correctionOutcomeForModel() calls unselectedOverlaps()`
+- c0092 ..> c0092: `currentProjectId() calls projectId()`
+- c0092 ..> c0092: `decisionMemoryId() calls projectId()`
+- c0092 ..> c0092: `decisionMemoryIds() calls projectId()`
+- c0092 ..> c0092: `decisionTargetMemoryId() calls projectId()`
+- c0092 ..> c0092: `eligibleCandidate() calls captureEvidenceError()`
+- c0092 ..> c0092: `eligibleCandidate() calls invalidCandidate()`
+- c0092 ..> c0092: `eligibleCandidate() calls populateCandidateResources()`
+- c0092 ..> c0092: `eligibleCandidate() calls record()`
+- c0092 ..> c0092: `eligibleCandidate() calls stringValue()`
+- c0092 ..> c0092: `eligibleCandidate() calls validCandidate()`
+- c0092 ..> c0092: `eligibleCandidate() calls validateMaintenanceCandidateFields()`
+- c0092 ..> c0092: `eligibleCandidate() calls validateMemoryCandidateFields()`
+- c0092 ..> c0092: `entitySearchTerms() calls record()`
+- c0092 ..> c0092: `executableReuseSlots() calls savedKnowledgeReceiptId()`
+- c0092 ..> c0092: `hasProtectedTargetMemory() calls isFinalOutcome()`
+- c0092 ..> c0092: `hasProtectedTargetMemory() calls projectId()`
+- c0092 ..> c0092: `hasProtectedTargetMemory() calls record()`
+- c0092 ..> c0092: `isFinalOutcome() calls record()`
+- c0092 ..> c0092: `memoryInput() calls captureProvenance()`
+- c0092 ..> c0092: `newEvidenceIdsSinceProcessed() calls eligibleEvidenceFor()`
+- c0092 ..> c0092: `newEvidenceIdsSinceProcessed() calls record()`
+- c0092 ..> c0092: `newEvidenceIdsSinceProcessed() calls stringValue()`
+- c0092 ..> c0092: `parseCandidates() calls allocateCandidateId()`
+- c0092 ..> c0092: `parseCandidates() calls eligibleCandidate()`
+- c0092 ..> c0092: `parseCandidates() calls record()`
+- c0092 ..> c0092: `parseCandidates() calls stringValue()`
+- c0092 ..> c0092: `parseDecision() calls applyEnrichmentDecision()`
+- c0092 ..> c0092: `parseDecision() calls applyEquivalentCandidate()`
+- c0092 ..> c0092: `parseDecision() calls decisionEvidenceIds()`
+- c0092 ..> c0092: `parseDecision() calls decisionMemoryId()`
+- c0092 ..> c0092: `parseDecision() calls decisionMemoryIds()`
+- c0092 ..> c0092: `parseDecision() calls decisionPartial()`
+- c0092 ..> c0092: `parseDecision() calls decisionTargetMemoryId()`
+- c0092 ..> c0092: `parseDecision() calls decisionText()`
+- c0092 ..> c0092: `parseDecision() calls record()`
+- c0092 ..> c0092: `pendingReuseDependencies() calls decisionWritesKnowledge()`
+- c0092 ..> c0092: `pendingReuseDependencies() calls executableReuseSlots()`
+- c0092 ..> c0092: `pendingReuseDependencies() calls record()`
+- c0092 ..> c0092: `pendingReuseDependencies() calls savedKnowledgeReceiptId()`
+- c0092 ..> c0092: `plannedMemoryIds() calls projectId()`
+- c0092 ..> c0092: `plannedMemoryIds() calls record()`
+- c0092 ..> c0092: `populateCandidateResources() calls captureResource()`
+- c0092 ..> c0092: `resolveReuseSelections() calls record()`
+- c0092 ..> c0092: `resolveReuseSelections() calls savedKnowledgeReceiptId()`
+- c0092 ..> c0092: `resourceInput() calls record()`
+- c0092 ..> c0092: `reusableMergeComposition() calls decisionConflictIds()`
+- c0092 ..> c0092: `savedKnowledgeReceiptId() calls projectId()`
+- c0092 ..> c0092: `savedKnowledgeReceiptId() calls record()`
+- c0092 ..> c0092: `savedReceiptSlots() calls projectId()`
+- c0092 ..> c0092: `savedReceiptSlots() calls record()`
+- c0092 ..> c0092: `sharedSourceEvidence() calls sourceEvidence()`
+- c0092 ..> c0092: `slimExecutionResult() calls record()`
+- c0092 ..> c0092: `slimExecutionResult() calls stripCreationInput()`
+- c0092 ..> c0092: `snapshotForPersistence() calls clone()`
+- c0092 ..> c0092: `trustedAdditionalEntries() calls record()`
+- c0092 ..> c0092: `trustedAdditionalEntries() calls stringValue()`
+- c0092 ..> c0092: `unselectedOverlaps() calls projectId()`
+- c0092 ..> c0092: `unselectedOverlaps() calls record()`
+- c0092 ..> c0092: `validateMaintenanceCandidateFields() calls stringValue()`
+- c0092 ..> c0092: `validateMemoryCandidateFields() calls missingMemoryFields()`
+- c0092 ..> c0092: `validateMergeAttachmentCorrection() calls assertAttachmentKeysReceipted()`
+- c0092 ..> c0092: `validateMergeAttachmentCorrection() calls assertReceiptedAttachmentsRetained()`
+- c0092 ..> c0092: `validateMergeAttachmentCorrection() calls record()`
+- c0092 ..> c0108: `type in captureCandidateSubmission`
+- c0092 ..> c0108: `type in captureEvidenceError`
+- c0092 ..> c0108: `type in captureWorkMetadata`
+- c0092 ..> c0108: `type in citedImageConversation`
+- c0092 ..> c0108: `type in eligibleCandidate`
+- c0092 ..> c0108: `type in eligibleEvidenceFor`
+- c0092 ..> c0108: `type in evidenceForIds`
+- c0092 ..> c0108: `type in newEvidenceIdsSinceProcessed`
+- c0092 ..> c0108: `type in parseCandidates`
+- c0092 ..> c0108: `type in sharedSourceEvidence`
+- c0092 ..> c0108: `type in snapshotForPersistence`
+- c0092 ..> c0108: `type in sourceEvidence`
+- c0092 ..> c0116: `type in entityMatchRank`
+- c0092 ..> c0121: `type in evidenceForIds`
+- c0092 ..> c0121: `type in sharedSourceEvidence`
+- c0092 ..> c0121: `type in sourceEvidence`
+- c0092 ..> c0121: `type in trustedAdditionalEntries`
+- c0092 ..> c0128: `type in captureKnowledgePlan`
+- c0092 ..> c0130: `type in memoryInput`
+- c0092 ..> c0138: `type in captureCandidateSubmission`
+- c0092 ..> c0146: `type in captureKnowledgePlan`
+- c0092 ..> c0146: `type in captureProvenance`
+- c0092 ..> c0146: `type in currentProjectId`
+- c0092 ..> c0146: `type in memoryInput`
+- c0092 ..> c0191: `applyReuseSelections() calls get()`
+- c0092 ..> c0191: `assertAttachmentKeysReceipted() calls get()`
+- c0092 ..> c0191: `assertReceiptedAttachmentsRetained() calls get()`
+- c0092 ..> c0191: `captureEvidenceError() calls get()`
+- c0092 ..> c0191: `evidenceForIds() calls get()`
+- c0092 ..> c0191: `executableReuseSlots() calls get()`
+- c0092 ..> c0191: `resolveReuseSelections() calls get()`
+- c0092 ..> c0191: `sourceEvidence() calls get()`
+- c0092 ..> c0228: `type in captureKnowledgePlan`
+- c0092 ..> c0254: `boundedSubmissionRejections() calls sanitizeText()`
+- c0092 ..> c0254: `captureEvidenceError() calls isMemoryOperation()`
+- c0092 ..> c0254: `captureEvidenceError() calls sanitizeText()`
+- c0092 ..> c0254: `eligibleEvidenceFor() calls isMemoryOperation()`
+- c0092 ..> c0254: `scrubError() calls errorMessage()`
+- c0092 ..> c0254: `scrubError() calls sanitizeText()`
+- c0092 ..> c0254: `strings() calls sanitizeText()`
+- c0092 ..> c0254: `trustedAdditionalEntries() calls hasSensitiveData()`
+- c0092 ..> c0254: `trustedAdditionalEntries() calls isMemoryOperation()`
+- c0092 ..> c0254: `trustedAdditionalEntries() calls sanitizeText()`
+- c0092 ..> c0267: `type in candidateReuseDependencies`
+- c0092 ..> c0267: `type in pendingReuseDependencies`
+- c0092 ..> c0267: `type in resolveReuseSelections`
+- c0092 ..> c0287: `applyEnrichmentDecision() calls trim()`
+- c0092 ..> c0287: `applyEquivalentCandidate() calls trim()`
+- c0092 ..> c0287: `decisionEvidenceIds() calls trim()`
+- c0092 ..> c0287: `eligibleCandidate() calls trim()`
+- c0092 ..> c0287: `entityMatchRank() calls trim()`
+- c0092 ..> c0287: `entitySearchTerms() calls trim()`
+- c0092 ..> c0287: `parseDecision() calls trim()`
+- c0092 ..> c0287: `stringValue() calls trim()`
+- c0092 ..> c0287: `strings() calls trim()`
+- c0092 ..> c0287: `validateReuseItem() calls trim()`
+- c0092 ..> c0296: `citedImageConversation() calls captureConversation()`
+- c0092 ..> c0296: `snapshotForPersistence() calls sanitizeCaptureSnapshot()`
+- c0092 ..> c0300: `errorMessage() calls inspect()`
+- c0094 --> c0095: `field instance`
+- c0094 --> c0098: `field model`
+- c0094 --> c0102: `field prompts`
+- c0094 --> c0103: `field scopeSource`
+- c0094 --> c0104: `field verbosity`
+- c0094 --> c0107: `field captureMode`
+- c0094 --> c0143: `field scope`
+- c0094 --> c0237: `field logging`
+- c0105 ..> c0018: `writeJson() calls open()`
+- c0105 ..> c0018: `writeJson() calls sync()`
+- c0105 ..> c0083: `resolveLogDirectory() calls resolve()`
+- c0105 ..> c0094: `type in loadForgetfulConfig`
+- c0105 ..> c0096: `type in readJson`
+- c0105 ..> c0096: `type in resolveScope`
+- c0105 ..> c0097: `type in loadForgetfulConfig`
+- c0105 ..> c0098: `type in modelToString`
+- c0105 ..> c0098: `type in parseModel`
+- c0105 ..> c0100: `type in resolveVerbosity`
+- c0105 ..> c0100: `type in updateUserSettings`
+- c0105 ..> c0102: `type in mergePrompts`
+- c0105 ..> c0102: `type in readPromptDirectory`
+- c0105 ..> c0103: `type in resolveScope`
+- c0105 ..> c0104: `type in isVerbosity`
+- c0105 ..> c0104: `type in resolveVerbosity`
+- c0105 ..> c0105: `loadForgetfulConfig() calls asBoolean()`
+- c0105 ..> c0105: `loadForgetfulConfig() calls asPositiveInteger()`
+- c0105 ..> c0105: `loadForgetfulConfig() calls asString()`
+- c0105 ..> c0105: `loadForgetfulConfig() calls defaultAgentDir()`
+- c0105 ..> c0105: `loadForgetfulConfig() calls isFileLogLevel()`
+- c0105 ..> c0105: `loadForgetfulConfig() calls isRecord()`
+- c0105 ..> c0105: `loadForgetfulConfig() calls mergePrompts()`
+- c0105 ..> c0105: `loadForgetfulConfig() calls parseModel()`
+- c0105 ..> c0105: `loadForgetfulConfig() calls projectSettingsPath()`
+- c0105 ..> c0105: `loadForgetfulConfig() calls readJson()`
+- c0105 ..> c0105: `loadForgetfulConfig() calls readPromptDirectory()`
+- c0105 ..> c0105: `loadForgetfulConfig() calls resolveCaptureMode()`
+- c0105 ..> c0105: `loadForgetfulConfig() calls resolveContextLimit()`
+- c0105 ..> c0105: `loadForgetfulConfig() calls resolveLogDirectory()`
+- c0105 ..> c0105: `loadForgetfulConfig() calls resolveRecallConcurrency()`
+- c0105 ..> c0105: `loadForgetfulConfig() calls resolveScope()`
+- c0105 ..> c0105: `loadForgetfulConfig() calls resolveVerbosity()`
+- c0105 ..> c0105: `loadForgetfulConfig() calls userSettingsPath()`
+- c0105 ..> c0105: `parseModel() calls isRecord()`
+- c0105 ..> c0105: `readPlanningPanel() calls isRecord()`
+- c0105 ..> c0105: `readPlanningPanel() calls readJson()`
+- c0105 ..> c0105: `resolveRecallConcurrency() calls isRecallConcurrency()`
+- c0105 ..> c0105: `resolveScope() calls isRecord()`
+- c0105 ..> c0105: `resolveVerbosity() calls isVerbosity()`
+- c0105 ..> c0105: `updateForgetfulConnection() calls isRecord()`
+- c0105 ..> c0105: `updateForgetfulConnection() calls readJson()`
+- c0105 ..> c0105: `updateForgetfulConnection() calls writeJson()`
+- c0105 ..> c0105: `updateUserSettings() calls isRecord()`
+- c0105 ..> c0105: `updateUserSettings() calls readJson()`
+- c0105 ..> c0105: `updateUserSettings() calls writeJson()`
+- c0105 ..> c0105: `userSettingsPath() calls defaultAgentDir()`
+- c0105 ..> c0105: `writeProjectScope() calls projectSettingsPath()`
+- c0105 ..> c0105: `writeProjectScope() calls writeJson()`
+- c0105 ..> c0107: `type in resolveCaptureMode`
+- c0105 ..> c0143: `type in resolveScope`
+- c0105 ..> c0143: `type in writeProjectScope`
+- c0105 ..> c0218: `readJson() calls readFile()`
+- c0105 ..> c0218: `readPromptDirectory() calls readFile()`
+- c0105 ..> c0237: `type in isFileLogLevel`
+- c0105 ..> c0238: `writeJson() calls close()`
+- c0105 ..> c0287: `asString() calls trim()`
+- c0105 ..> c0287: `parseModel() calls trim()`
+- c0105 ..> c0287: `readPromptDirectory() calls trim()`
+- c0105 ..> c0287: `resolveLogDirectory() calls trim()`
+- c0108 --> c0106: `field historySummary`
+- c0108 --> c0107: `field mode`
+- c0108 --> c0121: `field entries`
+- c0108 --> c0143: `field scope`
+- c0108 --> c0146: `field context`
+- c0109 --|> c0110: `inherits`
+- c0110 --|> c0142: `inherits`
 - c0113 --|> c0114: `inherits`
-- c0114 --> c0117: `field entity_type`
-- c0114 --|> c0139: `inherits`
-- c0115 --|> c0116: `inherits`
-- c0116 --|> c0139: `inherits`
-- c0120 ..> c0122: `type in fieldLimits`
-- c0120 --> c0123: `field knowledge`
-- c0120 ..> c0125: `type in get`
-- c0120 ..> c0125: `type in search`
-- c0120 ..> c0126: `type in create`
-- c0120 ..> c0127: `type in create`
-- c0120 ..> c0129: `type in queryMemory`
-- c0120 ..> c0137: `type in createProject`
-- c0120 ..> c0137: `type in linkProject`
-- c0120 ..> c0137: `type in listProjects`
-- c0120 ..> c0138: `type in createProject`
-- c0120 ..> c0141: `type in queryMemory`
-- c0120 ..> c0141: `type in search`
-- c0123 ..> c0106: `type in createCodeArtifact`
-- c0123 ..> c0106: `type in getCodeArtifact`
-- c0123 ..> c0106: `type in updateCodeArtifact`
-- c0123 ..> c0107: `type in createCodeArtifact`
-- c0123 ..> c0107: `type in updateCodeArtifact`
-- c0123 ..> c0108: `type in listCodeArtifacts`
-- c0123 ..> c0110: `type in createDocument`
-- c0123 ..> c0110: `type in getDocument`
-- c0123 ..> c0110: `type in updateDocument`
-- c0123 ..> c0111: `type in createDocument`
-- c0123 ..> c0111: `type in updateDocument`
-- c0123 ..> c0112: `type in listDocuments`
-- c0123 ..> c0113: `type in createEntity`
-- c0123 ..> c0113: `type in getEntity`
-- c0123 ..> c0113: `type in searchEntities`
-- c0123 ..> c0113: `type in updateEntity`
-- c0123 ..> c0114: `type in createEntity`
-- c0123 ..> c0114: `type in updateEntity`
-- c0123 ..> c0115: `type in createRelationship`
-- c0123 ..> c0115: `type in getRelationships`
-- c0123 ..> c0116: `type in createRelationship`
-- c0123 ..> c0119: `type in listFiles`
-- c0123 ..> c0125: `type in updateMemory`
-- c0123 ..> c0127: `type in updateMemory`
-- c0123 ..> c0142: `type in getFile`
-- c0124 --> c0125: `field memory`
-- c0125 --|> c0127: `inherits`
-- c0128 ..> c0133: `type in complete`
-- c0128 ..> c0133: `type in prepareCapture`
-- c0129 --> c0124: `field linked_memories`
-- c0129 --> c0125: `field primary_memories`
-- c0133 --> c0109: `field onConversationCompacted`
-- c0133 --> c0132: `field readTools`
-- c0133 --> c0135: `field submission`
-- c0142 --|> c0119: `inherits`
-- c0143 --> c0137: `field project`
-- c0144 ..> c0144: `rejectedHttpError() calls rejectedHttpStatus()`
-- c0145 --|> c0156: `inherits`
-- c0151 --|> c0152: `inherits`
-- c0152 --> c0147: `field status`
-- c0154 --> c0150: `field criteria`
+- c0114 --|> c0142: `inherits`
+- c0116 --|> c0117: `inherits`
+- c0117 --> c0120: `field entity_type`
+- c0117 --|> c0142: `inherits`
+- c0118 --|> c0119: `inherits`
+- c0119 --|> c0142: `inherits`
+- c0123 ..> c0125: `type in fieldLimits`
+- c0123 --> c0126: `field knowledge`
+- c0123 ..> c0128: `type in get`
+- c0123 ..> c0128: `type in search`
+- c0123 ..> c0129: `type in create`
+- c0123 ..> c0130: `type in create`
+- c0123 ..> c0132: `type in queryMemory`
+- c0123 ..> c0140: `type in createProject`
+- c0123 ..> c0140: `type in linkProject`
+- c0123 ..> c0140: `type in listProjects`
+- c0123 ..> c0141: `type in createProject`
+- c0123 ..> c0144: `type in queryMemory`
+- c0123 ..> c0144: `type in search`
+- c0126 ..> c0109: `type in createCodeArtifact`
+- c0126 ..> c0109: `type in getCodeArtifact`
+- c0126 ..> c0109: `type in updateCodeArtifact`
+- c0126 ..> c0110: `type in createCodeArtifact`
+- c0126 ..> c0110: `type in updateCodeArtifact`
+- c0126 ..> c0111: `type in listCodeArtifacts`
+- c0126 ..> c0113: `type in createDocument`
+- c0126 ..> c0113: `type in getDocument`
+- c0126 ..> c0113: `type in updateDocument`
+- c0126 ..> c0114: `type in createDocument`
+- c0126 ..> c0114: `type in updateDocument`
+- c0126 ..> c0115: `type in listDocuments`
+- c0126 ..> c0116: `type in createEntity`
+- c0126 ..> c0116: `type in getEntity`
+- c0126 ..> c0116: `type in searchEntities`
+- c0126 ..> c0116: `type in updateEntity`
+- c0126 ..> c0117: `type in createEntity`
+- c0126 ..> c0117: `type in updateEntity`
+- c0126 ..> c0118: `type in createRelationship`
+- c0126 ..> c0118: `type in getRelationships`
+- c0126 ..> c0119: `type in createRelationship`
+- c0126 ..> c0122: `type in listFiles`
+- c0126 ..> c0128: `type in updateMemory`
+- c0126 ..> c0130: `type in updateMemory`
+- c0126 ..> c0145: `type in getFile`
+- c0127 --> c0128: `field memory`
+- c0128 --|> c0130: `inherits`
+- c0131 ..> c0136: `type in complete`
+- c0131 ..> c0136: `type in prepareCapture`
+- c0132 --> c0127: `field linked_memories`
+- c0132 --> c0128: `field primary_memories`
+- c0136 --> c0112: `field onConversationCompacted`
+- c0136 --> c0135: `field readTools`
+- c0136 --> c0138: `field submission`
+- c0145 --|> c0122: `inherits`
+- c0146 --> c0140: `field project`
+- c0147 ..> c0147: `rejectedHttpError() calls rejectedHttpStatus()`
+- c0148 --|> c0159: `inherits`
 - c0154 --|> c0155: `inherits`
-- c0155 --> c0158: `field priority`
-- c0155 --> c0160: `field state`
-- c0156 --|> c0155: `inherits`
-- c0157 --> c0145: `field done`
-- c0157 --> c0145: `field next`
-- c0157 --> c0145: `field now`
-- c0161 ..> c0145: `type in groupedTaskOrder`
-- c0161 ..> c0146: `type in sortPlans`
-- c0161 ..> c0149: `type in taskCounts`
-- c0161 ..> c0152: `type in sortPlans`
-- c0161 ..> c0153: `type in mappedProject`
-- c0161 ..> c0156: `type in activeTasks`
-- c0161 ..> c0156: `type in countSegments`
-- c0161 ..> c0156: `type in groupTasks`
-- c0161 ..> c0156: `type in groupedTaskOrder`
-- c0161 ..> c0156: `type in taskCounts`
-- c0161 ..> c0156: `type in taskSegments`
-- c0161 ..> c0157: `type in groupTasks`
-- c0161 ..> c0159: `type in countSegments`
-- c0161 ..> c0159: `type in scaleSegmentCounts`
-- c0161 ..> c0159: `type in taskSegments`
-- c0161 ..> c0161: `displayClaim() calls isUuidClaim()`
-- c0161 ..> c0161: `groupedTaskOrder() calls groupTasks()`
-- c0161 ..> c0161: `taskSegments() calls countSegments()`
-- c0161 ..> c0161: `taskSegments() calls scaleSegmentCounts()`
-- c0161 ..> c0284: `displayClaim() calls trim()`
-- c0161 ..> c0284: `isUuidClaim() calls trim()`
-- c0161 ..> c0284: `shortExternalRef() calls trim()`
-- c0165 --> c0162: `field outcome`
-- c0165 --> c0166: `field state`
-- c0167 ..> c0061: `type in checkpoint`
-- c0167 ..> c0062: `type in checkpoint`
-- c0167 ..> c0105: `type in enqueue`
-- c0167 ..> c0118: `type in resolveConflict`
-- c0170 --> c0137: `field projects`
-- c0170 --|> c0143: `inherits`
-- c0171 --> c0091: `field createCapture`
-- c0171 --> c0091: `field createRecall`
-- c0171 --> c0120: `field client`
-- c0171 --> c0120: `field createCapture`
-- c0171 --> c0120: `field createClient`
-- c0171 --> c0120: `field createRecall`
-- c0171 --> c0167: `field capture`
-- c0171 --> c0167: `field createCapture`
-- c0171 --> c0170: `field resolveWorkContext`
-- c0171 --> c0179: `field createRecall`
-- c0171 --> c0179: `field recall`
-- c0171 --> c0247: `field createCapture`
-- c0171 --> c0247: `field createRecall`
-- c0172 --> c0094: `field config`
-- c0172 --> c0171: `field dependencies`
-- c0172 --> c0174: `field policies`
-- c0175 --> c0091: `field config`
-- c0175 --> c0120: `field client`
-- c0175 --> c0170: `field context`
-- c0175 --> c0179: `field recall`
-- c0175 --> c0235: `field logger`
-- c0175 --> c0247: `field model`
-- c0176 --> c0140: `field scope`
-- c0178 --> c0180: `field runtime`
-- c0178 --> c0278: `field promise`
-- c0178 --> c0278: `field result`
-- c0179 ..> c0118: `type in recall`
-- c0179 ..> c0275: `type in deeper`
-- c0179 ..> c0277: `type in recall`
-- c0179 ..> c0278: `type in deeper`
-- c0179 ..> c0278: `type in recall`
-- c0180 --> c0004: `field activity`
-- c0180 --> c0036: `field planning`
-- c0180 --> c0059: `field captureDeferrals`
-- c0180 --> c0062: `field recoveryResult`
-- c0180 --> c0091: `field config`
-- c0180 --> c0120: `field client`
-- c0180 --> c0166: `field pendingCaptureJobs`
-- c0180 --> c0167: `field capture`
-- c0180 --> c0170: `field context`
-- c0180 --> c0176: `field lastRecall`
-- c0180 --> c0179: `field recall`
-- c0180 --> c0235: `field logger`
-- c0180 --> c0247: `field model`
-- c0180 --> c0255: `field queue`
-- c0182 --> c0163: `field automaticRecalls`
-- c0182 --> c0173: `field pendingQueuedRecall`
-- c0182 --> c0178: `field recallJobs`
-- c0182 --> c0180: `field loading`
-- c0182 --> c0180: `field runtime`
-- c0183 ..> c0004: `collectCaptureFeedback() calls set()`
-- c0183 ..> c0004: `diagnosticCandidateDetail() calls set()`
-- c0183 ..> c0004: `pickMemoryModel() calls refresh()`
-- c0183 ..> c0018: `createForgetfulExtension() calls setPromptActive()`
-- c0183 ..> c0062: `type in captureProcessedJobIds`
-- c0183 ..> c0062: `type in readCaptureOutcome`
-- c0183 ..> c0081: `log() calls emit()`
-- c0183 ..> c0081: `logFailure() calls emit()`
-- c0183 ..> c0081: `readCaptureOutcome() calls diagnostics()`
-- c0183 ..> c0081: `recordRecallActivity() calls emit()`
-- c0183 ..> c0081: `textMessage() calls now()`
-- c0183 ..> c0091: `type in log`
-- c0183 ..> c0091: `type in logFailure`
-- c0183 ..> c0091: `type in makeInstanceId`
-- c0183 ..> c0091: `type in policyText`
-- c0183 ..> c0091: `type in promptSetupEndpoint`
-- c0183 ..> c0095: `type in parseSelection`
-- c0183 ..> c0101: `type in log`
-- c0183 ..> c0118: `type in recallContextEntries`
-- c0183 ..> c0162: `type in automaticCaptureJobOutcome`
-- c0183 ..> c0162: `type in readCaptureOutcome`
-- c0183 ..> c0162: `type in recordCaptureRetry`
-- c0183 ..> c0164: `type in boundedWait`
-- c0183 ..> c0165: `type in automaticCaptureFeedback`
-- c0183 ..> c0165: `type in collectCaptureFeedback`
-- c0183 ..> c0165: `type in recordCaptureRetry`
-- c0183 ..> c0167: `type in readCaptureOutcome`
-- c0183 ..> c0169: `type in collectDiagnosticParts`
-- c0183 ..> c0170: `type in defaultWorkContext`
-- c0183 ..> c0170: `type in discoverWorkContext`
-- c0183 ..> c0170: `type in snapshotWorkContext`
-- c0183 ..> c0172: `type in createForgetfulExtension`
-- c0183 ..> c0174: `type in policyText`
-- c0183 ..> c0176: `type in recallActivitySummary`
-- c0183 ..> c0180: `type in conflictBelongsToActiveBranch`
-- c0183 ..> c0180: `type in readCaptureOutcome`
-- c0183 ..> c0180: `type in recordRecallActivity`
-- c0183 ..> c0181: `type in promptSetupAuthentication`
-- c0183 ..> c0183: `automaticCaptureFeedback() calls captureCount()`
-- c0183 ..> c0183: `automaticCaptureFeedback() calls captureFeedbackParts()`
-- c0183 ..> c0183: `automaticCaptureFeedback() calls collectCaptureFeedback()`
-- c0183 ..> c0183: `automaticCaptureJobOutcome() calls boundedErrorDiagnostic()`
-- c0183 ..> c0183: `automaticCaptureJobOutcome() calls captureFeedbackReason()`
-- c0183 ..> c0183: `automaticRecallTerminalText() calls usefulRecallText()`
-- c0183 ..> c0183: `canonicalRepository() calls qualifiedRepository()`
-- c0183 ..> c0183: `captureFailurePart() calls captureCount()`
-- c0183 ..> c0183: `captureFeedbackParts() calls captureCount()`
-- c0183 ..> c0183: `captureFeedbackParts() calls captureFailurePart()`
-- c0183 ..> c0183: `captureFeedbackParts() calls skippedReasonBreakdown()`
-- c0183 ..> c0183: `collectCaptureFeedback() calls recordCaptureRetry()`
-- c0183 ..> c0183: `collectDiagnosticParts() calls diagnosticCandidateDetail()`
-- c0183 ..> c0183: `createForgetfulExtension() calls logFailure()`
-- c0183 ..> c0183: `createForgetfulExtension() calls notify()`
-- c0183 ..> c0183: `createForgetfulExtension() calls sessionKey()`
-- c0183 ..> c0183: `diagnosticCandidateDetail() calls diagnosticSourceIds()`
-- c0183 ..> c0183: `diagnosticSummary() calls collectDiagnosticParts()`
-- c0183 ..> c0183: `discoverWorkContext() calls canonicalRepository()`
-- c0183 ..> c0183: `discoverWorkContext() calls defaultWorkContext()`
-- c0183 ..> c0183: `latestBranchUserEntry() calls messageContentText()`
-- c0183 ..> c0183: `latestContextUserPrompt() calls messageContentText()`
-- c0183 ..> c0183: `log() calls notify()`
-- c0183 ..> c0183: `logFailure() calls boundedErrorDiagnostic()`
-- c0183 ..> c0183: `logFailure() calls log()`
-- c0183 ..> c0183: `pickMemoryModel() calls parseSelection()`
-- c0183 ..> c0183: `promptSetupAuthentication() calls notify()`
-- c0183 ..> c0183: `promptSetupEndpoint() calls notify()`
-- c0183 ..> c0183: `promptSetupEndpoint() calls setupEndpointSuggestion()`
-- c0183 ..> c0183: `readCaptureOutcome() calls automaticCaptureJobOutcome()`
-- c0183 ..> c0183: `recallContextEntries() calls messageContentText()`
-- c0183 ..> c0183: `recordRecallActivity() calls log()`
-- c0183 ..> c0183: `recordRecallActivity() calls recallActivitySummary()`
-- c0183 ..> c0183: `savedRecallResultText() calls usefulRecallText()`
-- c0183 ..> c0184: `createForgetfulExtension() calls registerForegroundTool()`
-- c0183 ..> c0188: `collectCaptureFeedback() calls get()`
-- c0183 ..> c0188: `diagnosticCandidateDetail() calls get()`
-- c0183 ..> c0188: `log() calls get()`
-- c0183 ..> c0188: `logFailure() calls get()`
-- c0183 ..> c0250: `pickMemoryModel() calls availableMemoryModels()`
-- c0183 ..> c0250: `pickMemoryModel() calls modelLabel()`
-- c0183 ..> c0250: `pickMemoryModel() calls modelSelectionFromModel()`
-- c0183 ..> c0251: `automaticCaptureJobOutcome() calls sanitizeText()`
-- c0183 ..> c0251: `automaticRecallTerminalText() calls sanitizeText()`
-- c0183 ..> c0251: `boundedErrorDiagnostic() calls sanitizeText()`
-- c0183 ..> c0251: `captureFeedbackReason() calls sanitizeText()`
-- c0183 ..> c0251: `captureJobId() calls sanitizeText()`
-- c0183 ..> c0251: `captureProcessedJobIds() calls sanitizeText()`
-- c0183 ..> c0251: `diagnosticCandidateDetail() calls sanitizeText()`
-- c0183 ..> c0251: `diagnosticSourceIds() calls sanitizeText()`
-- c0183 ..> c0251: `log() calls sanitizeText()`
-- c0183 ..> c0251: `recallActivitySummary() calls sanitizeText()`
-- c0183 ..> c0251: `recallContextEntries() calls sanitizeText()`
-- c0183 ..> c0251: `recordRecallActivity() calls sanitizeText()`
-- c0183 ..> c0251: `usefulRecallText() calls sanitizeText()`
-- c0183 ..> c0278: `type in automaticRecallResultStatus`
-- c0183 ..> c0278: `type in automaticRecallTerminalText`
-- c0183 ..> c0278: `type in recordRecallActivity`
-- c0183 ..> c0278: `type in savedRecallResultText`
-- c0183 ..> c0278: `type in usefulRecallText`
-- c0183 ..> c0284: `canonicalRepository() calls trim()`
-- c0183 ..> c0284: `captureFeedbackReason() calls trim()`
-- c0183 ..> c0284: `createForgetfulExtension() calls trim()`
-- c0183 ..> c0284: `promptSetupAuthentication() calls trim()`
-- c0183 ..> c0284: `promptSetupEndpoint() calls trim()`
-- c0183 ..> c0284: `recallContextEntries() calls trim()`
-- c0183 ..> c0284: `setupEndpointSuggestion() calls trim()`
-- c0183 ..> c0284: `usefulRecallText() calls trim()`
-- c0183 ..> c0285: `qualifiedRepository() calls repositoryName()`
-- c0185 ..> c0106: `type in createCodeArtifact`
-- c0185 ..> c0106: `type in getCodeArtifact`
-- c0185 ..> c0107: `type in createCodeArtifact`
-- c0185 ..> c0107: `type in updateCodeArtifact`
-- c0185 ..> c0108: `type in listCodeArtifacts`
-- c0185 ..> c0110: `type in createDocument`
-- c0185 ..> c0110: `type in getDocument`
-- c0185 ..> c0111: `type in createDocument`
-- c0185 ..> c0111: `type in updateDocument`
-- c0185 ..> c0112: `type in listDocuments`
-- c0185 ..> c0113: `type in createEntity`
-- c0185 ..> c0113: `type in getEntity`
-- c0185 ..> c0113: `type in searchEntities`
-- c0185 ..> c0114: `type in createEntity`
-- c0185 ..> c0114: `type in updateEntity`
-- c0185 ..> c0115: `type in getRelationships`
-- c0185 ..> c0116: `type in createRelationship`
-- c0185 ..> c0119: `type in listFiles`
-- c0185 ..|> c0123: `implements`
-- c0185 --> c0125: `field parseMemory`
-- c0185 ..> c0125: `type in constructor`
-- c0185 ..> c0127: `type in updateMemory`
-- c0185 ..> c0142: `type in getFile`
-- c0185 --> c0186: `field request`
-- c0185 ..> c0186: `type in constructor`
-- c0185 ..> c0187: `createCodeArtifact() calls artifact()`
-- c0185 ..> c0187: `createDocument() calls document()`
-- c0185 ..> c0187: `createEntity() calls entity()`
-- c0185 ..> c0187: `createRelationship() calls relationship()`
-- c0185 ..> c0187: `createRelationship() calls requestSegment()`
-- c0185 ..> c0187: `getCodeArtifact() calls artifact()`
-- c0185 ..> c0187: `getCodeArtifact() calls requestSegment()`
-- c0185 ..> c0187: `getDocument() calls document()`
-- c0185 ..> c0187: `getDocument() calls requestSegment()`
-- c0185 ..> c0187: `getEntity() calls entity()`
-- c0185 ..> c0187: `getEntity() calls requestSegment()`
-- c0185 ..> c0187: `getEntityMemories() calls id()`
-- c0185 ..> c0187: `getEntityMemories() calls object()`
-- c0185 ..> c0187: `getEntityMemories() calls records()`
-- c0185 ..> c0187: `getEntityMemories() calls requestSegment()`
-- c0185 ..> c0187: `getEntityMemories() calls text()`
-- c0185 ..> c0187: `getFile() calls fileSummary()`
-- c0185 ..> c0187: `getFile() calls object()`
-- c0185 ..> c0187: `getFile() calls requestSegment()`
-- c0185 ..> c0187: `getFile() calls text()`
-- c0185 ..> c0187: `getRelationships() calls records()`
-- c0185 ..> c0187: `getRelationships() calls requestSegment()`
-- c0185 ..> c0187: `linkEntityMemory() calls object()`
-- c0185 ..> c0187: `linkEntityMemory() calls requestSegment()`
-- c0185 ..> c0187: `linkMemories() calls ids()`
-- c0185 ..> c0187: `linkMemories() calls object()`
-- c0185 ..> c0187: `linkMemories() calls requestSegment()`
-- c0185 ..> c0187: `listCodeArtifacts() calls projectPath()`
-- c0185 ..> c0187: `listCodeArtifacts() calls records()`
-- c0185 ..> c0187: `listCodeArtifacts() calls summary()`
-- c0185 ..> c0187: `listDocuments() calls projectPath()`
-- c0185 ..> c0187: `listDocuments() calls records()`
-- c0185 ..> c0187: `listDocuments() calls summary()`
-- c0185 ..> c0187: `listFiles() calls projectPath()`
-- c0185 ..> c0187: `listFiles() calls records()`
-- c0185 ..> c0187: `searchEntities() calls records()`
-- c0185 ..> c0187: `unlinkMemories() calls object()`
-- c0185 ..> c0187: `unlinkMemories() calls requestSegment()`
-- c0185 ..> c0187: `updateCodeArtifact() calls artifact()`
-- c0185 ..> c0187: `updateCodeArtifact() calls requestSegment()`
-- c0185 ..> c0187: `updateDocument() calls document()`
-- c0185 ..> c0187: `updateDocument() calls requestSegment()`
-- c0185 ..> c0187: `updateEntity() calls entity()`
-- c0185 ..> c0187: `updateEntity() calls requestSegment()`
-- c0185 ..> c0187: `updateMemory() calls requestSegment()`
-- c0185 ..> c0192: `createCodeArtifact() calls request()`
-- c0185 ..> c0192: `createDocument() calls request()`
-- c0185 ..> c0192: `createEntity() calls request()`
-- c0185 ..> c0192: `createRelationship() calls request()`
-- c0185 ..> c0192: `getCodeArtifact() calls request()`
-- c0185 ..> c0192: `getDocument() calls request()`
-- c0185 ..> c0192: `getEntity() calls request()`
-- c0185 ..> c0192: `getEntityMemories() calls request()`
-- c0185 ..> c0192: `getFile() calls request()`
-- c0185 ..> c0192: `getRelationships() calls request()`
-- c0185 ..> c0192: `linkEntityMemory() calls request()`
-- c0185 ..> c0192: `linkMemories() calls request()`
-- c0185 ..> c0192: `listCodeArtifacts() calls request()`
-- c0185 ..> c0192: `listDocuments() calls request()`
-- c0185 ..> c0192: `listFiles() calls request()`
-- c0185 ..> c0192: `searchEntities() calls request()`
-- c0185 ..> c0192: `unlinkMemories() calls request()`
-- c0185 ..> c0192: `updateCodeArtifact() calls request()`
-- c0185 ..> c0192: `updateDocument() calls request()`
-- c0185 ..> c0192: `updateEntity() calls request()`
-- c0185 ..> c0192: `updateMemory() calls request()`
-- c0185 ..> c0193: `getFile() constructs ForgetfulSchemaError`
-- c0185 ..> c0193: `linkEntityMemory() constructs ForgetfulSchemaError`
-- c0185 ..> c0193: `linkMemories() constructs ForgetfulSchemaError`
-- c0185 ..> c0193: `unlinkMemories() constructs ForgetfulSchemaError`
-- c0185 ..> c0195: `linkMemories() calls parseMemory()`
-- c0185 ..> c0195: `updateMemory() calls parseMemory()`
-- c0187 ..> c0106: `type in artifact`
-- c0187 ..> c0107: `type in resourceBody`
-- c0187 ..> c0108: `type in summary`
-- c0187 ..> c0110: `type in document`
-- c0187 ..> c0111: `type in resourceBody`
-- c0187 ..> c0112: `type in summary`
-- c0187 ..> c0113: `type in entity`
-- c0187 ..> c0114: `type in entityBody`
-- c0187 ..> c0115: `type in relationship`
-- c0187 ..> c0116: `type in relationshipBody`
-- c0187 ..> c0119: `type in fileSummary`
-- c0187 ..> c0139: `type in provenance`
-- c0187 ..> c0187: `artifact() calls id()`
-- c0187 ..> c0187: `artifact() calls object()`
-- c0187 ..> c0187: `artifact() calls resourceBody()`
-- c0187 ..> c0187: `document() calls id()`
-- c0187 ..> c0187: `document() calls object()`
-- c0187 ..> c0187: `document() calls resourceBody()`
-- c0187 ..> c0187: `entity() calls entityBody()`
-- c0187 ..> c0187: `entity() calls id()`
-- c0187 ..> c0187: `entity() calls object()`
-- c0187 ..> c0187: `entityBody() calls ids()`
-- c0187 ..> c0187: `entityBody() calls object()`
-- c0187 ..> c0187: `entityBody() calls provenance()`
-- c0187 ..> c0187: `entityBody() calls strings()`
-- c0187 ..> c0187: `entityBody() calls text()`
-- c0187 ..> c0187: `fileSummary() calls id()`
-- c0187 ..> c0187: `fileSummary() calls object()`
-- c0187 ..> c0187: `fileSummary() calls strings()`
-- c0187 ..> c0187: `fileSummary() calls text()`
-- c0187 ..> c0187: `memoryMetadata() calls ids()`
-- c0187 ..> c0187: `memoryMetadata() calls provenance()`
-- c0187 ..> c0187: `provenance() calls strings()`
-- c0187 ..> c0187: `provenance() calls text()`
-- c0187 ..> c0187: `records() calls object()`
-- c0187 ..> c0187: `relationship() calls id()`
-- c0187 ..> c0187: `relationship() calls object()`
-- c0187 ..> c0187: `relationship() calls relationshipBody()`
-- c0187 ..> c0187: `relationshipBody() calls id()`
-- c0187 ..> c0187: `relationshipBody() calls object()`
-- c0187 ..> c0187: `relationshipBody() calls provenance()`
-- c0187 ..> c0187: `relationshipBody() calls text()`
-- c0187 ..> c0187: `resourceBody() calls id()`
-- c0187 ..> c0187: `resourceBody() calls object()`
-- c0187 ..> c0187: `resourceBody() calls provenance()`
-- c0187 ..> c0187: `resourceBody() calls strings()`
-- c0187 ..> c0187: `resourceBody() calls text()`
-- c0187 ..> c0187: `summary() calls id()`
-- c0187 ..> c0187: `summary() calls object()`
-- c0187 ..> c0187: `summary() calls provenance()`
-- c0187 ..> c0187: `summary() calls strings()`
-- c0187 ..> c0187: `summary() calls text()`
-- c0187 ..> c0193: `entityBody() constructs ForgetfulSchemaError`
-- c0187 ..> c0193: `fileSummary() constructs ForgetfulSchemaError`
-- c0187 ..> c0193: `id() constructs ForgetfulSchemaError`
-- c0187 ..> c0193: `ids() constructs ForgetfulSchemaError`
-- c0187 ..> c0193: `object() constructs ForgetfulSchemaError`
-- c0187 ..> c0193: `records() constructs ForgetfulSchemaError`
-- c0187 ..> c0193: `strings() constructs ForgetfulSchemaError`
-- c0187 ..> c0193: `text() constructs ForgetfulSchemaError`
-- c0187 ..> c0284: `text() calls trim()`
-- c0188 ..|> c0120: `implements`
-- c0188 ..> c0125: `type in get`
-- c0188 ..> c0125: `type in search`
-- c0188 ..> c0126: `type in create`
-- c0188 ..> c0127: `type in create`
-- c0188 ..> c0129: `type in queryMemory`
-- c0188 ..> c0137: `type in appendUniqueProjects`
-- c0188 ..> c0137: `type in createProject`
-- c0188 ..> c0137: `type in linkProject`
-- c0188 ..> c0137: `type in listProjects`
-- c0188 ..> c0137: `type in parseProjectsPage`
-- c0188 ..> c0138: `type in createProject`
-- c0188 ..> c0141: `type in queryMemory`
-- c0188 ..> c0141: `type in search`
-- c0188 ..> c0187: `get() calls requestSegment()`
-- c0188 ..> c0187: `getMemoryEntityIds() calls requestSegment()`
-- c0188 ..> c0187: `obsolete() calls requestSegment()`
-- c0188 ..> c0188: `linkProject() calls validId()`
-- c0188 ..> c0188: `listProjects() calls appendUniqueProjects()`
-- c0188 ..> c0188: `supersede() calls obsolete()`
-- c0188 --|> c0192: `inherits`
-- c0188 ..> c0192: `create() calls request()`
-- c0188 ..> c0192: `createProject() calls request()`
-- c0188 ..> c0192: `get() calls request()`
-- c0188 ..> c0192: `getMemoryEntityIds() calls request()`
-- c0188 ..> c0192: `linkProject() calls request()`
-- c0188 ..> c0192: `obsolete() calls request()`
-- c0188 ..> c0192: `queryMemory() calls request()`
-- c0188 ..> c0192: `search() calls request()`
-- c0188 ..> c0193: `appendUniqueProjects() constructs ForgetfulSchemaError`
-- c0188 ..> c0193: `create() constructs ForgetfulSchemaError`
-- c0188 ..> c0193: `getMemoryEntityIds() constructs ForgetfulSchemaError`
-- c0188 ..> c0193: `listProjects() constructs ForgetfulSchemaError`
-- c0188 ..> c0193: `obsolete() constructs ForgetfulSchemaError`
-- c0188 ..> c0193: `parseProjectsPage() constructs ForgetfulSchemaError`
-- c0188 ..> c0195: `create() calls integerArray()`
-- c0188 ..> c0195: `create() calls isObject()`
-- c0188 ..> c0195: `create() calls requiredInteger()`
-- c0188 ..> c0195: `createProject() calls parseProject()`
-- c0188 ..> c0195: `createProject() calls projectText()`
-- c0188 ..> c0195: `get() calls parseMemory()`
-- c0188 ..> c0195: `getMemoryEntityIds() calls directEntityId()`
-- c0188 ..> c0195: `getMemoryEntityIds() calls isObject()`
-- c0188 ..> c0195: `linkProject() calls parseProject()`
-- c0188 ..> c0195: `obsolete() calls isObject()`
-- c0188 ..> c0195: `parseProjectsPage() calls isObject()`
-- c0188 ..> c0195: `parseProjectsPage() calls parseProject()`
-- c0188 ..> c0195: `queryMemory() calls defaultWhenOmitted()`
-- c0188 ..> c0195: `queryMemory() calls parseSearchPayload()`
-- c0188 ..> c0195: `queryMemory() calls searchBody()`
-- c0188 ..> c0195: `search() calls flattenSearchResult()`
-- c0188 ..> c0195: `search() calls parseSearchPayload()`
-- c0188 ..> c0195: `search() calls searchBody()`
-- c0188 ..> c0285: `createProject() calls repositoryName()`
-- c0188 ..> c0285: `linkProject() calls repositoryName()`
-- c0192 ..> c0004: `readResponse() calls set()`
-- c0192 ..> c0005: `readResponse() calls read()`
-- c0192 ..> c0122: `type in fieldLimits`
-- c0192 ..> c0188: `readResponse() calls get()`
-- c0192 ..> c0189: `type in constructor`
-- c0192 ..> c0191: `throwResponseError() constructs ForgetfulHttpError`
-- c0192 ..> c0192: `fieldLimits() calls getDeployment()`
-- c0192 ..> c0192: `getDeployment() calls request()`
-- c0192 ..> c0192: `getJson() calls request()`
-- c0192 ..> c0192: `request() calls endpoint()`
-- c0192 ..> c0192: `request() calls fetchImpl()`
-- c0192 ..> c0192: `request() calls readResponse()`
-- c0192 ..> c0192: `request() calls responseByteLimit()`
-- c0192 ..> c0192: `request() calls throwResponseError()`
-- c0192 ..> c0192: `throwResponseError() calls readResponse()`
-- c0192 ..> c0193: `readResponse() constructs ForgetfulSchemaError`
-- c0192 ..> c0194: `request() constructs ForgetfulTimeoutError`
-- c0192 ..> c0195: `constructor() calls localHost()`
-- c0192 ..> c0195: `constructor() calls trimTrailingSlashes()`
-- c0192 ..> c0195: `fieldLimits() calls parseFieldLimits()`
-- c0192 ..> c0195: `request() calls makeAbortError()`
-- c0192 ..> c0195: `request() calls parseJson()`
-- c0192 ..> c0255: `readResponse() calls cancel()`
-- c0195 ..> c0004: `uniqueMemories() calls set()`
-- c0195 ..> c0122: `type in parseFieldLimits`
-- c0195 ..> c0124: `type in parseLinkedMemories`
-- c0195 ..> c0125: `type in flattenSearchResult`
-- c0195 ..> c0125: `type in parseMemory`
-- c0195 ..> c0125: `type in uniqueMemories`
-- c0195 ..> c0129: `type in flattenSearchResult`
-- c0195 ..> c0129: `type in parseSearchPayload`
-- c0195 ..> c0137: `type in parseProject`
-- c0195 ..> c0141: `type in searchBody`
-- c0195 ..> c0187: `parseMemory() calls memoryMetadata()`
-- c0195 ..> c0190: `makeAbortError() constructs ForgetfulAbortError`
-- c0195 ..> c0190: `type in makeAbortError`
-- c0195 ..> c0193: `directEntityId() constructs ForgetfulSchemaError`
-- c0195 ..> c0193: `integerArray() constructs ForgetfulSchemaError`
-- c0195 ..> c0193: `nonNegativeInteger() constructs ForgetfulSchemaError`
-- c0195 ..> c0193: `optionalString() constructs ForgetfulSchemaError`
-- c0195 ..> c0193: `parseJson() constructs ForgetfulSchemaError`
-- c0195 ..> c0193: `parseLinkedMemories() constructs ForgetfulSchemaError`
-- c0195 ..> c0193: `parseMemory() constructs ForgetfulSchemaError`
-- c0195 ..> c0193: `parseProject() constructs ForgetfulSchemaError`
-- c0195 ..> c0193: `parseSearchPayload() constructs ForgetfulSchemaError`
-- c0195 ..> c0193: `requiredInteger() constructs ForgetfulSchemaError`
-- c0195 ..> c0193: `requiredString() constructs ForgetfulSchemaError`
-- c0195 ..> c0193: `stringArray() constructs ForgetfulSchemaError`
-- c0195 ..> c0195: `directEntityId() calls isObject()`
-- c0195 ..> c0195: `directEntityId() calls requiredInteger()`
-- c0195 ..> c0195: `flattenSearchResult() calls uniqueMemories()`
-- c0195 ..> c0195: `parseFieldLimits() calls plainObject()`
-- c0195 ..> c0195: `parseLinkedMemories() calls isObject()`
-- c0195 ..> c0195: `parseLinkedMemories() calls parseMemory()`
-- c0195 ..> c0195: `parseLinkedMemories() calls requiredInteger()`
-- c0195 ..> c0195: `parseMemory() calls integerArray()`
-- c0195 ..> c0195: `parseMemory() calls isObject()`
-- c0195 ..> c0195: `parseMemory() calls nonNegativeInteger()`
-- c0195 ..> c0195: `parseMemory() calls optionalString()`
-- c0195 ..> c0195: `parseMemory() calls requiredInteger()`
-- c0195 ..> c0195: `parseMemory() calls requiredString()`
-- c0195 ..> c0195: `parseMemory() calls stringArray()`
-- c0195 ..> c0195: `parseProject() calls isObject()`
-- c0195 ..> c0195: `parseProject() calls optionalString()`
-- c0195 ..> c0195: `parseProject() calls requiredInteger()`
-- c0195 ..> c0195: `parseProject() calls requiredString()`
-- c0195 ..> c0195: `parseSearchPayload() calls isObject()`
-- c0195 ..> c0195: `parseSearchPayload() calls nonNegativeInteger()`
-- c0195 ..> c0195: `parseSearchPayload() calls parseLinkedMemories()`
-- c0195 ..> c0195: `parseSearchPayload() calls parseMemory()`
-- c0195 ..> c0195: `parseSearchPayload() calls requiredString()`
-- c0195 ..> c0195: `searchBody() calls defaultWhenOmitted()`
-- c0195 ..> c0284: `projectText() calls trim()`
-- c0196 --> c0106: `field artifacts`
-- c0196 --> c0110: `field documents`
-- c0196 --> c0119: `field files`
-- c0197 --|> c0198: `inherits`
-- c0197 --> c0199: `field failures`
-- c0198 --> c0125: `field memories`
-- c0198 --> c0140: `field scope`
-- c0200 ..> c0004: `collectRelationships() calls set()`
-- c0200 ..> c0004: `findEntities() calls set()`
-- c0200 ..> c0004: `resolveRelationshipEndpoints() calls set()`
-- c0200 ..> c0106: `type in appendArtifactLines`
-- c0200 ..> c0110: `type in appendDocumentLines`
-- c0200 ..> c0113: `type in appendEntityLines`
-- c0200 ..> c0113: `type in collectEntityMemories`
-- c0200 ..> c0113: `type in collectRelationships`
-- c0200 ..> c0113: `type in findEntities`
-- c0200 ..> c0113: `type in findEntityMemories`
-- c0200 ..> c0113: `type in findRelationships`
-- c0200 ..> c0113: `type in formatExpansion`
-- c0200 ..> c0113: `type in formatRelationships`
-- c0200 ..> c0113: `type in resolveRelationshipEndpoints`
-- c0200 ..> c0115: `type in collectRelationships`
-- c0200 ..> c0115: `type in formatRelationships`
-- c0200 ..> c0115: `type in resolveRelationshipEndpoints`
-- c0200 ..> c0119: `type in appendFileLines`
-- c0200 --> c0123: `field client`
-- c0200 ..> c0123: `type in constructor`
-- c0200 ..> c0185: `collectRelationships() calls getRelationships()`
-- c0200 ..> c0185: `findAttachments() calls getCodeArtifact()`
-- c0200 ..> c0185: `findAttachments() calls getDocument()`
-- c0200 ..> c0185: `findAttachments() calls listFiles()`
-- c0200 ..> c0185: `findEntities() calls getEntity()`
-- c0200 ..> c0185: `findEntities() calls searchEntities()`
-- c0200 ..> c0185: `findEntityMemories() calls getEntityMemories()`
-- c0200 ..> c0185: `resolveRelationshipEndpoints() calls getEntity()`
-- c0200 ..> c0188: `formatRelationships() calls get()`
-- c0200 ..> c0196: `type in findAttachments`
-- c0200 ..> c0196: `type in formatExpansion`
-- c0200 ..> c0197: `type in collectEntityMemories`
-- c0200 ..> c0197: `type in collectRelationships`
-- c0200 ..> c0197: `type in findAttachments`
-- c0200 ..> c0197: `type in findEntities`
-- c0200 ..> c0197: `type in findEntityMemories`
-- c0200 ..> c0197: `type in findRelationships`
-- c0200 ..> c0197: `type in isAllowedEntityMemory`
-- c0200 ..> c0197: `type in resolveRelationshipEndpoints`
-- c0200 ..> c0198: `type in expand`
-- c0200 ..> c0198: `type in formatRelationships`
-- c0200 ..> c0199: `type in emptyExpansion`
-- c0200 ..> c0199: `type in expand`
-- c0200 ..> c0199: `type in formatExpansion`
-- c0200 ..> c0200: `collectEntityMemories() calls isAllowedEntityMemory()`
-- c0200 ..> c0200: `expand() calls emptyExpansion()`
-- c0200 ..> c0200: `expand() calls findAttachments()`
-- c0200 ..> c0200: `expand() calls findEntities()`
-- c0200 ..> c0200: `expand() calls findEntityMemories()`
-- c0200 ..> c0200: `expand() calls findRelationships()`
-- c0200 ..> c0200: `expand() calls formatExpansion()`
-- c0200 ..> c0200: `findEntityMemories() calls collectEntityMemories()`
-- c0200 ..> c0200: `findRelationships() calls collectRelationships()`
-- c0200 ..> c0200: `findRelationships() calls formatRelationships()`
-- c0200 ..> c0200: `findRelationships() calls resolveRelationshipEndpoints()`
-- c0200 ..> c0200: `formatExpansion() calls appendArtifactLines()`
-- c0200 ..> c0200: `formatExpansion() calls appendDocumentLines()`
-- c0200 ..> c0200: `formatExpansion() calls appendEntityLines()`
-- c0200 ..> c0200: `formatExpansion() calls appendFileLines()`
-- c0200 ..> c0200: `formatExpansion() calls appendLinkedMemoryLines()`
-- c0200 ..> c0200: `formatExpansion() calls appendRelationshipLines()`
-- c0200 ..> c0201: `type in constructor`
-- c0200 ..> c0202: `type in appendLinkedMemoryLines`
-- c0200 ..> c0202: `type in collectEntityMemories`
-- c0200 ..> c0202: `type in findEntityMemories`
-- c0200 ..> c0202: `type in formatExpansion`
-- c0200 --> c0203: `field readMemory`
-- c0200 ..> c0203: `type in constructor`
-- c0200 ..> c0204: `type in appendRelationshipLines`
-- c0200 ..> c0204: `type in findRelationships`
-- c0200 ..> c0204: `type in formatExpansion`
-- c0200 ..> c0204: `type in formatRelationships`
-- c0200 ..> c0205: `appendArtifactLines() calls clean()`
-- c0200 ..> c0205: `appendDocumentLines() calls clean()`
-- c0200 ..> c0205: `appendEntityLines() calls clean()`
-- c0200 ..> c0205: `appendFileLines() calls clean()`
-- c0200 ..> c0205: `appendLinkedMemoryLines() calls clean()`
-- c0200 ..> c0205: `appendRelationshipLines() calls clean()`
-- c0200 ..> c0205: `collectEntityMemories() calls validId()`
-- c0200 ..> c0205: `collectRelationships() calls safeCall()`
-- c0200 ..> c0205: `collectRelationships() calls validRelationship()`
-- c0200 ..> c0205: `expand() calls safeCall()`
-- c0200 ..> c0205: `findAttachments() calls inProjectScope()`
-- c0200 ..> c0205: `findAttachments() calls safeCall()`
-- c0200 ..> c0205: `findAttachments() calls validId()`
-- c0200 ..> c0205: `findEntities() calls inEntityScope()`
-- c0200 ..> c0205: `findEntities() calls safeCall()`
-- c0200 ..> c0205: `findEntities() calls validEntity()`
-- c0200 ..> c0205: `findEntityMemories() calls safeCall()`
-- c0200 ..> c0205: `formatRelationships() calls inEntityScope()`
-- c0200 ..> c0205: `isAllowedEntityMemory() calls safeCall()`
-- c0200 ..> c0205: `isAllowedEntityMemory() calls validMemory()`
-- c0200 ..> c0205: `resolveRelationshipEndpoints() calls safeCall()`
-- c0200 ..> c0205: `resolveRelationshipEndpoints() calls validEntity()`
-- c0200 ..> c0251: `expand() calls errorMessage()`
-- c0200 ..> c0284: `findEntities() calls trim()`
-- c0201 --> c0203: `field readMemory`
-- c0202 --> c0113: `field entity`
-- c0204 --> c0113: `field source`
-- c0204 --> c0113: `field target`
-- c0204 --> c0115: `field relationship`
-- c0205 ..> c0113: `type in inEntityScope`
-- c0205 ..> c0113: `type in validEntity`
-- c0205 ..> c0115: `type in validRelationship`
-- c0205 ..> c0125: `type in validMemory`
-- c0205 ..> c0140: `type in inEntityScope`
-- c0205 ..> c0140: `type in inProjectScope`
-- c0205 ..> c0197: `type in safeCall`
-- c0205 ..> c0205: `inEntityScope() calls validId()`
-- c0205 ..> c0205: `inProjectScope() calls validId()`
-- c0205 ..> c0205: `validEntity() calls validId()`
-- c0205 ..> c0205: `validMemory() calls validId()`
-- c0205 ..> c0205: `validRelationship() calls validId()`
-- c0205 ..> c0251: `clean() calls sanitizeText()`
-- c0205 ..> c0251: `safeCall() calls errorMessage()`
-- c0205 ..> c0251: `safeCall() calls sanitizeText()`
-- c0205 ..> c0284: `validRelationship() calls trim()`
-- c0206 --> c0120: `field client`
-- c0206 --> c0123: `field knowledge`
-- c0206 --> c0207: `field request`
-- c0206 --> c0208: `field context`
-- c0208 --> c0140: `field scope`
-- c0209 --> c0142: `field file`
-- c0209 --> c0213: `field content`
-- c0209 --> c0214: `field content`
-- c0210 --> c0120: `field client`
-- c0210 --> c0123: `field knowledge`
-- c0210 --> c0208: `field context`
-- c0210 --> c0211: `field request`
-- c0215 ..> c0106: `type in page`
-- c0215 ..> c0110: `type in page`
-- c0215 ..> c0113: `type in assertReadEntity`
-- c0215 ..> c0113: `type in entityInProject`
-- c0215 ..> c0113: `type in hydrateEntities`
-- c0215 ..> c0113: `type in inEntityProject`
-- c0215 ..> c0117: `type in isEntityType`
-- c0215 ..> c0120: `type in assertReadMemory`
-- c0215 ..> c0120: `type in createMemory`
-- c0215 ..> c0120: `type in executeKnowledgeRead`
-- c0215 ..> c0120: `type in executeKnowledgeWrite`
-- c0215 ..> c0120: `type in memoryInProject`
-- c0215 ..> c0120: `type in resolveWriteProject`
-- c0215 ..> c0120: `type in rich`
-- c0215 ..> c0123: `type in assertReadEntity`
-- c0215 ..> c0123: `type in createCodeArtifact`
-- c0215 ..> c0123: `type in createDocument`
-- c0215 ..> c0123: `type in createEntity`
-- c0215 ..> c0123: `type in entityInProject`
-- c0215 ..> c0123: `type in hydrateEntities`
-- c0215 ..> c0123: `type in requireReadKnowledge`
-- c0215 ..> c0123: `type in rich`
-- c0215 ..> c0123: `type in validateAttachments`
-- c0215 ..> c0125: `type in assertReadMemory`
-- c0215 ..> c0125: `type in inMemoryProject`
-- c0215 ..> c0125: `type in memoryInProject`
-- c0215 ..> c0125: `type in replacementMemory`
-- c0215 ..> c0139: `type in updateProvenance`
-- c0215 ..> c0142: `type in fileContent`
-- c0215 ..> c0185: `assertReadEntity() calls getEntity()`
-- c0215 ..> c0185: `createCodeArtifact() calls createCodeArtifact()`
-- c0215 ..> c0185: `createDocument() calls createDocument()`
-- c0215 ..> c0185: `createEntity() calls createEntity()`
-- c0215 ..> c0185: `createRelationship() calls createRelationship()`
-- c0215 ..> c0185: `entityInProject() calls getEntity()`
-- c0215 ..> c0185: `hydrateEntities() calls getEntity()`
-- c0215 ..> c0185: `linkEntityMemory() calls linkEntityMemory()`
-- c0215 ..> c0185: `linkMemories() calls linkMemories()`
-- c0215 ..> c0185: `readCodeArtifact() calls getCodeArtifact()`
-- c0215 ..> c0185: `readCodeArtifacts() calls listCodeArtifacts()`
-- c0215 ..> c0185: `readDocument() calls getDocument()`
-- c0215 ..> c0185: `readDocuments() calls listDocuments()`
-- c0215 ..> c0185: `readEntities() calls searchEntities()`
-- c0215 ..> c0185: `readEntityMemories() calls getEntityMemories()`
-- c0215 ..> c0185: `readFile() calls getFile()`
-- c0215 ..> c0185: `readFiles() calls listFiles()`
-- c0215 ..> c0185: `readRelationships() calls getEntity()`
-- c0215 ..> c0185: `readRelationships() calls getRelationships()`
-- c0215 ..> c0185: `updateCodeArtifact() calls getCodeArtifact()`
-- c0215 ..> c0185: `updateCodeArtifact() calls updateCodeArtifact()`
-- c0215 ..> c0185: `updateDocument() calls getDocument()`
-- c0215 ..> c0185: `updateDocument() calls updateDocument()`
-- c0215 ..> c0185: `updateEntity() calls updateEntity()`
-- c0215 ..> c0185: `updateMemory() calls updateMemory()`
-- c0215 ..> c0185: `validateAttachments() calls getCodeArtifact()`
-- c0215 ..> c0185: `validateAttachments() calls getDocument()`
-- c0215 ..> c0185: `validateAttachments() calls getFile()`
-- c0215 ..> c0188: `assertReadMemory() calls get()`
-- c0215 ..> c0188: `createMemory() calls create()`
-- c0215 ..> c0188: `memoryInProject() calls get()`
-- c0215 ..> c0188: `readEntityMemories() calls get()`
-- c0215 ..> c0188: `readMemories() calls queryMemory()`
-- c0215 ..> c0188: `readProjects() calls listProjects()`
-- c0215 ..> c0188: `replacementMemory() calls create()`
-- c0215 ..> c0188: `replacementMemory() calls get()`
-- c0215 ..> c0188: `resolveWriteProject() calls listProjects()`
-- c0215 ..> c0188: `supersedeMemory() calls supersede()`
-- c0215 ..> c0206: `type in readCodeArtifact`
-- c0215 ..> c0206: `type in readCodeArtifacts`
-- c0215 ..> c0206: `type in readDocument`
-- c0215 ..> c0206: `type in readDocuments`
-- c0215 ..> c0206: `type in readEntities`
-- c0215 ..> c0206: `type in readEntity`
-- c0215 ..> c0206: `type in readEntityMemories`
-- c0215 ..> c0206: `type in readFile`
-- c0215 ..> c0206: `type in readFiles`
-- c0215 ..> c0206: `type in readMemories`
-- c0215 ..> c0206: `type in readMemory`
-- c0215 ..> c0206: `type in readProjects`
-- c0215 ..> c0206: `type in readRelationships`
-- c0215 ..> c0206: `type in requestedReadProject`
-- c0215 ..> c0206: `type in requireReadKnowledge`
-- c0215 ..> c0207: `type in executeKnowledgeRead`
-- c0215 ..> c0207: `type in validateKnowledgeReadRequest`
-- c0215 ..> c0208: `type in assertReadEntity`
-- c0215 ..> c0208: `type in assertReadMemory`
-- c0215 ..> c0208: `type in createCodeArtifact`
-- c0215 ..> c0208: `type in createDocument`
-- c0215 ..> c0208: `type in createEntity`
-- c0215 ..> c0208: `type in createMemory`
-- c0215 ..> c0208: `type in currentProject`
-- c0215 ..> c0208: `type in effectiveCommit`
-- c0215 ..> c0208: `type in executeKnowledgeRead`
-- c0215 ..> c0208: `type in executeKnowledgeWrite`
-- c0215 ..> c0208: `type in provenance`
-- c0215 ..> c0208: `type in resolveWriteProject`
-- c0215 ..> c0208: `type in updateProvenance`
-- c0215 ..> c0209: `type in createCodeArtifact`
-- c0215 ..> c0209: `type in createDocument`
-- c0215 ..> c0209: `type in createEntity`
-- c0215 ..> c0209: `type in createMemory`
-- c0215 ..> c0209: `type in createRelationship`
-- c0215 ..> c0209: `type in executeKnowledgeRead`
-- c0215 ..> c0209: `type in executeKnowledgeWrite`
-- c0215 ..> c0209: `type in linkEntityMemory`
-- c0215 ..> c0209: `type in linkMemories`
-- c0215 ..> c0209: `type in readCodeArtifact`
-- c0215 ..> c0209: `type in readCodeArtifacts`
-- c0215 ..> c0209: `type in readDocument`
-- c0215 ..> c0209: `type in readDocuments`
-- c0215 ..> c0209: `type in readEntities`
-- c0215 ..> c0209: `type in readEntity`
-- c0215 ..> c0209: `type in readEntityMemories`
-- c0215 ..> c0209: `type in readFile`
-- c0215 ..> c0209: `type in readFiles`
-- c0215 ..> c0209: `type in readMemories`
-- c0215 ..> c0209: `type in readMemory`
-- c0215 ..> c0209: `type in readProjects`
-- c0215 ..> c0209: `type in readRelationships`
-- c0215 ..> c0209: `type in readResult`
-- c0215 ..> c0209: `type in supersedeMemory`
-- c0215 ..> c0209: `type in updateCodeArtifact`
-- c0215 ..> c0209: `type in updateDocument`
-- c0215 ..> c0209: `type in updateEntity`
-- c0215 ..> c0209: `type in updateMemory`
-- c0215 ..> c0209: `type in writeResult`
-- c0215 ..> c0210: `type in createRelationship`
-- c0215 ..> c0210: `type in linkEntityMemory`
-- c0215 ..> c0210: `type in linkMemories`
-- c0215 ..> c0210: `type in replacementMemory`
-- c0215 ..> c0210: `type in supersedeMemory`
-- c0215 ..> c0210: `type in updateCodeArtifact`
-- c0215 ..> c0210: `type in updateDocument`
-- c0215 ..> c0210: `type in updateEntity`
-- c0215 ..> c0210: `type in updateMemory`
-- c0215 ..> c0211: `type in executeKnowledgeWrite`
-- c0215 ..> c0211: `type in validateKnowledgeWriteRequest`
-- c0215 ..> c0212: `type in resolveWriteProject`
-- c0215 ..> c0213: `type in fileContent`
-- c0215 ..> c0214: `type in fileContent`
-- c0215 ..> c0215: `assertReadEntity() calls currentProject()`
-- c0215 ..> c0215: `assertReadEntity() calls inEntityProject()`
-- c0215 ..> c0215: `assertReadMemory() calls currentProject()`
-- c0215 ..> c0215: `assertReadMemory() calls inMemoryProject()`
-- c0215 ..> c0215: `boundedId() calls optionalId()`
-- c0215 ..> c0215: `boundedListPage() calls compactWriteValue()`
-- c0215 ..> c0215: `boundedListPage() calls json()`
-- c0215 ..> c0215: `boundedListPage() calls listPage()`
-- c0215 ..> c0215: `commit() calls optionalText()`
-- c0215 ..> c0215: `compactObjectEntry() calls compactWriteValue()`
-- c0215 ..> c0215: `compactWriteValue() calls compactObjectEntry()`
-- c0215 ..> c0215: `compactWriteValue() calls compactString()`
-- c0215 ..> c0215: `createCodeArtifact() calls beforeMutation()`
-- c0215 ..> c0215: `createCodeArtifact() calls provenance()`
-- c0215 ..> c0215: `createCodeArtifact() calls writeResult()`
-- c0215 ..> c0215: `createDocument() calls beforeMutation()`
-- c0215 ..> c0215: `createDocument() calls provenance()`
-- c0215 ..> c0215: `createDocument() calls writeResult()`
-- c0215 ..> c0215: `createEntity() calls beforeMutation()`
-- c0215 ..> c0215: `createEntity() calls provenance()`
-- c0215 ..> c0215: `createEntity() calls writeResult()`
-- c0215 ..> c0215: `createMemory() calls beforeMutation()`
-- c0215 ..> c0215: `createMemory() calls provenance()`
-- c0215 ..> c0215: `createMemory() calls rich()`
-- c0215 ..> c0215: `createMemory() calls validateAttachments()`
-- c0215 ..> c0215: `createMemory() calls writeResult()`
-- c0215 ..> c0215: `createRelationship() calls beforeMutation()`
-- c0215 ..> c0215: `createRelationship() calls entityInProject()`
-- c0215 ..> c0215: `createRelationship() calls provenance()`
-- c0215 ..> c0215: `createRelationship() calls writeResult()`
-- c0215 ..> c0215: `executeKnowledgeRead() calls currentProject()`
-- c0215 ..> c0215: `executeKnowledgeRead() calls readCodeArtifact()`
-- c0215 ..> c0215: `executeKnowledgeRead() calls readCodeArtifacts()`
-- c0215 ..> c0215: `executeKnowledgeRead() calls readDocument()`
-- c0215 ..> c0215: `executeKnowledgeRead() calls readDocuments()`
-- c0215 ..> c0215: `executeKnowledgeRead() calls readEntities()`
-- c0215 ..> c0215: `executeKnowledgeRead() calls readEntity()`
-- c0215 ..> c0215: `executeKnowledgeRead() calls readEntityMemories()`
-- c0215 ..> c0215: `executeKnowledgeRead() calls readFile()`
-- c0215 ..> c0215: `executeKnowledgeRead() calls readFiles()`
-- c0215 ..> c0215: `executeKnowledgeRead() calls readMemories()`
-- c0215 ..> c0215: `executeKnowledgeRead() calls readMemory()`
-- c0215 ..> c0215: `executeKnowledgeRead() calls readProjects()`
-- c0215 ..> c0215: `executeKnowledgeRead() calls readRelationships()`
-- c0215 ..> c0215: `executeKnowledgeRead() calls validateKnowledgeReadRequest()`
-- c0215 ..> c0215: `executeKnowledgeWrite() calls createCodeArtifact()`
-- c0215 ..> c0215: `executeKnowledgeWrite() calls createDocument()`
-- c0215 ..> c0215: `executeKnowledgeWrite() calls createEntity()`
-- c0215 ..> c0215: `executeKnowledgeWrite() calls createMemory()`
-- c0215 ..> c0215: `executeKnowledgeWrite() calls createRelationship()`
-- c0215 ..> c0215: `executeKnowledgeWrite() calls effectiveCommit()`
-- c0215 ..> c0215: `executeKnowledgeWrite() calls linkEntityMemory()`
-- c0215 ..> c0215: `executeKnowledgeWrite() calls linkMemories()`
-- c0215 ..> c0215: `executeKnowledgeWrite() calls rejectSensitiveInput()`
-- c0215 ..> c0215: `executeKnowledgeWrite() calls resolveWriteProject()`
-- c0215 ..> c0215: `executeKnowledgeWrite() calls rich()`
-- c0215 ..> c0215: `executeKnowledgeWrite() calls supersedeMemory()`
-- c0215 ..> c0215: `executeKnowledgeWrite() calls updateCodeArtifact()`
-- c0215 ..> c0215: `executeKnowledgeWrite() calls updateDocument()`
-- c0215 ..> c0215: `executeKnowledgeWrite() calls updateEntity()`
-- c0215 ..> c0215: `executeKnowledgeWrite() calls updateMemory()`
-- c0215 ..> c0215: `executeKnowledgeWrite() calls validateKnowledgeWriteRequest()`
-- c0215 ..> c0215: `fileContent() calls json()`
-- c0215 ..> c0215: `linkEntityMemory() calls beforeMutation()`
-- c0215 ..> c0215: `linkEntityMemory() calls entityInProject()`
-- c0215 ..> c0215: `linkEntityMemory() calls memoryInProject()`
-- c0215 ..> c0215: `linkEntityMemory() calls writeResult()`
-- c0215 ..> c0215: `linkMemories() calls beforeMutation()`
-- c0215 ..> c0215: `linkMemories() calls memoryInProject()`
-- c0215 ..> c0215: `linkMemories() calls writeResult()`
-- c0215 ..> c0215: `need() calls requiredText()`
-- c0215 ..> c0215: `optionalId() calls requiredId()`
-- c0215 ..> c0215: `optionalIds() calls requiredIds()`
-- c0215 ..> c0215: `optionalStrings() calls requiredStrings()`
-- c0215 ..> c0215: `optionalText() calls requiredText()`
-- c0215 ..> c0215: `provenance() calls effectiveCommit()`
-- c0215 ..> c0215: `readCodeArtifact() calls page()`
-- c0215 ..> c0215: `readCodeArtifact() calls readResult()`
-- c0215 ..> c0215: `readCodeArtifact() calls requireReadKnowledge()`
-- c0215 ..> c0215: `readCodeArtifacts() calls boundedListPage()`
-- c0215 ..> c0215: `readCodeArtifacts() calls readResult()`
-- c0215 ..> c0215: `readCodeArtifacts() calls requestedReadProject()`
-- c0215 ..> c0215: `readCodeArtifacts() calls requireReadKnowledge()`
-- c0215 ..> c0215: `readDocument() calls page()`
-- c0215 ..> c0215: `readDocument() calls readResult()`
-- c0215 ..> c0215: `readDocument() calls requireReadKnowledge()`
-- c0215 ..> c0215: `readDocuments() calls boundedListPage()`
-- c0215 ..> c0215: `readDocuments() calls readResult()`
-- c0215 ..> c0215: `readDocuments() calls requestedReadProject()`
-- c0215 ..> c0215: `readDocuments() calls requireReadKnowledge()`
-- c0215 ..> c0215: `readEntities() calls boundedListPage()`
-- c0215 ..> c0215: `readEntities() calls hydrateEntities()`
-- c0215 ..> c0215: `readEntities() calls inEntityProject()`
-- c0215 ..> c0215: `readEntities() calls readResult()`
-- c0215 ..> c0215: `readEntities() calls requestedReadProject()`
-- c0215 ..> c0215: `readEntities() calls requireReadKnowledge()`
-- c0215 ..> c0215: `readEntity() calls assertReadEntity()`
-- c0215 ..> c0215: `readEntity() calls readResult()`
-- c0215 ..> c0215: `readEntity() calls requireReadKnowledge()`
-- c0215 ..> c0215: `readEntityMemories() calls assertReadEntity()`
-- c0215 ..> c0215: `readEntityMemories() calls compactWriteValue()`
-- c0215 ..> c0215: `readEntityMemories() calls inMemoryProject()`
-- c0215 ..> c0215: `readEntityMemories() calls listPage()`
-- c0215 ..> c0215: `readEntityMemories() calls readResult()`
-- c0215 ..> c0215: `readEntityMemories() calls requireReadKnowledge()`
-- c0215 ..> c0215: `readFile() calls fileContent()`
-- c0215 ..> c0215: `readFile() calls requireReadKnowledge()`
-- c0215 ..> c0215: `readFiles() calls boundedListPage()`
-- c0215 ..> c0215: `readFiles() calls readResult()`
-- c0215 ..> c0215: `readFiles() calls requestedReadProject()`
-- c0215 ..> c0215: `readFiles() calls requireReadKnowledge()`
-- c0215 ..> c0215: `readMemories() calls inMemoryProject()`
-- c0215 ..> c0215: `readMemories() calls readResult()`
-- c0215 ..> c0215: `readMemories() calls requestedReadProject()`
-- c0215 ..> c0215: `readMemory() calls assertReadMemory()`
-- c0215 ..> c0215: `readMemory() calls readResult()`
-- c0215 ..> c0215: `readProjects() calls boundedListPage()`
-- c0215 ..> c0215: `readProjects() calls readResult()`
-- c0215 ..> c0215: `readRelationships() calls assertReadEntity()`
-- c0215 ..> c0215: `readRelationships() calls inEntityProject()`
-- c0215 ..> c0215: `readRelationships() calls listPage()`
-- c0215 ..> c0215: `readRelationships() calls readResult()`
-- c0215 ..> c0215: `readRelationships() calls requireReadKnowledge()`
-- c0215 ..> c0215: `readResult() calls json()`
-- c0215 ..> c0215: `rejectSensitiveInput() calls containsSensitiveData()`
-- c0215 ..> c0215: `replacementMemory() calls beforeMutation()`
-- c0215 ..> c0215: `replacementMemory() calls memoryInProject()`
-- c0215 ..> c0215: `replacementMemory() calls provenance()`
-- c0215 ..> c0215: `replacementMemory() calls validateAttachments()`
-- c0215 ..> c0215: `requestedReadProject() calls currentProject()`
-- c0215 ..> c0215: `requiredIds() calls requiredId()`
-- c0215 ..> c0215: `requiredStrings() calls requiredText()`
-- c0215 ..> c0215: `resolveWriteProject() calls currentProject()`
-- c0215 ..> c0215: `supersedeMemory() calls beforeMutation()`
-- c0215 ..> c0215: `supersedeMemory() calls memoryInProject()`
-- c0215 ..> c0215: `supersedeMemory() calls replacementMemory()`
-- c0215 ..> c0215: `supersedeMemory() calls writeResult()`
-- c0215 ..> c0215: `updateCodeArtifact() calls beforeMutation()`
-- c0215 ..> c0215: `updateCodeArtifact() calls updateProvenance()`
-- c0215 ..> c0215: `updateCodeArtifact() calls writeResult()`
-- c0215 ..> c0215: `updateDocument() calls beforeMutation()`
-- c0215 ..> c0215: `updateDocument() calls updateProvenance()`
-- c0215 ..> c0215: `updateDocument() calls writeResult()`
-- c0215 ..> c0215: `updateEntity() calls beforeMutation()`
-- c0215 ..> c0215: `updateEntity() calls entityInProject()`
-- c0215 ..> c0215: `updateEntity() calls updateProvenance()`
-- c0215 ..> c0215: `updateEntity() calls writeResult()`
-- c0215 ..> c0215: `updateMemory() calls beforeMutation()`
-- c0215 ..> c0215: `updateMemory() calls memoryInProject()`
-- c0215 ..> c0215: `updateMemory() calls updateProvenance()`
-- c0215 ..> c0215: `updateMemory() calls validateAttachments()`
-- c0215 ..> c0215: `updateMemory() calls writeResult()`
-- c0215 ..> c0215: `updateProvenance() calls effectiveCommit()`
-- c0215 ..> c0215: `validateEntityFields() calls isEntityType()`
-- c0215 ..> c0215: `validateEntityFields() calls optionalText()`
-- c0215 ..> c0215: `validateKnowledgeReadRequest() calls checkOperation()`
-- c0215 ..> c0215: `validateKnowledgeReadRequest() calls record()`
-- c0215 ..> c0215: `validateKnowledgeReadRequest() calls validateReadPagination()`
-- c0215 ..> c0215: `validateKnowledgeReadRequest() calls validateReadSearch()`
-- c0215 ..> c0215: `validateKnowledgeWriteRequest() calls checkOperation()`
-- c0215 ..> c0215: `validateKnowledgeWriteRequest() calls commit()`
-- c0215 ..> c0215: `validateKnowledgeWriteRequest() calls need()`
-- c0215 ..> c0215: `validateKnowledgeWriteRequest() calls optionalId()`
-- c0215 ..> c0215: `validateKnowledgeWriteRequest() calls optionalIds()`
-- c0215 ..> c0215: `validateKnowledgeWriteRequest() calls optionalImportance()`
-- c0215 ..> c0215: `validateKnowledgeWriteRequest() calls optionalStrings()`
-- c0215 ..> c0215: `validateKnowledgeWriteRequest() calls optionalText()`
-- c0215 ..> c0215: `validateKnowledgeWriteRequest() calls record()`
-- c0215 ..> c0215: `validateKnowledgeWriteRequest() calls requiredId()`
-- c0215 ..> c0215: `validateKnowledgeWriteRequest() calls requiredIds()`
-- c0215 ..> c0215: `validateKnowledgeWriteRequest() calls requiredStrings()`
-- c0215 ..> c0215: `validateKnowledgeWriteRequest() calls requiredText()`
-- c0215 ..> c0215: `validateKnowledgeWriteRequest() calls validateEntityFields()`
-- c0215 ..> c0215: `validateReadPagination() calls boundedId()`
-- c0215 ..> c0215: `writeResult() calls compactWriteValue()`
-- c0215 ..> c0215: `writeResult() calls json()`
-- c0215 ..> c0237: `replacementMemory() calls replacementMemoryContext()`
-- c0215 ..> c0251: `containsSensitiveData() calls hasSensitiveData()`
-- c0215 ..> c0284: `requiredText() calls trim()`
-- c0215 ..> c0284: `resolveWriteProject() calls trim()`
-- c0217 --> c0107: `field input`
-- c0218 --> c0111: `field input`
-- c0220 --> c0114: `field input`
-- c0222 --> c0116: `field input`
-- c0225 --> c0217: `field codeArtifacts`
-- c0225 --> c0218: `field documents`
-- c0225 --> c0219: `field entityMemoryLinks`
-- c0225 --> c0220: `field entities`
-- c0225 --> c0222: `field relationships`
-- c0228 --> c0226: `field codeArtifacts`
-- c0228 --> c0226: `field documents`
-- c0228 --> c0226: `field entities`
-- c0228 --> c0226: `field relationships`
-- c0229 ..> c0106: `type in writeCodeArtifact`
-- c0229 ..> c0110: `type in writeDocument`
-- c0229 ..> c0113: `type in writeEntity`
-- c0229 ..> c0115: `type in writeRelationship`
-- c0229 ..> c0125: `type in attachmentIds`
-- c0229 ..> c0125: `type in attachmentMemory`
-- c0229 ..> c0125: `type in attachmentsDiffer`
-- c0229 ..> c0144: `recordCreateFailure() calls rejectedHttpError()`
-- c0229 ..> c0144: `writeConnection() calls rejectedHttpError()`
-- c0229 ..> c0185: `writeAttachments() calls updateMemory()`
-- c0229 ..> c0185: `writeCodeArtifact() calls createCodeArtifact()`
-- c0229 ..> c0185: `writeCodeArtifact() calls getCodeArtifact()`
-- c0229 ..> c0185: `writeDocument() calls createDocument()`
-- c0229 ..> c0185: `writeDocument() calls getDocument()`
-- c0229 ..> c0185: `writeEntity() calls createEntity()`
-- c0229 ..> c0185: `writeEntity() calls getEntity()`
-- c0229 ..> c0185: `writeEntityMemoryLink() calls linkEntityMemory()`
-- c0229 ..> c0185: `writeLinkedMemory() calls linkMemories()`
-- c0229 ..> c0185: `writeRelationship() calls createRelationship()`
-- c0229 ..> c0188: `createOnce() calls create()`
-- c0229 ..> c0200: `attachmentMemory() calls readMemory()`
-- c0229 ..> c0216: `type in attachmentIds`
-- c0229 ..> c0216: `type in attachmentPatch`
-- c0229 ..> c0216: `type in attachmentsDiffer`
-- c0229 ..> c0216: `type in requestedAttachmentIds`
-- c0229 ..> c0217: `type in writeCodeArtifact`
-- c0229 ..> c0218: `type in writeDocument`
-- c0229 ..> c0219: `type in writeEntityMemoryLink`
-- c0229 ..> c0220: `type in writeEntity`
-- c0229 --> c0221: `field readMemory`
-- c0229 ..> c0221: `type in constructor`
-- c0229 ..> c0222: `type in writeRelationship`
-- c0229 ..> c0223: `type in execute`
-- c0229 ..> c0224: `type in createOnce`
-- c0229 ..> c0224: `type in execute`
-- c0229 ..> c0224: `type in writeAttachments`
-- c0229 ..> c0224: `type in writeCodeArtifact`
-- c0229 ..> c0224: `type in writeCodeArtifacts`
-- c0229 ..> c0224: `type in writeConnection`
-- c0229 ..> c0224: `type in writeDocument`
-- c0229 ..> c0224: `type in writeDocuments`
-- c0229 ..> c0224: `type in writeEntities`
-- c0229 ..> c0224: `type in writeEntity`
-- c0229 ..> c0224: `type in writeEntityMemoryLink`
-- c0229 ..> c0224: `type in writeEntityMemoryLinks`
-- c0229 ..> c0224: `type in writeLinkedMemories`
-- c0229 ..> c0224: `type in writeLinkedMemory`
-- c0229 ..> c0224: `type in writeRelationship`
-- c0229 ..> c0224: `type in writeRelationships`
-- c0229 ..> c0225: `type in attachmentMemory`
-- c0229 ..> c0225: `type in createOnce`
-- c0229 ..> c0225: `type in execute`
-- c0229 ..> c0225: `type in requestedAttachmentIds`
-- c0229 ..> c0225: `type in writeAttachments`
-- c0229 ..> c0225: `type in writeCodeArtifact`
-- c0229 ..> c0225: `type in writeCodeArtifacts`
-- c0229 ..> c0225: `type in writeConnection`
-- c0229 ..> c0225: `type in writeDocument`
-- c0229 ..> c0225: `type in writeDocuments`
-- c0229 ..> c0225: `type in writeEntities`
-- c0229 ..> c0225: `type in writeEntity`
-- c0229 ..> c0225: `type in writeEntityMemoryLink`
-- c0229 ..> c0225: `type in writeEntityMemoryLinks`
-- c0229 ..> c0225: `type in writeLinkedMemories`
-- c0229 ..> c0225: `type in writeLinkedMemory`
-- c0229 ..> c0225: `type in writeRelationship`
-- c0229 ..> c0225: `type in writeRelationships`
-- c0229 ..> c0227: `type in createOnce`
-- c0229 ..> c0227: `type in recordCreateFailure`
-- c0229 ..> c0227: `type in writeAttachments`
-- c0229 ..> c0227: `type in writeCodeArtifact`
-- c0229 ..> c0227: `type in writeCodeArtifacts`
-- c0229 ..> c0227: `type in writeConnection`
-- c0229 ..> c0227: `type in writeDocument`
-- c0229 ..> c0227: `type in writeDocuments`
-- c0229 ..> c0227: `type in writeEntities`
-- c0229 ..> c0227: `type in writeEntity`
-- c0229 ..> c0227: `type in writeEntityMemoryLink`
-- c0229 ..> c0227: `type in writeEntityMemoryLinks`
-- c0229 ..> c0227: `type in writeLinkedMemories`
-- c0229 ..> c0227: `type in writeLinkedMemory`
-- c0229 ..> c0227: `type in writeRelationship`
-- c0229 ..> c0227: `type in writeRelationships`
-- c0229 ..> c0228: `type in createOnce`
-- c0229 ..> c0228: `type in execute`
-- c0229 ..> c0228: `type in recordCreateFailure`
-- c0229 ..> c0228: `type in requestedAttachmentIds`
-- c0229 ..> c0228: `type in writeAttachments`
-- c0229 ..> c0228: `type in writeCodeArtifact`
-- c0229 ..> c0228: `type in writeCodeArtifacts`
-- c0229 ..> c0228: `type in writeConnection`
-- c0229 ..> c0228: `type in writeDocument`
-- c0229 ..> c0228: `type in writeDocuments`
-- c0229 ..> c0228: `type in writeEntities`
-- c0229 ..> c0228: `type in writeEntity`
-- c0229 ..> c0228: `type in writeEntityMemoryLink`
-- c0229 ..> c0228: `type in writeEntityMemoryLinks`
-- c0229 ..> c0228: `type in writeLinkedMemories`
-- c0229 ..> c0228: `type in writeLinkedMemory`
-- c0229 ..> c0228: `type in writeRelationship`
-- c0229 ..> c0228: `type in writeRelationships`
-- c0229 ..> c0229: `createOnce() calls recordCreateFailure()`
-- c0229 ..> c0229: `execute() calls writeAttachments()`
-- c0229 ..> c0229: `execute() calls writeCodeArtifacts()`
-- c0229 ..> c0229: `execute() calls writeDocuments()`
-- c0229 ..> c0229: `execute() calls writeEntities()`
-- c0229 ..> c0229: `execute() calls writeEntityMemoryLinks()`
-- c0229 ..> c0229: `execute() calls writeLinkedMemories()`
-- c0229 ..> c0229: `execute() calls writeRelationships()`
-- c0229 ..> c0229: `writeAttachments() calls attachmentIds()`
-- c0229 ..> c0229: `writeAttachments() calls attachmentMemory()`
-- c0229 ..> c0229: `writeAttachments() calls attachmentPatch()`
-- c0229 ..> c0229: `writeAttachments() calls attachmentsDiffer()`
-- c0229 ..> c0229: `writeAttachments() calls requestedAttachmentIds()`
-- c0229 ..> c0229: `writeAttachments() calls writeConnection()`
-- c0229 ..> c0229: `writeCodeArtifact() calls createOnce()`
-- c0229 ..> c0229: `writeCodeArtifacts() calls writeCodeArtifact()`
-- c0229 ..> c0229: `writeConnection() calls execute()`
-- c0229 ..> c0229: `writeDocument() calls createOnce()`
-- c0229 ..> c0229: `writeDocuments() calls writeDocument()`
-- c0229 ..> c0229: `writeEntities() calls writeEntity()`
-- c0229 ..> c0229: `writeEntity() calls createOnce()`
-- c0229 ..> c0229: `writeEntityMemoryLink() calls writeConnection()`
-- c0229 ..> c0229: `writeEntityMemoryLinks() calls writeEntityMemoryLink()`
-- c0229 ..> c0229: `writeLinkedMemories() calls writeLinkedMemory()`
-- c0229 ..> c0229: `writeLinkedMemory() calls writeConnection()`
-- c0229 ..> c0229: `writeRelationship() calls createOnce()`
-- c0229 ..> c0229: `writeRelationships() calls writeRelationship()`
-- c0229 ..> c0230: `type in writeCodeArtifact`
-- c0229 ..> c0230: `type in writeDocument`
-- c0229 ..> c0230: `type in writeEntity`
-- c0229 ..> c0230: `type in writeRelationship`
-- c0229 --> c0231: `field client`
-- c0229 ..> c0231: `type in constructor`
-- c0229 ..> c0232: `attachmentIds() calls uniqueIds()`
-- c0229 ..> c0232: `attachmentsDiffer() calls sameIds()`
-- c0229 ..> c0232: `createOnce() calls positiveId()`
-- c0229 ..> c0232: `execute() calls copyState()`
-- c0229 ..> c0232: `execute() calls instructionId()`
-- c0229 ..> c0232: `execute() calls normalizedState()`
-- c0229 ..> c0232: `requestedAttachmentIds() calls selectedIds()`
-- c0229 ..> c0232: `requestedAttachmentIds() calls uniqueIds()`
-- c0229 ..> c0232: `writeCodeArtifacts() calls positiveId()`
-- c0229 ..> c0232: `writeCodeArtifacts() calls resourceSlots()`
-- c0229 ..> c0232: `writeCodeArtifacts() calls stateId()`
-- c0229 ..> c0232: `writeCodeArtifacts() calls stateWithNumber()`
-- c0229 ..> c0232: `writeDocuments() calls positiveId()`
-- c0229 ..> c0232: `writeDocuments() calls resourceSlots()`
-- c0229 ..> c0232: `writeDocuments() calls stateId()`
-- c0229 ..> c0232: `writeDocuments() calls stateWithNumber()`
-- c0229 ..> c0232: `writeEntities() calls positiveId()`
-- c0229 ..> c0232: `writeEntities() calls resourceSlots()`
-- c0229 ..> c0232: `writeEntities() calls stateId()`
-- c0229 ..> c0232: `writeEntities() calls stateWithNumber()`
-- c0229 ..> c0232: `writeEntityMemoryLink() calls hasValue()`
-- c0229 ..> c0232: `writeEntityMemoryLink() calls stateId()`
-- c0229 ..> c0232: `writeLinkedMemory() calls hasValue()`
-- c0229 ..> c0232: `writeRelationship() calls stateId()`
-- c0229 ..> c0232: `writeRelationships() calls positiveId()`
-- c0229 ..> c0232: `writeRelationships() calls resourceSlots()`
-- c0229 ..> c0232: `writeRelationships() calls stateId()`
-- c0229 ..> c0232: `writeRelationships() calls stateWithNumber()`
-- c0229 ..> c0251: `createOnce() calls errorMessage()`
-- c0229 ..> c0251: `writeConnection() calls errorMessage()`
-- c0229 ..> c0297: `createOnce() calls inspect()`
-- c0229 ..> c0297: `writeConnection() calls inspect()`
-- c0232 ..> c0004: `resourceSlots() calls set()`
-- c0232 ..> c0188: `resourceSlots() calls get()`
-- c0232 ..> c0225: `type in instructionId`
-- c0232 ..> c0226: `type in receipts`
-- c0232 ..> c0226: `type in selectedIds`
-- c0232 ..> c0226: `type in stateId`
-- c0232 ..> c0226: `type in stateWithNumber`
-- c0232 ..> c0228: `type in copyState`
-- c0232 ..> c0228: `type in normalizedState`
-- c0232 ..> c0230: `type in resourceSlots`
-- c0232 ..> c0232: `normalizedState() calls receipts()`
-- c0232 ..> c0232: `receipts() calls positiveId()`
-- c0232 ..> c0232: `selectedIds() calls positiveId()`
-- c0232 ..> c0232: `selectedIds() calls resourceSlots()`
-- c0232 ..> c0232: `selectedIds() calls stateId()`
-- c0232 ..> c0232: `stateWithNumber() calls positiveId()`
-- c0235 ..> c0081: `enqueue() calls enqueue()`
-- c0235 ..> c0081: `flush() calls resolve()`
-- c0235 ..|> c0233: `implements`
-- c0235 --> c0234: `field level`
-- c0235 --> c0234: `field options`
-- c0235 ..> c0234: `type in constructor`
-- c0235 ..> c0234: `type in setLevel`
-- c0235 ..> c0235: `close() calls flush()`
-- c0235 ..> c0235: `emit() calls enqueue()`
-- c0235 ..> c0235: `emit() calls warn()`
-- c0235 ..> c0235: `encode() calls fitLine()`
-- c0235 ..> c0235: `encode() calls traceLines()`
-- c0235 ..> c0235: `enqueue() calls encode()`
-- c0235 ..> c0235: `enqueue() calls warn()`
-- c0235 ..> c0235: `enqueue() calls write()`
-- c0235 ..> c0235: `flush() calls warn()`
-- c0235 ..> c0235: `traceLines() calls traceFileCount()`
-- c0235 ..> c0235: `write() calls rotate()`
-- c0235 ..> c0235: `write() calls traceFileCount()`
-- c0235 ..> c0236: `constructor() calls limit()`
-- c0235 ..> c0236: `enqueue() calls correlation()`
-- c0235 ..> c0236: `enqueue() calls excludeCredentials()`
-- c0235 ..> c0236: `fitLine() calls correlation()`
-- c0235 ..> c0236: `traceLines() calls correlation()`
-- c0235 ..> c0236: `write() calls pruneDirectory()`
-- c0235 ..> c0251: `enqueue() calls sanitizeValue()`
-- c0236 ..> c0024: `pruneDirectory() calls current()`
-- c0236 ..> c0236: `pruneDirectory() calls listLogFiles()`
-- c0236 ..> c0236: `pruneDirectory() calls processExited()`
-- c0237 ..> c0127: `type in replacementMemoryInput`
-- c0237 ..> c0237: `replacementMemoryInput() calls replacementMemoryContext()`
-- c0237 ..> c0251: `storedMemoryContext() calls sanitizeText()`
-- c0240 --> c0242: `field complete`
-- c0241 --> c0238: `field compactedHistory`
-- c0241 ..> c0238: `type in constructor`
-- c0241 ..> c0238: `type in getCompactedHistory`
-- c0241 ..> c0238: `type in prepare`
-- c0241 ..> c0238: `type in prepareCapture`
-- c0241 ..> c0238: `type in prepareContext`
-- c0241 ..> c0241: `prepare() calls prepareContext()`
-- c0241 ..> c0241: `prepareCapture() calls outputAllowance()`
-- c0241 ..> c0241: `prepareCapture() calls prepareContext()`
-- c0241 ..> c0241: `prepareContext() calls applyCondensedSummary()`
-- c0241 ..> c0241: `prepareContext() calls applySummary()`
-- c0241 ..> c0241: `prepareContext() calls getCompactedHistory()`
-- c0241 ..> c0241: `prepareContext() calls outputAllowance()`
-- c0241 ..> c0242: `type in prepare`
-- c0241 ..> c0242: `type in prepareCapture`
-- c0241 ..> c0242: `type in prepareContext`
-- c0241 ..> c0243: `applyCondensedSummary() calls compactedSummaryMessage()`
-- c0241 ..> c0243: `applyCondensedSummary() calls contextTokens()`
-- c0241 ..> c0243: `applyCondensedSummary() calls summaryBudget()`
-- c0241 ..> c0243: `applyCondensedSummary() calls textTokens()`
-- c0241 ..> c0243: `applySummary() calls compactedSummaryMessage()`
-- c0241 ..> c0243: `applySummary() calls contextTokens()`
-- c0241 ..> c0243: `constructor() calls compactionSettings()`
-- c0241 ..> c0243: `constructor() calls privateContextWindow()`
-- c0241 ..> c0243: `outputAllowance() calls resolvedOutputAllowance()`
-- c0241 ..> c0243: `prepareContext() calls assertImageSupport()`
-- c0241 ..> c0243: `prepareContext() calls condenseMemorySummary()`
-- c0241 ..> c0243: `prepareContext() calls contextTokens()`
-- c0241 ..> c0243: `prepareContext() calls outputCeiling()`
-- c0241 ..> c0243: `prepareContext() calls recentCutIndex()`
-- c0241 ..> c0243: `prepareContext() calls shouldCondenseSummary()`
-- c0241 ..> c0243: `prepareContext() calls summarizeMemoryHistory()`
-- c0241 ..> c0284: `applyCondensedSummary() calls trim()`
-- c0241 ..> c0284: `applySummary() calls trim()`
-- c0243 ..> c0081: `compactedSummaryMessage() calls now()`
-- c0243 ..> c0081: `condenseMemorySummary() calls now()`
-- c0243 ..> c0081: `summarizeMemoryHistory() calls now()`
-- c0243 ..> c0130: `type in evidencePageContent`
-- c0243 ..> c0239: `assertFits() constructs ContextWindowError`
-- c0243 ..> c0239: `smallerSummaryBatch() constructs ContextWindowError`
-- c0243 ..> c0240: `type in condenseMemorySummary`
-- c0243 ..> c0240: `type in summarizeMemoryHistory`
-- c0243 ..> c0243: `assertFits() calls contextTokens()`
-- c0243 ..> c0243: `condenseMemorySummary() calls assertFits()`
-- c0243 ..> c0243: `condenseMemorySummary() calls compactionSettings()`
-- c0243 ..> c0243: `condenseMemorySummary() calls privateContextWindow()`
-- c0243 ..> c0243: `condenseMemorySummary() calls summaryBudget()`
-- c0243 ..> c0243: `contextTokens() calls textTokens()`
-- c0243 ..> c0243: `evidenceMessage() calls modelEvidence()`
-- c0243 ..> c0243: `evidencePageContent() calls evidenceMessage()`
-- c0243 ..> c0243: `modelEvidence() calls objectRecord()`
-- c0243 ..> c0243: `outputCeiling() calls validatePositiveSafeInteger()`
-- c0243 ..> c0243: `privateContextWindow() calls validatePositiveSafeInteger()`
-- c0243 ..> c0243: `recentCutIndex() calls entriesFor()`
-- c0243 ..> c0243: `resolvedOutputAllowance() calls assertFits()`
-- c0243 ..> c0243: `resolvedOutputAllowance() calls contextTokens()`
-- c0243 ..> c0243: `resolvedOutputAllowance() calls outputCeiling()`
-- c0243 ..> c0243: `shouldCondenseSummary() calls summaryBudget()`
-- c0243 ..> c0243: `shouldCondenseSummary() calls textTokens()`
-- c0243 ..> c0243: `summarizeMemoryHistory() calls assertFits()`
-- c0243 ..> c0243: `summarizeMemoryHistory() calls assertImageSupport()`
-- c0243 ..> c0243: `summarizeMemoryHistory() calls compactionSettings()`
-- c0243 ..> c0243: `summarizeMemoryHistory() calls outputCeiling()`
-- c0243 ..> c0243: `summarizeMemoryHistory() calls privateContextWindow()`
-- c0243 ..> c0243: `summarizeMemoryHistory() calls smallerSummaryBatch()`
-- c0243 ..> c0243: `summarizeMemoryHistory() calls summaryBudget()`
-- c0243 ..> c0243: `summarizeMemoryHistory() calls summaryEvidence()`
-- c0243 ..> c0243: `summarizeMemoryHistory() calls summaryFocusInstructions()`
-- c0243 ..> c0243: `summaryBudget() calls summaryReplyAllowance()`
-- c0243 ..> c0243: `summaryEvidence() calls evidenceMessage()`
-- c0243 ..> c0243: `summaryReplyAllowance() calls outputCeiling()`
-- c0243 ..> c0247: `condenseMemorySummary() calls complete()`
-- c0243 ..> c0247: `summarizeMemoryHistory() calls complete()`
-- c0243 ..> c0251: `compactedSummaryMessage() calls sanitizeText()`
-- c0243 ..> c0251: `condenseMemorySummary() calls sanitizeText()`
-- c0243 ..> c0251: `evidenceMessage() calls sanitizeValue()`
-- c0243 ..> c0251: `summarizeMemoryHistory() calls sanitizeText()`
-- c0245 --> c0246: `field modelRegistry`
-- c0247 ..> c0081: `complete() calls now()`
-- c0247 ..> c0081: `completeAttempt() calls now()`
-- c0247 ..> c0081: `completeRequest() calls now()`
-- c0247 ..> c0081: `completeWithSubmission() calls now()`
-- c0247 ..> c0081: `executeRead() calls now()`
-- c0247 ..> c0081: `prepareCapture() calls now()`
-- c0247 ..> c0090: `completeWithSubmission() calls mapConcurrent()`
-- c0247 --> c0095: `field selection`
-- c0247 ..> c0095: `type in constructor`
-- c0247 ..> c0102: `completeRequest() calls isRecallConcurrency()`
-- c0247 ..|> c0128: `implements`
-- c0247 ..> c0132: `type in executeRead`
-- c0247 ..> c0133: `type in complete`
-- c0247 ..> c0133: `type in completeAttempt`
-- c0247 ..> c0133: `type in completeRequest`
-- c0247 ..> c0133: `type in completeWithSubmission`
-- c0247 ..> c0133: `type in emit`
-- c0247 ..> c0133: `type in executeRead`
-- c0247 ..> c0133: `type in prepareCapture`
-- c0247 ..> c0134: `completeWithSubmission() constructs ModelSubmissionError`
-- c0247 ..> c0135: `type in validateSubmission`
-- c0247 ..> c0229: `executeRead() calls execute()`
-- c0247 --> c0233: `field logger`
-- c0247 ..> c0235: `complete() calls emit()`
-- c0247 ..> c0235: `completeAttempt() calls emit()`
-- c0247 ..> c0235: `completeRequest() calls emit()`
-- c0247 ..> c0235: `emit() calls emit()`
-- c0247 ..> c0235: `executeRead() calls emit()`
-- c0247 ..> c0235: `prepareCapture() calls emit()`
-- c0247 ..> c0241: `completeRequest() calls prepareCapture()`
-- c0247 ..> c0241: `completeRequest() constructs MemoryTaskContext`
-- c0247 ..> c0241: `completeWithSubmission() calls prepare()`
-- c0247 ..> c0243: `completeRequest() calls compactedSummaryMessage()`
-- c0247 ..> c0243: `completeRequest() calls evidenceMessage()`
-- c0247 ..> c0243: `executeRead() calls evidencePageContent()`
-- c0247 --> c0244: `field transformHeaders`
-- c0247 --> c0246: `field registry`
-- c0247 ..> c0246: `type in constructor`
-- c0247 ..> c0247: `complete() calls completeRequest()`
-- c0247 ..> c0247: `completeAttempt() calls complete()`
-- c0247 ..> c0247: `completeRequest() calls completeWithSubmission()`
-- c0247 ..> c0247: `completeWithSubmission() calls completeAttempt()`
-- c0247 ..> c0247: `completeWithSubmission() calls executeRead()`
-- c0247 ..> c0247: `completeWithSubmission() calls validateSubmission()`
-- c0247 ..> c0247: `prepareCapture() calls completeRequest()`
-- c0247 ..> c0248: `type in constructor`
-- c0247 ..> c0249: `type in completeAttempt`
-- c0247 ..> c0249: `type in completeWithSubmission`
-- c0247 ..> c0249: `type in executeRead`
-- c0247 ..> c0250: `complete() calls rejectionText()`
-- c0247 ..> c0250: `completeAttempt() calls rejectionText()`
-- c0247 ..> c0250: `completeRequest() calls modelLabel()`
-- c0247 ..> c0250: `completeRequest() calls requestDeadline()`
-- c0247 ..> c0250: `completeRequest() calls requestOptions()`
-- c0247 ..> c0250: `completeRequest() calls requestTimeout()`
-- c0247 ..> c0250: `completeRequest() calls serializeInput()`
-- c0247 ..> c0250: `completeRequest() calls submissionTool()`
-- c0247 ..> c0250: `completeRequest() calls throwRequestFailure()`
-- c0247 ..> c0250: `completeWithSubmission() calls appendCallCountCorrection()`
-- c0247 ..> c0250: `completeWithSubmission() calls ensureCompletionFinished()`
-- c0247 ..> c0250: `completeWithSubmission() calls errorToolResult()`
-- c0247 ..> c0250: `completeWithSubmission() calls rejectionText()`
-- c0247 ..> c0250: `completeWithSubmission() calls sanitizedAssistantForHistory()`
-- c0247 ..> c0250: `completeWithSubmission() calls serializeInput()`
-- c0247 ..> c0250: `completeWithSubmission() calls submissionTool()`
-- c0247 ..> c0250: `completeWithSubmission() calls toolCalls()`
-- c0247 ..> c0250: `constructor() calls modelLabel()`
-- c0247 ..> c0250: `executeRead() calls errorToolResult()`
-- c0247 ..> c0250: `executeRead() calls rejectionText()`
-- c0247 ..> c0250: `executeRead() calls serializeInput()`
-- c0247 ..> c0250: `executeRead() calls submissionTool()`
-- c0247 ..> c0250: `executeRead() calls textBlock()`
-- c0247 ..> c0250: `prepareCapture() calls rejectionText()`
-- c0247 ..> c0251: `completeRequest() calls sanitizeText()`
-- c0247 ..> c0251: `emit() calls sanitizeValue()`
-- c0248 --> c0233: `field logger`
-- c0248 --> c0244: `field transformHeaders`
-- c0250 ..> c0081: `appendCallCountCorrection() calls now()`
-- c0250 ..> c0081: `errorToolResult() calls now()`
-- c0250 ..> c0095: `type in modelLabel`
-- c0250 ..> c0095: `type in modelSelectionFromModel`
-- c0250 ..> c0095: `type in resolveMemoryModel`
-- c0250 ..> c0132: `type in submissionTool`
-- c0250 ..> c0133: `type in ensureCompletionFinished`
-- c0250 ..> c0133: `type in requestDeadline`
-- c0250 ..> c0133: `type in requestTimeout`
-- c0250 ..> c0133: `type in throwRequestFailure`
-- c0250 ..> c0135: `type in submissionTool`
-- c0250 ..> c0244: `type in requestOptions`
-- c0250 ..> c0245: `type in availableMemoryModels`
-- c0250 ..> c0246: `type in resolveMemoryModel`
-- c0250 ..> c0247: `requestOptions() calls transformHeaders()`
-- c0250 ..> c0247: `resolveMemoryModel() constructs PiMemoryModel`
-- c0250 ..> c0247: `type in resolveMemoryModel`
-- c0250 ..> c0248: `type in resolveMemoryModel`
-- c0250 ..> c0249: `type in requestDeadline`
-- c0250 ..> c0250: `appendCallCountCorrection() calls errorToolResult()`
-- c0250 ..> c0250: `appendCallCountCorrection() calls rejectionText()`
-- c0250 ..> c0250: `appendCallCountCorrection() calls sanitizedAssistantForHistory()`
-- c0250 ..> c0250: `errorToolResult() calls textBlock()`
-- c0250 ..> c0250: `openCodeSessionHeaders() calls isOpenCodeModel()`
-- c0250 ..> c0250: `requestOptions() calls openCodeSessionHeaders()`
-- c0250 ..> c0250: `sanitizedAssistantForHistory() calls textBlock()`
-- c0250 ..> c0251: `appendCallCountCorrection() calls sanitizeText()`
-- c0250 ..> c0251: `ensureCompletionFinished() calls sanitizeText()`
-- c0250 ..> c0251: `rejectionText() calls errorMessage()`
-- c0250 ..> c0251: `sanitizedAssistantForHistory() calls sanitizeText()`
-- c0250 ..> c0251: `sanitizedAssistantForHistory() calls sanitizeValue()`
-- c0250 ..> c0251: `serializeInput() calls sanitizeText()`
-- c0250 ..> c0251: `serializeInput() calls sanitizeValue()`
-- c0250 ..> c0251: `throwRequestFailure() calls sanitizeText()`
-- c0251 ..> c0251: `errorMessage() calls diagnosticMessage()`
-- c0251 ..> c0251: `errorMessage() calls sanitizeText()`
-- c0251 ..> c0251: `hasSensitiveData() calls sanitizeText()`
-- c0251 ..> c0251: `sanitizeValue() calls sanitizeText()`
-- c0251 ..> c0297: `diagnosticMessage() calls inspect()`
-- c0254 ..> c0120: `type in initialiseProject`
-- c0254 ..> c0120: `type in initialiseProjectForAgent`
-- c0254 ..> c0120: `type in promptExistingProject`
-- c0254 ..> c0137: `type in existingMapping`
-- c0254 ..> c0137: `type in initialiseProject`
-- c0254 ..> c0137: `type in initialiseProjectForAgent`
-- c0254 ..> c0137: `type in promptExistingProject`
-- c0254 ..> c0138: `type in promptNewProject`
-- c0254 ..> c0138: `type in validateAgentProjectDetails`
-- c0254 ..> c0183: `promptExistingProject() calls notify()`
-- c0254 ..> c0188: `initialiseProject() calls createProject()`
-- c0254 ..> c0188: `initialiseProject() calls linkProject()`
-- c0254 ..> c0188: `initialiseProject() calls listProjects()`
-- c0254 ..> c0188: `initialiseProjectForAgent() calls createProject()`
-- c0254 ..> c0188: `initialiseProjectForAgent() calls linkProject()`
-- c0254 ..> c0188: `initialiseProjectForAgent() calls listProjects()`
-- c0254 ..> c0188: `promptExistingProject() calls listProjects()`
-- c0254 ..> c0251: `promptExistingProject() calls sanitizeText()`
-- c0254 ..> c0251: `promptNewProject() calls sanitizeText()`
-- c0254 ..> c0252: `type in initialiseProjectForAgent`
-- c0254 ..> c0252: `type in validateAgentProjectDetails`
-- c0254 ..> c0253: `existingMapping() constructs ProjectInitError`
-- c0254 ..> c0253: `initialiseProject() constructs ProjectInitError`
-- c0254 ..> c0253: `initialiseProjectForAgent() constructs ProjectInitError`
-- c0254 ..> c0253: `promptExistingProject() constructs ProjectInitError`
-- c0254 ..> c0253: `promptNewProject() constructs ProjectInitError`
-- c0254 ..> c0253: `validateAgentProjectDetails() constructs ProjectInitError`
-- c0254 ..> c0254: `initialiseProject() calls existingMapping()`
-- c0254 ..> c0254: `initialiseProject() calls promptExistingProject()`
-- c0254 ..> c0254: `initialiseProject() calls promptNewProject()`
-- c0254 ..> c0254: `initialiseProjectForAgent() calls existingMapping()`
-- c0254 ..> c0254: `initialiseProjectForAgent() calls validateAgentProjectDetails()`
-- c0254 ..> c0284: `promptExistingProject() calls trim()`
-- c0254 ..> c0284: `promptNewProject() calls trim()`
-- c0254 ..> c0284: `validateAgentProjectDetails() calls trim()`
-- c0255 ..> c0004: `mutate() calls set()`
-- c0255 ..> c0018: `createFileLock() calls open()`
-- c0255 ..> c0018: `createFileLock() calls sync()`
-- c0255 ..> c0018: `readSnapshot() calls open()`
-- c0255 ..> c0018: `storeSnapshot() calls open()`
-- c0255 ..> c0018: `storeSnapshot() calls sync()`
-- c0255 ..> c0018: `syncDirectory() calls open()`
-- c0255 ..> c0018: `syncDirectory() calls sync()`
-- c0255 ..> c0018: `writeState() calls open()`
-- c0255 ..> c0018: `writeState() calls sync()`
-- c0255 ..> c0105: `type in advanceWatermark`
-- c0255 ..> c0105: `type in enqueue`
-- c0255 ..> c0105: `type in enqueueSnapshot`
-- c0255 ..> c0105: `type in reusableHistory`
-- c0255 ..> c0109: `type in compactJobSnapshot`
-- c0255 ..> c0118: `type in appendInspections`
-- c0255 ..> c0137: `type in completeProjectDiscovery`
-- c0255 ..> c0143: `type in completeProjectDiscovery`
-- c0255 ..> c0143: `type in currentWatermark`
-- c0255 ..> c0188: `mutate() calls get()`
-- c0255 ..> c0188: `resolveBranchId() calls get()`
-- c0255 ..> c0215: `readSnapshot() calls readFile()`
-- c0255 ..> c0215: `readState() calls readFile()`
-- c0255 ..> c0215: `releaseFileLock() calls readFile()`
-- c0255 ..> c0215: `removeAbandonedLock() calls readFile()`
-- c0255 ..> c0251: `addConflict() calls sanitizeValue()`
-- c0255 ..> c0251: `appendInspections() calls sanitizeValue()`
-- c0255 ..> c0255: `acquireFileLock() calls createFileLock()`
-- c0255 ..> c0255: `acquireFileLock() calls ensureDirectory()`
-- c0255 ..> c0255: `acquireFileLock() calls recoverExistingLock()`
-- c0255 ..> c0255: `addConflict() calls mutate()`
-- c0255 ..> c0255: `addConflict() calls prune()`
-- c0255 ..> c0255: `advanceWatermark() calls mutate()`
-- c0255 ..> c0255: `advanceWatermark() calls prune()`
-- c0255 ..> c0255: `advanceWatermark() calls updateWatermark()`
-- c0255 ..> c0255: `appendInspections() calls readSnapshot()`
-- c0255 ..> c0255: `appendInspections() calls storeSnapshot()`
-- c0255 ..> c0255: `cancel() calls mutate()`
-- c0255 ..> c0255: `checkpoint() calls appendInspections()`
-- c0255 ..> c0255: `checkpoint() calls applyCheckpointPatch()`
-- c0255 ..> c0255: `checkpoint() calls compactJobSnapshot()`
-- c0255 ..> c0255: `checkpoint() calls hydrateJob()`
-- c0255 ..> c0255: `checkpoint() calls mutate()`
-- c0255 ..> c0255: `checkpoint() calls pruneFailedJobs()`
-- c0255 ..> c0255: `checkpoint() calls recordCompletedCapture()`
-- c0255 ..> c0255: `checkpoint() calls releaseTerminalSnapshot()`
-- c0255 ..> c0255: `claimNext() calls claimJob()`
-- c0255 ..> c0255: `claimNext() calls defaultIdentity()`
-- c0255 ..> c0255: `claimNext() calls hydrateJob()`
-- c0255 ..> c0255: `claimNext() calls matchesBranch()`
-- c0255 ..> c0255: `claimNext() calls now()`
-- c0255 ..> c0255: `claimNext() calls runningJobCanBeRecovered()`
-- c0255 ..> c0255: `collectSnapshots() calls now()`
-- c0255 ..> c0255: `collectSnapshots() calls snapshotPath()`
-- c0255 ..> c0255: `collectSnapshots() calls syncDirectory()`
-- c0255 ..> c0255: `compactJobSnapshot() calls hydrateJob()`
-- c0255 ..> c0255: `compactJobSnapshot() calls storeSnapshot()`
-- c0255 ..> c0255: `complete() calls checkpoint()`
-- c0255 ..> c0255: `completeProjectDiscovery() calls defaultIdentity()`
-- c0255 ..> c0255: `completeProjectDiscovery() calls mutate()`
-- c0255 ..> c0255: `createFileLock() calls close()`
-- c0255 ..> c0255: `createFileLock() calls releaseFileLock()`
-- c0255 ..> c0255: `currentWatermark() calls getWatermark()`
-- c0255 ..> c0255: `enqueue() calls mutate()`
-- c0255 ..> c0255: `enqueue() calls prune()`
-- c0255 ..> c0255: `enqueue() calls reusableHistory()`
-- c0255 ..> c0255: `enqueue() calls updateWatermark()`
-- c0255 ..> c0255: `enqueueSnapshot() calls enqueue()`
-- c0255 ..> c0255: `getConflict() calls readState()`
-- c0255 ..> c0255: `getJob() calls hydrateJob()`
-- c0255 ..> c0255: `getJob() calls mutate()`
-- c0255 ..> c0255: `getWatermark() calls readState()`
-- c0255 ..> c0255: `hasClaimableWork() calls matchesBranch()`
-- c0255 ..> c0255: `hasClaimableWork() calls mutate()`
-- c0255 ..> c0255: `hasClaimableWork() calls now()`
-- c0255 ..> c0255: `hasClaimableWork() calls runningJobCanBeRecovered()`
-- c0255 ..> c0255: `hydrateJob() calls readSnapshot()`
-- c0255 ..> c0255: `listJobMetadata() calls mutate()`
-- c0255 ..> c0255: `listJobs() calls hydrateJob()`
-- c0255 ..> c0255: `listJobs() calls mutate()`
-- c0255 ..> c0255: `listPending() calls defaultIdentity()`
-- c0255 ..> c0255: `listPending() calls hydrateJob()`
-- c0255 ..> c0255: `listPending() calls mutate()`
-- c0255 ..> c0255: `listPendingConflicts() calls pendingConflicts()`
-- c0255 ..> c0255: `markConflictHandedOff() calls defaultIdentity()`
-- c0255 ..> c0255: `markConflictHandedOff() calls getConflict()`
-- c0255 ..> c0255: `markConflictHandedOff() calls mutate()`
-- c0255 ..> c0255: `markConflictHandedOff() calls withWorkerLock()`
-- c0255 ..> c0255: `mutate() calls pruneFailedJobs()`
-- c0255 ..> c0255: `mutate() calls readState()`
-- c0255 ..> c0255: `mutate() calls withMutationFileLock()`
-- c0255 ..> c0255: `mutate() calls writeState()`
-- c0255 ..> c0255: `pendingConflicts() calls readState()`
-- c0255 ..> c0255: `prune() calls now()`
-- c0255 ..> c0255: `readSnapshot() calls close()`
-- c0255 ..> c0255: `readSnapshot() calls snapshotPath()`
-- c0255 ..> c0255: `recordCompletedCapture() calls hydrateJob()`
-- c0255 ..> c0255: `recordCompletedCapture() calls readSnapshot()`
-- c0255 ..> c0255: `recordCompletedCapture() calls storeSnapshot()`
-- c0255 ..> c0255: `recoverExistingLock() calls removeAbandonedLock()`
-- c0255 ..> c0255: `refreshCaptureHistory() calls compactJobSnapshot()`
-- c0255 ..> c0255: `refreshCaptureHistory() calls hydrateJob()`
-- c0255 ..> c0255: `refreshCaptureHistory() calls mutate()`
-- c0255 ..> c0255: `refreshCaptureHistory() calls reusableHistory()`
-- c0255 ..> c0255: `releaseProgress() calls mutate()`
-- c0255 ..> c0255: `removeAbandonedLock() calls now()`
-- c0255 ..> c0255: `resolveBranchId() calls readState()`
-- c0255 ..> c0255: `reusableHistory() calls readSnapshot()`
-- c0255 ..> c0255: `storeSnapshot() calls close()`
-- c0255 ..> c0255: `storeSnapshot() calls readSnapshot()`
-- c0255 ..> c0255: `storeSnapshot() calls snapshotPath()`
-- c0255 ..> c0255: `storeSnapshot() calls syncDirectory()`
-- c0255 ..> c0255: `syncDirectory() calls close()`
-- c0255 ..> c0255: `updateConflict() calls mutate()`
-- c0255 ..> c0255: `withFileLock() calls acquireFileLock()`
-- c0255 ..> c0255: `withMutationFileLock() calls withFileLock()`
-- c0255 ..> c0255: `withWorkerLock() calls acquireFileLock()`
-- c0255 ..> c0255: `writeState() calls close()`
-- c0255 ..> c0255: `writeState() calls collectSnapshots()`
-- c0255 ..> c0255: `writeState() calls ensureDirectory()`
-- c0255 ..> c0255: `writeState() calls pruneFailedJobs()`
-- c0255 ..> c0255: `writeState() calls releaseTerminalSnapshot()`
-- c0255 ..> c0255: `writeState() calls storeSnapshot()`
-- c0255 ..> c0255: `writeState() calls syncDirectory()`
-- c0255 ..> c0256: `type in constructor`
-- c0255 ..> c0257: `type in acquireFileLock`
-- c0255 ..> c0257: `type in createFileLock`
-- c0255 ..> c0259: `type in addConflict`
-- c0255 ..> c0259: `type in getConflict`
-- c0255 ..> c0259: `type in listPendingConflicts`
-- c0255 ..> c0259: `type in pendingConflicts`
-- c0255 ..> c0259: `type in updateConflict`
-- c0255 ..> c0260: `acquireFileLock() constructs QueueBusyError`
-- c0255 ..> c0260: `removeAbandonedLock() constructs QueueBusyError`
-- c0255 ..> c0260: `withMutationFileLock() constructs QueueBusyError`
-- c0255 ..> c0261: `type in applyCheckpointPatch`
-- c0255 ..> c0261: `type in checkpoint`
-- c0255 ..> c0262: `type in enqueue`
-- c0255 ..> c0262: `type in enqueueSnapshot`
-- c0255 ..> c0263: `type in claimNext`
-- c0255 ..> c0263: `type in defaultIdentity`
-- c0255 ..> c0263: `type in hasClaimableWork`
-- c0255 ..> c0263: `type in listJobMetadata`
-- c0255 ..> c0263: `type in listJobs`
-- c0255 ..> c0263: `type in listPending`
-- c0255 ..> c0263: `type in listPendingConflicts`
-- c0255 ..> c0263: `type in pendingConflicts`
-- c0255 ..> c0263: `type in withWorkerLock`
-- c0255 ..> c0264: `type in checkpoint`
-- c0255 ..> c0264: `type in claimJob`
-- c0255 ..> c0264: `type in claimNext`
-- c0255 ..> c0264: `type in complete`
-- c0255 ..> c0264: `type in getJob`
-- c0255 ..> c0264: `type in hydrateJob`
-- c0255 ..> c0264: `type in listJobs`
-- c0255 ..> c0264: `type in listPending`
-- c0255 ..> c0264: `type in matchesBranch`
-- c0255 ..> c0264: `type in refreshCaptureHistory`
-- c0255 ..> c0264: `type in runningJobCanBeRecovered`
-- c0255 ..> c0265: `type in listJobMetadata`
-- c0255 ..> c0267: `type in collectSnapshots`
-- c0255 ..> c0267: `type in mutate`
-- c0255 ..> c0267: `type in prune`
-- c0255 ..> c0267: `type in pruneFailedJobs`
-- c0255 ..> c0267: `type in readState`
-- c0255 ..> c0267: `type in recordCompletedCapture`
-- c0255 ..> c0267: `type in releaseTerminalSnapshot`
-- c0255 ..> c0267: `type in updateWatermark`
-- c0255 ..> c0267: `type in writeState`
-- c0255 ..> c0268: `type in advanceWatermark`
-- c0255 ..> c0268: `type in currentWatermark`
-- c0255 ..> c0268: `type in getWatermark`
-- c0255 ..> c0268: `type in reusableHistory`
-- c0255 ..> c0268: `type in updateWatermark`
-- c0255 ..> c0269: `type in readSnapshot`
-- c0255 ..> c0269: `type in reusableHistory`
-- c0255 ..> c0269: `type in storeSnapshot`
-- c0255 ..> c0270: `type in appendInspections`
-- c0255 ..> c0270: `type in applyCheckpointPatch`
-- c0255 ..> c0270: `type in compactJobSnapshot`
-- c0255 ..> c0270: `type in hydrateJob`
-- c0255 ..> c0270: `type in recordCompletedCapture`
-- c0255 ..> c0270: `type in releaseTerminalSnapshot`
-- c0255 ..> c0272: `type in advanceWatermark`
-- c0255 ..> c0272: `type in updateWatermark`
-- c0255 ..> c0273: `addConflict() calls jsonSnapshot()`
-- c0255 ..> c0273: `addConflict() calls nowIso()`
-- c0255 ..> c0273: `addConflict() calls scrubDiagnostic()`
-- c0255 ..> c0273: `advanceWatermark() calls dedupeKey()`
-- c0255 ..> c0273: `advanceWatermark() calls jsonSnapshot()`
-- c0255 ..> c0273: `appendInspections() calls jsonSnapshot()`
-- c0255 ..> c0273: `appendInspections() calls validateInspectionEntry()`
-- c0255 ..> c0273: `applyCheckpointPatch() calls jsonSnapshot()`
-- c0255 ..> c0273: `applyCheckpointPatch() calls nowIso()`
-- c0255 ..> c0273: `applyCheckpointPatch() calls scrubDiagnostic()`
-- c0255 ..> c0273: `cancel() calls nowIso()`
-- c0255 ..> c0273: `cancel() calls scrubDiagnostic()`
-- c0255 ..> c0273: `checkpoint() calls releaseCompletedArtifacts()`
-- c0255 ..> c0273: `claimJob() calls nowIso()`
-- c0255 ..> c0273: `claimNext() calls identityMatches()`
-- c0255 ..> c0273: `claimNext() calls interruptedWrite()`
-- c0255 ..> c0273: `collectSnapshots() calls historyCaches()`
-- c0255 ..> c0273: `completeProjectDiscovery() calls identityMatches()`
-- c0255 ..> c0273: `createFileLock() calls nowIso()`
-- c0255 ..> c0273: `enqueue() calls contextKey()`
-- c0255 ..> c0273: `enqueue() calls dedupeKey()`
-- c0255 ..> c0273: `enqueue() calls jobIdFor()`
-- c0255 ..> c0273: `enqueue() calls jsonSnapshot()`
-- c0255 ..> c0273: `enqueue() calls nowIso()`
-- c0255 ..> c0273: `getConflict() calls jsonSnapshot()`
-- c0255 ..> c0273: `getWatermark() calls contextKey()`
-- c0255 ..> c0273: `getWatermark() calls jsonSnapshot()`
-- c0255 ..> c0273: `getWatermark() calls nowIso()`
-- c0255 ..> c0273: `hasClaimableWork() calls identityMatches()`
-- c0255 ..> c0273: `hasClaimableWork() calls interruptedWrite()`
-- c0255 ..> c0273: `hydrateJob() calls jsonSnapshot()`
-- c0255 ..> c0273: `listJobMetadata() calls identityMatches()`
-- c0255 ..> c0273: `listJobs() calls identityMatches()`
-- c0255 ..> c0273: `listPending() calls identityMatches()`
-- c0255 ..> c0273: `markConflictHandedOff() calls conflictIdentityMatches()`
-- c0255 ..> c0273: `markConflictHandedOff() calls interruptedWrite()`
-- c0255 ..> c0273: `markConflictHandedOff() calls nowIso()`
-- c0255 ..> c0273: `pendingConflicts() calls conflictIdentityMatches()`
-- c0255 ..> c0273: `pendingConflicts() calls jsonSnapshot()`
-- c0255 ..> c0273: `prune() calls clearHistoryCache()`
-- c0255 ..> c0273: `prune() calls contextKey()`
-- c0255 ..> c0273: `prune() calls historyCaches()`
-- c0255 ..> c0273: `prune() calls setHistoryCaches()`
-- c0255 ..> c0273: `prune() calls shouldRetain()`
-- c0255 ..> c0273: `readState() calls normaliseState()`
-- c0255 ..> c0273: `recordCompletedCapture() calls contextKey()`
-- c0255 ..> c0273: `recordCompletedCapture() calls cursorComparison()`
-- c0255 ..> c0273: `recordCompletedCapture() calls historyCaches()`
-- c0255 ..> c0273: `recordCompletedCapture() calls nowIso()`
-- c0255 ..> c0273: `recordCompletedCapture() calls orderedSourceEntryIds()`
-- c0255 ..> c0273: `recordCompletedCapture() calls setHistoryCaches()`
-- c0255 ..> c0273: `recordCompletedCapture() calls summaryCursor()`
-- c0255 ..> c0273: `recordCompletedCapture() calls summaryTextDigest()`
-- c0255 ..> c0273: `refreshCaptureHistory() calls contextKey()`
-- c0255 ..> c0273: `refreshCaptureHistory() calls cursorComparison()`
-- c0255 ..> c0273: `refreshCaptureHistory() calls interruptedWrite()`
-- c0255 ..> c0273: `refreshCaptureHistory() calls orderedSourceEntryIds()`
-- c0255 ..> c0273: `refreshCaptureHistory() calls recordId()`
-- c0255 ..> c0273: `refreshCaptureHistory() calls summaryTextDigest()`
-- c0255 ..> c0273: `releaseProgress() calls nowIso()`
-- c0255 ..> c0273: `removeAbandonedLock() calls isProcessAlive()`
-- c0255 ..> c0273: `resolveBranchId() calls contextKey()`
-- c0255 ..> c0273: `reusableHistory() calls diagnosticError()`
-- c0255 ..> c0273: `reusableHistory() calls historyCaches()`
-- c0255 ..> c0273: `reusableHistory() calls orderedSourceEntryIds()`
-- c0255 ..> c0273: `reusableHistory() calls setHistoryCaches()`
-- c0255 ..> c0273: `runningJobCanBeRecovered() calls isProcessAlive()`
-- c0255 ..> c0273: `updateConflict() calls jsonSnapshot()`
-- c0255 ..> c0273: `updateConflict() calls nowIso()`
-- c0255 ..> c0273: `updateWatermark() calls contextKey()`
-- c0255 ..> c0273: `updateWatermark() calls nowIso()`
-- c0255 ..> c0273: `writeState() calls releaseCompletedArtifacts()`
-- c0255 ..> c0284: `reusableHistory() calls trim()`
-- c0255 ..> c0293: `compactJobSnapshot() calls compactCaptureSnapshot()`
-- c0255 ..> c0293: `enqueue() calls reuseCaptureHistory()`
-- c0255 ..> c0293: `enqueue() calls sanitizeCaptureSnapshot()`
-- c0255 ..> c0293: `refreshCaptureHistory() calls captureConversation()`
-- c0255 ..> c0293: `writeState() calls sanitizeCaptureSnapshot()`
-- c0259 --> c0118: `field replacement`
-- c0259 --> c0127: `field replacement`
-- c0259 --> c0143: `field context`
-- c0259 --> c0263: `field binding`
-- c0259 --> c0271: `field supersession`
-- c0261 --> c0109: `field compactedConversation`
-- c0261 --> c0118: `field inspectionEntries`
-- c0261 --> c0266: `field status`
-- c0261 --> c0271: `field supersession`
-- c0264 --> c0105: `field snapshot`
-- c0264 --> c0263: `field binding`
-- c0264 --> c0266: `field status`
-- c0264 --> c0271: `field supersession`
-- c0265 --> c0105: `field snapshot`
-- c0267 --> c0259: `field conflicts`
-- c0267 --> c0268: `field watermarks`
-- c0267 --> c0270: `field jobs`
-- c0268 --> c0258: `field historyAlternatives`
-- c0270 --|> c0264: `inherits`
-- c0273 ..> c0105: `type in dedupeKey`
-- c0273 ..> c0105: `type in orderedSourceEntryIds`
-- c0273 ..> c0105: `type in summaryCursor`
-- c0273 ..> c0118: `type in validateInspectionEntry`
-- c0273 ..> c0188: `releaseCompletedArtifacts() calls get()`
-- c0273 ..> c0251: `scrubDiagnostic() calls sanitizeText()`
-- c0273 ..> c0255: `nowIso() calls now()`
-- c0273 ..> c0258: `type in historyCaches`
-- c0273 ..> c0258: `type in setHistoryCaches`
-- c0273 ..> c0259: `type in conflictIdentityMatches`
-- c0273 ..> c0263: `type in conflictIdentityMatches`
-- c0273 ..> c0263: `type in identityMatches`
-- c0273 ..> c0264: `type in identityMatches`
-- c0273 ..> c0264: `type in interruptedWrite`
-- c0273 ..> c0267: `type in normaliseState`
-- c0273 ..> c0268: `type in clearHistoryCache`
-- c0273 ..> c0268: `type in historyCaches`
-- c0273 ..> c0268: `type in setHistoryCaches`
-- c0273 ..> c0270: `type in releaseCompletedArtifacts`
-- c0273 ..> c0273: `conflictIdentityMatches() calls identityMatches()`
-- c0273 ..> c0273: `interruptedWrite() calls outcomeRecord()`
-- c0273 ..> c0273: `releaseCompletedArtifacts() calls outcomeRecord()`
-- c0273 ..> c0273: `releaseCompletedArtifacts() calls scrubDiagnostic()`
-- c0273 ..> c0273: `setHistoryCaches() calls clearHistoryCache()`
-- c0273 ..> c0273: `summaryCursor() calls orderedSourceEntryIds()`
-- c0275 --> c0137: `field projects`
-- c0275 --> c0140: `field scope`
-- c0275 --> c0143: `field context`
-- c0277 --> c0118: `field sessionContext`
-- c0277 --> c0133: `field diagnosticContext`
-- c0277 --> c0137: `field projects`
-- c0277 --> c0140: `field scope`
-- c0277 --> c0143: `field context`
-- c0277 --> c0276: `field onPlan`
-- c0278 --> c0140: `field scope`
-- c0279 ..> c0024: `resultWithKnowledge() calls visible()`
-- c0279 ..> c0090: `searchMemories() calls mapConcurrent()`
-- c0279 ..> c0102: `constructor() calls isRecallConcurrency()`
-- c0279 ..> c0102: `deeper() calls resolveScope()`
-- c0279 ..> c0102: `recall() calls resolveScope()`
-- c0279 --> c0120: `field client`
-- c0279 ..> c0120: `type in constructor`
-- c0279 ..> c0125: `type in memoryInScope`
-- c0279 ..> c0125: `type in optionalKnowledge`
-- c0279 --> c0128: `field model`
-- c0279 ..> c0128: `type in constructor`
-- c0279 ..> c0132: `type in recallReadTool`
-- c0279 ..> c0137: `type in matchResolution`
-- c0279 ..> c0137: `type in resolveScope`
-- c0279 ..> c0140: `type in empty`
-- c0279 ..> c0140: `type in memoryInScope`
-- c0279 ..> c0140: `type in optionalKnowledge`
-- c0279 ..> c0140: `type in requestsDifferentProject`
-- c0279 ..> c0140: `type in resolveScope`
-- c0279 ..> c0140: `type in searchMemories`
-- c0279 ..> c0140: `type in searchRequest`
-- c0279 ..> c0141: `type in searchRequest`
-- c0279 ..> c0143: `type in contextProjectResolution`
-- c0279 ..> c0143: `type in resolveScope`
-- c0279 ..> c0143: `type in searchRequest`
-- c0279 ..> c0188: `deeper() calls search()`
-- c0279 ..> c0188: `resolveScope() calls listProjects()`
-- c0279 ..> c0188: `searchMemories() calls search()`
-- c0279 ..> c0199: `type in optionalKnowledge`
-- c0279 ..> c0199: `type in resultWithKnowledge`
-- c0279 --> c0200: `field knowledge`
-- c0279 ..> c0200: `constructor() constructs KnowledgeReadService`
-- c0279 ..> c0200: `optionalKnowledge() calls expand()`
-- c0279 ..> c0215: `recallReadTool() calls executeKnowledgeRead()`
-- c0279 ..> c0247: `recall() calls complete()`
-- c0279 ..> c0251: `deeper() calls sanitizeText()`
-- c0279 ..> c0251: `finishReview() calls sanitizeText()`
-- c0279 ..> c0251: `optionalKnowledge() calls errorMessage()`
-- c0279 ..> c0251: `plannerInput() calls sanitizeText()`
-- c0279 ..> c0251: `queryContext() calls sanitizeText()`
-- c0279 ..> c0251: `recall() calls sanitizeText()`
-- c0279 ..> c0251: `recall() calls sanitizeValue()`
-- c0279 ..> c0251: `searchFailure() calls errorMessage()`
-- c0279 ..> c0251: `searchFailure() calls sanitizeValue()`
-- c0279 ..> c0274: `type in authorizeProjectSelection`
-- c0279 ..> c0274: `type in ensureLive`
-- c0279 ..> c0274: `type in finishFailure`
-- c0279 ..> c0274: `type in searchMemories`
-- c0279 ..> c0275: `type in deeper`
-- c0279 ..> c0276: `type in authorizeProjectSelection`
-- c0279 ..> c0276: `type in queryContext`
-- c0279 ..> c0276: `type in requestsDifferentProject`
-- c0279 ..> c0276: `type in searchMemories`
-- c0279 ..> c0276: `type in searchRequest`
-- c0279 ..> c0277: `type in authorizeProjectSelection`
-- c0279 ..> c0277: `type in finishFailure`
-- c0279 ..> c0277: `type in plannerInput`
-- c0279 ..> c0277: `type in recall`
-- c0279 ..> c0277: `type in recallReadTool`
-- c0279 ..> c0277: `type in requestsDifferentProject`
-- c0279 ..> c0277: `type in searchMemories`
-- c0279 ..> c0278: `type in deeper`
-- c0279 ..> c0278: `type in empty`
-- c0279 ..> c0278: `type in finishFailure`
-- c0279 ..> c0278: `type in finishReview`
-- c0279 ..> c0278: `type in recall`
-- c0279 ..> c0278: `type in recallReadTool`
-- c0279 ..> c0278: `type in resultWithKnowledge`
-- c0279 ..> c0279: `authorizeProjectSelection() calls requestsDifferentProject()`
-- c0279 ..> c0279: `circuitOpen() calls now()`
-- c0279 ..> c0279: `deeper() calls circuitOpen()`
-- c0279 ..> c0279: `deeper() calls empty()`
-- c0279 ..> c0279: `deeper() calls memoryInScope()`
-- c0279 ..> c0279: `deeper() calls optionalKnowledge()`
-- c0279 ..> c0279: `deeper() calls recordFailure()`
-- c0279 ..> c0279: `deeper() calls recordSuccess()`
-- c0279 ..> c0279: `deeper() calls resultWithKnowledge()`
-- c0279 ..> c0279: `finishFailure() calls empty()`
-- c0279 ..> c0279: `finishFailure() calls recordFailure()`
-- c0279 ..> c0279: `finishReview() calls recordFailure()`
-- c0279 ..> c0279: `finishReview() calls recordSuccess()`
-- c0279 ..> c0279: `recall() calls authorizeProjectSelection()`
-- c0279 ..> c0279: `recall() calls circuitOpen()`
-- c0279 ..> c0279: `recall() calls empty()`
-- c0279 ..> c0279: `recall() calls ensureLive()`
-- c0279 ..> c0279: `recall() calls finishFailure()`
-- c0279 ..> c0279: `recall() calls finishReview()`
-- c0279 ..> c0279: `recall() calls memoryInScope()`
-- c0279 ..> c0279: `recall() calls optionalKnowledge()`
-- c0279 ..> c0279: `recall() calls plannerInput()`
-- c0279 ..> c0279: `recall() calls recallReadTool()`
-- c0279 ..> c0279: `recall() calls recordSuccess()`
-- c0279 ..> c0279: `recall() calls resultWithKnowledge()`
-- c0279 ..> c0279: `recall() calls searchMemories()`
-- c0279 ..> c0279: `recall() calls searchRequest()`
-- c0279 ..> c0279: `recordFailure() calls now()`
-- c0279 ..> c0279: `resolveScope() calls contextProjectResolution()`
-- c0279 ..> c0279: `resolveScope() calls matchResolution()`
-- c0279 ..> c0279: `searchMemories() calls ensureLive()`
-- c0279 ..> c0279: `searchMemories() calls searchFailure()`
-- c0279 ..> c0279: `searchMemories() calls searchRequest()`
-- c0279 ..> c0279: `searchRequest() calls queryContext()`
-- c0279 ..> c0280: `type in constructor`
-- c0279 ..> c0281: `finishReview() constructs ReviewValidationError`
-- c0279 ..> c0282: `type in contextProjectResolution`
-- c0279 ..> c0282: `type in matchResolution`
-- c0279 ..> c0282: `type in recallReadTool`
-- c0279 ..> c0282: `type in resolveScope`
-- c0279 ..> c0282: `type in searchMemories`
-- c0279 ..> c0282: `type in searchRequest`
-- c0279 ..> c0283: `type in searchMemories`
-- c0279 ..> c0284: `authorizeProjectSelection() calls raceAbort()`
-- c0279 ..> c0284: `deeper() calls createDeadlineSignal()`
-- c0279 ..> c0284: `deeper() calls failureReason()`
-- c0279 ..> c0284: `deeper() calls formatRecall()`
-- c0279 ..> c0284: `deeper() calls isForgetfulResponseError()`
-- c0279 ..> c0284: `deeper() calls raceAbort()`
-- c0279 ..> c0284: `deeper() calls trim()`
-- c0279 ..> c0284: `ensureLive() calls abortError()`
-- c0279 ..> c0284: `finishFailure() calls failureReason()`
-- c0279 ..> c0284: `finishFailure() calls submissionAttemptTrace()`
-- c0279 ..> c0284: `finishReview() calls parseReview()`
-- c0279 ..> c0284: `finishReview() calls reviewMismatchDirection()`
-- c0279 ..> c0284: `finishReview() calls reviewSources()`
-- c0279 ..> c0284: `finishReview() calls reviewValidationDebug()`
-- c0279 ..> c0284: `finishReview() calls sourceLabels()`
-- c0279 ..> c0284: `finishReview() calls submissionAttemptTrace()`
-- c0279 ..> c0284: `optionalKnowledge() calls raceAbort()`
-- c0279 ..> c0284: `plannerInput() calls availableProjects()`
-- c0279 ..> c0284: `recall() calls boundDebugText()`
-- c0279 ..> c0284: `recall() calls createDeadlineSignal()`
-- c0279 ..> c0284: `recall() calls formatRecall()`
-- c0279 ..> c0284: `recall() calls parsePlan()`
-- c0279 ..> c0284: `recall() calls raceAbort()`
-- c0279 ..> c0284: `recall() calls recallReviewSubmission()`
-- c0279 ..> c0284: `recall() calls reviewSources()`
-- c0279 ..> c0284: `recall() calls sanitizePolicy()`
-- c0279 ..> c0284: `recall() calls submissionAttemptTrace()`
-- c0279 ..> c0284: `recall() calls trim()`
-- c0279 ..> c0284: `recallReadTool() calls abortError()`
-- c0279 ..> c0284: `recallReadTool() calls reviewSources()`
-- c0279 ..> c0284: `resolveScope() calls availableProjects()`
-- c0279 ..> c0284: `searchMemories() calls exceptionDiagnostic()`
-- c0279 ..> c0284: `searchMemories() calls isAbort()`
-- c0279 ..> c0284: `searchMemories() calls raceAbort()`
-- c0279 ..> c0284: `searchRequest() calls repoAwareQuery()`
-- c0282 --> c0137: `field project`
-- c0283 --> c0125: `field memories`
-- c0284 ..> c0004: `availableProjects() calls set()`
-- c0284 ..> c0125: `type in formatRecall`
-- c0284 ..> c0125: `type in validateMemory`
-- c0284 ..> c0135: `type in recallReviewSubmission`
-- c0284 ..> c0137: `type in availableProjects`
-- c0284 ..> c0143: `type in availableProjects`
-- c0284 ..> c0143: `type in repoAwareQuery`
-- c0284 ..> c0143: `type in repositoryIdentity`
-- c0284 ..> c0199: `type in formatRecall`
-- c0284 ..> c0251: `exceptionDiagnostic() calls sanitizeText()`
-- c0284 ..> c0251: `formatRecall() calls sanitizeText()`
-- c0284 ..> c0251: `parseReview() calls sanitizeText()`
-- c0284 ..> c0251: `plannerString() calls sanitizeText()`
-- c0284 ..> c0251: `repoAwareQuery() calls sanitizeText()`
-- c0284 ..> c0251: `repositoryIdentity() calls sanitizeText()`
-- c0284 ..> c0251: `reviewMismatchDirection() calls sanitizeText()`
-- c0284 ..> c0251: `reviewerOutputText() calls sanitizeText()`
-- c0284 ..> c0251: `reviewerOutputText() calls sanitizeValue()`
-- c0284 ..> c0251: `sanitizePolicy() calls sanitizeText()`
-- c0284 ..> c0251: `submissionAttemptTrace() calls sanitizeText()`
-- c0284 ..> c0274: `type in createDeadlineSignal`
-- c0284 ..> c0274: `type in failureReason`
-- c0284 ..> c0276: `type in parsePlan`
-- c0284 ..> c0278: `type in parseReview`
-- c0284 ..> c0278: `type in recallReviewSubmission`
-- c0284 ..> c0278: `type in reviewSources`
-- c0284 ..> c0278: `type in reviewValidationDebug`
-- c0284 ..> c0279: `createDeadlineSignal() calls now()`
-- c0284 ..> c0284: `createDeadlineSignal() calls exceptionDiagnostic()`
-- c0284 ..> c0284: `formatRecall() calls trim()`
-- c0284 ..> c0284: `parseEntities() calls plannerString()`
-- c0284 ..> c0284: `parsePlan() calls isObject()`
-- c0284 ..> c0284: `parsePlan() calls parseEntities()`
-- c0284 ..> c0284: `parsePlan() calls parseQueries()`
-- c0284 ..> c0284: `parsePlan() calls plannerString()`
-- c0284 ..> c0284: `parsePlan() calls positiveInteger()`
-- c0284 ..> c0284: `parseQueries() calls plannerString()`
-- c0284 ..> c0284: `parseReview() calls isObject()`
-- c0284 ..> c0284: `parseReview() calls reviewSources()`
-- c0284 ..> c0284: `parseReview() calls sourceLabels()`
-- c0284 ..> c0284: `parseReview() calls trim()`
-- c0284 ..> c0284: `plannerString() calls trim()`
-- c0284 ..> c0284: `raceAbort() calls abortError()`
-- c0284 ..> c0284: `repoAwareQuery() calls repositoryIdentity()`
-- c0284 ..> c0284: `repoAwareQuery() calls trim()`
-- c0284 ..> c0284: `repositoryIdentity() calls trim()`
-- c0284 ..> c0284: `reviewMismatchDirection() calls isObject()`
-- c0284 ..> c0284: `reviewMismatchDirection() calls trim()`
-- c0284 ..> c0284: `reviewValidationDebug() calls boundDebugText()`
-- c0284 ..> c0284: `reviewValidationDebug() calls reviewSources()`
-- c0284 ..> c0284: `reviewValidationDebug() calls reviewerOutputText()`
-- c0284 ..> c0284: `reviewValidationDebug() calls sourceLabels()`
-- c0284 ..> c0284: `submissionAttemptTrace() calls trim()`
-- c0284 ..> c0284: `validateMemory() calls isObject()`
-- c0285 ..> c0284: `repositoryName() calls trim()`
-- c0287 ..> c0286: `type in buildSetupPrompt`
-- c0287 ..> c0286: `type in promptSetupHelp`
-- c0288 --|> c0105: `inherits`
-- c0290 --> c0104: `field mode`
-- c0290 --> c0140: `field scope`
-- c0290 --> c0143: `field context`
-- c0290 --> c0292: `field session`
-- c0291 --> c0288: `field snapshot`
-- c0293 ..> c0103: `type in captureSummaryRecord`
-- c0293 ..> c0103: `type in reuseCaptureHistory`
-- c0293 ..> c0105: `type in captureConversation`
-- c0293 ..> c0105: `type in compactCaptureSnapshot`
-- c0293 ..> c0105: `type in reuseCaptureHistory`
-- c0293 ..> c0105: `type in sanitizeCaptureSnapshot`
-- c0293 ..> c0109: `type in compactCaptureSnapshot`
-- c0293 ..> c0118: `type in collectEvidence`
-- c0293 ..> c0118: `type in evidenceForEntry`
-- c0293 ..> c0118: `type in toolEvidence`
-- c0293 ..> c0251: `captureSummaryRecord() calls sanitizeText()`
-- c0293 ..> c0251: `compactCaptureSnapshot() calls sanitizeText()`
-- c0293 ..> c0251: `conversationForEntry() calls isMemoryOperation()`
-- c0293 ..> c0251: `safeText() calls sanitizeText()`
-- c0293 ..> c0251: `sanitizeCaptureSnapshot() calls sanitizeValue()`
-- c0293 ..> c0251: `sanitizeConversation() calls sanitizeText()`
-- c0293 ..> c0251: `sanitizeConversation() calls sanitizeValue()`
-- c0293 ..> c0251: `toolEvidence() calls isMemoryOperation()`
-- c0293 ..> c0251: `toolEvidence() calls sanitizeValue()`
-- c0293 ..> c0284: `compactCaptureSnapshot() calls trim()`
-- c0293 ..> c0284: `safeText() calls trim()`
-- c0293 ..> c0289: `type in asMessage`
-- c0293 ..> c0289: `type in lastAssistantEntry`
-- c0293 ..> c0289: `type in toolEvidence`
-- c0293 ..> c0290: `type in buildCaptureSnapshot`
-- c0293 ..> c0290: `type in collectEvidence`
-- c0293 ..> c0290: `type in toolEvidence`
-- c0293 ..> c0291: `type in buildCaptureSnapshot`
-- c0293 ..> c0293: `asMessage() calls isRecord()`
-- c0293 ..> c0293: `buildCaptureSnapshot() calls collectEvidence()`
-- c0293 ..> c0293: `buildCaptureSnapshot() calls deltaStartIndex()`
-- c0293 ..> c0293: `buildCaptureSnapshot() calls lastAssistantEntry()`
-- c0293 ..> c0293: `buildCaptureSnapshot() calls rootId()`
-- c0293 ..> c0293: `buildCaptureSnapshot() calls snapshotId()`
-- c0293 ..> c0293: `captureConversation() calls isRecord()`
-- c0293 ..> c0293: `collectEvidence() calls evidenceForEntry()`
-- c0293 ..> c0293: `compactCaptureSnapshot() calls captureConversation()`
-- c0293 ..> c0293: `compactCaptureSnapshot() calls captureSummaryRecord()`
-- c0293 ..> c0293: `compactCaptureSnapshot() calls isRecord()`
-- c0293 ..> c0293: `contentText() calls isRecord()`
-- c0293 ..> c0293: `conversationForEntry() calls asMessage()`
-- c0293 ..> c0293: `conversationForEntry() calls isRecord()`
-- c0293 ..> c0293: `conversationForEntry() calls sanitizeConversation()`
-- c0293 ..> c0293: `evidenceForEntry() calls asMessage()`
-- c0293 ..> c0293: `evidenceForEntry() calls contentText()`
-- c0293 ..> c0293: `evidenceForEntry() calls isRecord()`
-- c0293 ..> c0293: `evidenceForEntry() calls safeText()`
-- c0293 ..> c0293: `evidenceForEntry() calls toolEvidence()`
-- c0293 ..> c0293: `lastAssistantEntry() calls asMessage()`
-- c0293 ..> c0293: `reuseCaptureHistory() calls captureSummaryRecord()`
-- c0293 ..> c0293: `reuseCaptureHistory() calls isRecord()`
-- c0293 ..> c0293: `sanitizeCaptureSnapshot() calls sanitizeCaptureConversation()`
-- c0293 ..> c0293: `sanitizeConversation() calls isRecord()`
-- c0293 ..> c0293: `toolEvidence() calls contentText()`
-- c0293 ..> c0293: `toolEvidence() calls safeText()`
-- c0296 --> c0294: `field error`
-- c0296 --> c0294: `field provenanceError`
-- c0297 ..> c0004: `readFile() calls close()`
-- c0297 ..> c0018: `readFile() calls open()`
-- c0297 ..> c0081: `getUrl() calls resolve()`
-- c0297 ..> c0081: `git() calls resolve()`
-- c0297 ..> c0081: `inspect() calls resolve()`
-- c0297 ..> c0188: `getUrl() calls get()`
-- c0297 ..> c0215: `readFile() calls readFile()`
-- c0297 ..> c0229: `git() calls execute()`
-- c0297 ..> c0251: `inspect() calls sanitizeValue()`
-- c0297 ..> c0251: `inspectUrl() calls sanitizeText()`
-- c0297 ..> c0251: `inspectUrl() calls sanitizeValue()`
-- c0297 ..> c0284: `provenance() calls trim()`
-- c0297 ..> c0295: `type in inspectUrl`
-- c0297 ..> c0296: `type in inspect`
-- c0297 ..> c0296: `type in inspectUrl`
-- c0297 ..> c0297: `getUrl() calls check()`
-- c0297 ..> c0297: `git() calls check()`
-- c0297 ..> c0297: `inspect() calls check()`
-- c0297 ..> c0297: `inspect() calls inspectUrl()`
-- c0297 ..> c0297: `inspect() calls provenance()`
-- c0297 ..> c0297: `inspect() calls readFile()`
-- c0297 ..> c0297: `inspectUrl() calls check()`
-- c0297 ..> c0297: `inspectUrl() calls getUrl()`
-- c0297 ..> c0297: `provenance() calls git()`
-- c0297 ..> c0297: `readFile() calls check()`
-- c0297 --> c0298: `field options`
-- c0297 ..> c0298: `type in constructor`
-- c0297 ..> c0299: `getUrl() calls validateAddress()`
-- c0297 ..> c0299: `getUrl() calls validateUrl()`
-- c0297 ..> c0299: `git() calls requireInside()`
-- c0297 ..> c0299: `inspect() calls errorDetails()`
-- c0297 ..> c0299: `inspect() calls requireInside()`
-- c0297 ..> c0299: `inspect() calls sourceContent()`
-- c0297 ..> c0299: `inspectUrl() calls loopback()`
-- c0297 ..> c0299: `inspectUrl() calls sourceContent()`
-- c0297 ..> c0299: `inspectUrl() calls validateUrl()`
-- c0297 ..> c0299: `provenance() calls errorDetails()`
-- c0297 ..> c0299: `readFile() calls requireInside()`
-- c0299 ..> c0251: `errorDetails() calls sanitizeText()`
-- c0299 ..> c0251: `sourceContent() calls sanitizeText()`
-- c0299 ..> c0251: `validateUrl() calls sanitizeText()`
-- c0299 ..> c0251: `validateUrl() calls sanitizeValue()`
-- c0299 ..> c0294: `type in errorDetails`
-- c0299 ..> c0295: `type in sourceContent`
-- c0299 ..> c0297: `validateAddress() calls check()`
-- c0299 ..> c0299: `validateAddress() calls loopback()`
+- c0155 --> c0150: `field status`
+- c0157 --> c0153: `field criteria`
+- c0157 --|> c0158: `inherits`
+- c0158 --> c0161: `field priority`
+- c0158 --> c0163: `field state`
+- c0159 --|> c0158: `inherits`
+- c0160 --> c0148: `field done`
+- c0160 --> c0148: `field next`
+- c0160 --> c0148: `field now`
+- c0164 ..> c0148: `type in groupedTaskOrder`
+- c0164 ..> c0149: `type in sortPlans`
+- c0164 ..> c0152: `type in taskCounts`
+- c0164 ..> c0155: `type in sortPlans`
+- c0164 ..> c0156: `type in mappedProject`
+- c0164 ..> c0159: `type in activeTasks`
+- c0164 ..> c0159: `type in countSegments`
+- c0164 ..> c0159: `type in groupTasks`
+- c0164 ..> c0159: `type in groupedTaskOrder`
+- c0164 ..> c0159: `type in taskCounts`
+- c0164 ..> c0159: `type in taskSegments`
+- c0164 ..> c0160: `type in groupTasks`
+- c0164 ..> c0162: `type in countSegments`
+- c0164 ..> c0162: `type in scaleSegmentCounts`
+- c0164 ..> c0162: `type in taskSegments`
+- c0164 ..> c0164: `displayClaim() calls isUuidClaim()`
+- c0164 ..> c0164: `groupedTaskOrder() calls groupTasks()`
+- c0164 ..> c0164: `taskSegments() calls countSegments()`
+- c0164 ..> c0164: `taskSegments() calls scaleSegmentCounts()`
+- c0164 ..> c0287: `displayClaim() calls trim()`
+- c0164 ..> c0287: `isUuidClaim() calls trim()`
+- c0164 ..> c0287: `shortExternalRef() calls trim()`
+- c0168 --> c0165: `field outcome`
+- c0168 --> c0169: `field state`
+- c0170 ..> c0061: `type in checkpoint`
+- c0170 ..> c0062: `type in checkpoint`
+- c0170 ..> c0108: `type in enqueue`
+- c0170 ..> c0121: `type in resolveConflict`
+- c0173 --> c0140: `field projects`
+- c0173 --|> c0146: `inherits`
+- c0174 --> c0094: `field createCapture`
+- c0174 --> c0094: `field createRecall`
+- c0174 --> c0123: `field client`
+- c0174 --> c0123: `field createCapture`
+- c0174 --> c0123: `field createClient`
+- c0174 --> c0123: `field createRecall`
+- c0174 --> c0170: `field capture`
+- c0174 --> c0170: `field createCapture`
+- c0174 --> c0173: `field resolveWorkContext`
+- c0174 --> c0182: `field createRecall`
+- c0174 --> c0182: `field recall`
+- c0174 --> c0250: `field createCapture`
+- c0174 --> c0250: `field createRecall`
+- c0175 --> c0097: `field config`
+- c0175 --> c0174: `field dependencies`
+- c0175 --> c0177: `field policies`
+- c0178 --> c0094: `field config`
+- c0178 --> c0123: `field client`
+- c0178 --> c0173: `field context`
+- c0178 --> c0182: `field recall`
+- c0178 --> c0238: `field logger`
+- c0178 --> c0250: `field model`
+- c0179 --> c0143: `field scope`
+- c0181 --> c0183: `field runtime`
+- c0181 --> c0281: `field promise`
+- c0181 --> c0281: `field result`
+- c0182 ..> c0121: `type in recall`
+- c0182 ..> c0278: `type in deeper`
+- c0182 ..> c0280: `type in recall`
+- c0182 ..> c0281: `type in deeper`
+- c0182 ..> c0281: `type in recall`
+- c0183 --> c0004: `field activity`
+- c0183 --> c0036: `field planning`
+- c0183 --> c0059: `field captureDeferrals`
+- c0183 --> c0062: `field recoveryResult`
+- c0183 --> c0094: `field config`
+- c0183 --> c0123: `field client`
+- c0183 --> c0169: `field pendingCaptureJobs`
+- c0183 --> c0170: `field capture`
+- c0183 --> c0173: `field context`
+- c0183 --> c0179: `field lastRecall`
+- c0183 --> c0182: `field recall`
+- c0183 --> c0238: `field logger`
+- c0183 --> c0250: `field model`
+- c0183 --> c0258: `field queue`
+- c0185 --> c0166: `field automaticRecalls`
+- c0185 --> c0176: `field pendingQueuedRecall`
+- c0185 --> c0181: `field recallJobs`
+- c0185 --> c0183: `field loading`
+- c0185 --> c0183: `field runtime`
+- c0186 ..> c0004: `collectCaptureFeedback() calls set()`
+- c0186 ..> c0004: `diagnosticCandidateDetail() calls set()`
+- c0186 ..> c0004: `pickMemoryModel() calls refresh()`
+- c0186 ..> c0018: `createForgetfulExtension() calls setPromptActive()`
+- c0186 ..> c0062: `type in captureProcessedJobIds`
+- c0186 ..> c0062: `type in readCaptureOutcome`
+- c0186 ..> c0083: `log() calls emit()`
+- c0186 ..> c0083: `logFailure() calls emit()`
+- c0186 ..> c0083: `readCaptureOutcome() calls diagnostics()`
+- c0186 ..> c0083: `recordRecallActivity() calls emit()`
+- c0186 ..> c0083: `textMessage() calls now()`
+- c0186 ..> c0094: `type in log`
+- c0186 ..> c0094: `type in logFailure`
+- c0186 ..> c0094: `type in makeInstanceId`
+- c0186 ..> c0094: `type in policyText`
+- c0186 ..> c0094: `type in promptSetupEndpoint`
+- c0186 ..> c0098: `type in parseSelection`
+- c0186 ..> c0104: `type in log`
+- c0186 ..> c0121: `type in recallContextEntries`
+- c0186 ..> c0165: `type in automaticCaptureJobOutcome`
+- c0186 ..> c0165: `type in readCaptureOutcome`
+- c0186 ..> c0165: `type in recordCaptureRetry`
+- c0186 ..> c0167: `type in boundedWait`
+- c0186 ..> c0168: `type in automaticCaptureFeedback`
+- c0186 ..> c0168: `type in collectCaptureFeedback`
+- c0186 ..> c0168: `type in recordCaptureRetry`
+- c0186 ..> c0170: `type in readCaptureOutcome`
+- c0186 ..> c0172: `type in collectDiagnosticParts`
+- c0186 ..> c0173: `type in defaultWorkContext`
+- c0186 ..> c0173: `type in discoverWorkContext`
+- c0186 ..> c0173: `type in snapshotWorkContext`
+- c0186 ..> c0175: `type in createForgetfulExtension`
+- c0186 ..> c0177: `type in policyText`
+- c0186 ..> c0179: `type in recallActivitySummary`
+- c0186 ..> c0183: `type in conflictBelongsToActiveBranch`
+- c0186 ..> c0183: `type in readCaptureOutcome`
+- c0186 ..> c0183: `type in recordRecallActivity`
+- c0186 ..> c0184: `type in promptSetupAuthentication`
+- c0186 ..> c0186: `automaticCaptureFeedback() calls captureCount()`
+- c0186 ..> c0186: `automaticCaptureFeedback() calls captureFeedbackParts()`
+- c0186 ..> c0186: `automaticCaptureFeedback() calls collectCaptureFeedback()`
+- c0186 ..> c0186: `automaticCaptureJobOutcome() calls boundedErrorDiagnostic()`
+- c0186 ..> c0186: `automaticCaptureJobOutcome() calls captureFeedbackReason()`
+- c0186 ..> c0186: `automaticRecallTerminalText() calls usefulRecallText()`
+- c0186 ..> c0186: `canonicalRepository() calls qualifiedRepository()`
+- c0186 ..> c0186: `captureFailurePart() calls captureCount()`
+- c0186 ..> c0186: `captureFeedbackParts() calls captureCount()`
+- c0186 ..> c0186: `captureFeedbackParts() calls captureFailurePart()`
+- c0186 ..> c0186: `captureFeedbackParts() calls skippedReasonBreakdown()`
+- c0186 ..> c0186: `collectCaptureFeedback() calls recordCaptureRetry()`
+- c0186 ..> c0186: `collectDiagnosticParts() calls diagnosticCandidateDetail()`
+- c0186 ..> c0186: `createForgetfulExtension() calls logFailure()`
+- c0186 ..> c0186: `createForgetfulExtension() calls notify()`
+- c0186 ..> c0186: `createForgetfulExtension() calls sessionKey()`
+- c0186 ..> c0186: `diagnosticCandidateDetail() calls diagnosticSourceIds()`
+- c0186 ..> c0186: `diagnosticSummary() calls collectDiagnosticParts()`
+- c0186 ..> c0186: `discoverWorkContext() calls canonicalRepository()`
+- c0186 ..> c0186: `discoverWorkContext() calls defaultWorkContext()`
+- c0186 ..> c0186: `latestBranchUserEntry() calls messageContentText()`
+- c0186 ..> c0186: `latestContextUserPrompt() calls messageContentText()`
+- c0186 ..> c0186: `log() calls notify()`
+- c0186 ..> c0186: `logFailure() calls boundedErrorDiagnostic()`
+- c0186 ..> c0186: `logFailure() calls log()`
+- c0186 ..> c0186: `pickMemoryModel() calls parseSelection()`
+- c0186 ..> c0186: `promptSetupAuthentication() calls notify()`
+- c0186 ..> c0186: `promptSetupEndpoint() calls notify()`
+- c0186 ..> c0186: `promptSetupEndpoint() calls setupEndpointSuggestion()`
+- c0186 ..> c0186: `readCaptureOutcome() calls automaticCaptureJobOutcome()`
+- c0186 ..> c0186: `recallContextEntries() calls messageContentText()`
+- c0186 ..> c0186: `recordRecallActivity() calls log()`
+- c0186 ..> c0186: `recordRecallActivity() calls recallActivitySummary()`
+- c0186 ..> c0186: `savedRecallResultText() calls usefulRecallText()`
+- c0186 ..> c0187: `createForgetfulExtension() calls registerForegroundTool()`
+- c0186 ..> c0191: `collectCaptureFeedback() calls get()`
+- c0186 ..> c0191: `diagnosticCandidateDetail() calls get()`
+- c0186 ..> c0191: `log() calls get()`
+- c0186 ..> c0191: `logFailure() calls get()`
+- c0186 ..> c0253: `pickMemoryModel() calls availableMemoryModels()`
+- c0186 ..> c0253: `pickMemoryModel() calls modelLabel()`
+- c0186 ..> c0253: `pickMemoryModel() calls modelSelectionFromModel()`
+- c0186 ..> c0254: `automaticCaptureJobOutcome() calls sanitizeText()`
+- c0186 ..> c0254: `automaticRecallTerminalText() calls sanitizeText()`
+- c0186 ..> c0254: `boundedErrorDiagnostic() calls sanitizeText()`
+- c0186 ..> c0254: `captureFeedbackReason() calls sanitizeText()`
+- c0186 ..> c0254: `captureJobId() calls sanitizeText()`
+- c0186 ..> c0254: `captureProcessedJobIds() calls sanitizeText()`
+- c0186 ..> c0254: `diagnosticCandidateDetail() calls sanitizeText()`
+- c0186 ..> c0254: `diagnosticSourceIds() calls sanitizeText()`
+- c0186 ..> c0254: `log() calls sanitizeText()`
+- c0186 ..> c0254: `recallActivitySummary() calls sanitizeText()`
+- c0186 ..> c0254: `recallContextEntries() calls sanitizeText()`
+- c0186 ..> c0254: `recordRecallActivity() calls sanitizeText()`
+- c0186 ..> c0254: `usefulRecallText() calls sanitizeText()`
+- c0186 ..> c0281: `type in automaticRecallResultStatus`
+- c0186 ..> c0281: `type in automaticRecallTerminalText`
+- c0186 ..> c0281: `type in recordRecallActivity`
+- c0186 ..> c0281: `type in savedRecallResultText`
+- c0186 ..> c0281: `type in usefulRecallText`
+- c0186 ..> c0287: `canonicalRepository() calls trim()`
+- c0186 ..> c0287: `captureFeedbackReason() calls trim()`
+- c0186 ..> c0287: `createForgetfulExtension() calls trim()`
+- c0186 ..> c0287: `promptSetupAuthentication() calls trim()`
+- c0186 ..> c0287: `promptSetupEndpoint() calls trim()`
+- c0186 ..> c0287: `recallContextEntries() calls trim()`
+- c0186 ..> c0287: `setupEndpointSuggestion() calls trim()`
+- c0186 ..> c0287: `usefulRecallText() calls trim()`
+- c0186 ..> c0288: `qualifiedRepository() calls repositoryName()`
+- c0188 ..> c0109: `type in createCodeArtifact`
+- c0188 ..> c0109: `type in getCodeArtifact`
+- c0188 ..> c0110: `type in createCodeArtifact`
+- c0188 ..> c0110: `type in updateCodeArtifact`
+- c0188 ..> c0111: `type in listCodeArtifacts`
+- c0188 ..> c0113: `type in createDocument`
+- c0188 ..> c0113: `type in getDocument`
+- c0188 ..> c0114: `type in createDocument`
+- c0188 ..> c0114: `type in updateDocument`
+- c0188 ..> c0115: `type in listDocuments`
+- c0188 ..> c0116: `type in createEntity`
+- c0188 ..> c0116: `type in getEntity`
+- c0188 ..> c0116: `type in searchEntities`
+- c0188 ..> c0117: `type in createEntity`
+- c0188 ..> c0117: `type in updateEntity`
+- c0188 ..> c0118: `type in getRelationships`
+- c0188 ..> c0119: `type in createRelationship`
+- c0188 ..> c0122: `type in listFiles`
+- c0188 ..|> c0126: `implements`
+- c0188 --> c0128: `field parseMemory`
+- c0188 ..> c0128: `type in constructor`
+- c0188 ..> c0130: `type in updateMemory`
+- c0188 ..> c0145: `type in getFile`
+- c0188 --> c0189: `field request`
+- c0188 ..> c0189: `type in constructor`
+- c0188 ..> c0190: `createCodeArtifact() calls artifact()`
+- c0188 ..> c0190: `createDocument() calls document()`
+- c0188 ..> c0190: `createEntity() calls entity()`
+- c0188 ..> c0190: `createRelationship() calls relationship()`
+- c0188 ..> c0190: `createRelationship() calls requestSegment()`
+- c0188 ..> c0190: `getCodeArtifact() calls artifact()`
+- c0188 ..> c0190: `getCodeArtifact() calls requestSegment()`
+- c0188 ..> c0190: `getDocument() calls document()`
+- c0188 ..> c0190: `getDocument() calls requestSegment()`
+- c0188 ..> c0190: `getEntity() calls entity()`
+- c0188 ..> c0190: `getEntity() calls requestSegment()`
+- c0188 ..> c0190: `getEntityMemories() calls id()`
+- c0188 ..> c0190: `getEntityMemories() calls object()`
+- c0188 ..> c0190: `getEntityMemories() calls records()`
+- c0188 ..> c0190: `getEntityMemories() calls requestSegment()`
+- c0188 ..> c0190: `getEntityMemories() calls text()`
+- c0188 ..> c0190: `getFile() calls fileSummary()`
+- c0188 ..> c0190: `getFile() calls object()`
+- c0188 ..> c0190: `getFile() calls requestSegment()`
+- c0188 ..> c0190: `getFile() calls text()`
+- c0188 ..> c0190: `getRelationships() calls records()`
+- c0188 ..> c0190: `getRelationships() calls requestSegment()`
+- c0188 ..> c0190: `linkEntityMemory() calls object()`
+- c0188 ..> c0190: `linkEntityMemory() calls requestSegment()`
+- c0188 ..> c0190: `linkMemories() calls ids()`
+- c0188 ..> c0190: `linkMemories() calls object()`
+- c0188 ..> c0190: `linkMemories() calls requestSegment()`
+- c0188 ..> c0190: `listCodeArtifacts() calls projectPath()`
+- c0188 ..> c0190: `listCodeArtifacts() calls records()`
+- c0188 ..> c0190: `listCodeArtifacts() calls summary()`
+- c0188 ..> c0190: `listDocuments() calls projectPath()`
+- c0188 ..> c0190: `listDocuments() calls records()`
+- c0188 ..> c0190: `listDocuments() calls summary()`
+- c0188 ..> c0190: `listFiles() calls projectPath()`
+- c0188 ..> c0190: `listFiles() calls records()`
+- c0188 ..> c0190: `searchEntities() calls records()`
+- c0188 ..> c0190: `unlinkMemories() calls object()`
+- c0188 ..> c0190: `unlinkMemories() calls requestSegment()`
+- c0188 ..> c0190: `updateCodeArtifact() calls artifact()`
+- c0188 ..> c0190: `updateCodeArtifact() calls requestSegment()`
+- c0188 ..> c0190: `updateDocument() calls document()`
+- c0188 ..> c0190: `updateDocument() calls requestSegment()`
+- c0188 ..> c0190: `updateEntity() calls entity()`
+- c0188 ..> c0190: `updateEntity() calls requestSegment()`
+- c0188 ..> c0190: `updateMemory() calls requestSegment()`
+- c0188 ..> c0195: `createCodeArtifact() calls request()`
+- c0188 ..> c0195: `createDocument() calls request()`
+- c0188 ..> c0195: `createEntity() calls request()`
+- c0188 ..> c0195: `createRelationship() calls request()`
+- c0188 ..> c0195: `getCodeArtifact() calls request()`
+- c0188 ..> c0195: `getDocument() calls request()`
+- c0188 ..> c0195: `getEntity() calls request()`
+- c0188 ..> c0195: `getEntityMemories() calls request()`
+- c0188 ..> c0195: `getFile() calls request()`
+- c0188 ..> c0195: `getRelationships() calls request()`
+- c0188 ..> c0195: `linkEntityMemory() calls request()`
+- c0188 ..> c0195: `linkMemories() calls request()`
+- c0188 ..> c0195: `listCodeArtifacts() calls request()`
+- c0188 ..> c0195: `listDocuments() calls request()`
+- c0188 ..> c0195: `listFiles() calls request()`
+- c0188 ..> c0195: `searchEntities() calls request()`
+- c0188 ..> c0195: `unlinkMemories() calls request()`
+- c0188 ..> c0195: `updateCodeArtifact() calls request()`
+- c0188 ..> c0195: `updateDocument() calls request()`
+- c0188 ..> c0195: `updateEntity() calls request()`
+- c0188 ..> c0195: `updateMemory() calls request()`
+- c0188 ..> c0196: `getFile() constructs ForgetfulSchemaError`
+- c0188 ..> c0196: `linkEntityMemory() constructs ForgetfulSchemaError`
+- c0188 ..> c0196: `linkMemories() constructs ForgetfulSchemaError`
+- c0188 ..> c0196: `unlinkMemories() constructs ForgetfulSchemaError`
+- c0188 ..> c0198: `linkMemories() calls parseMemory()`
+- c0188 ..> c0198: `updateMemory() calls parseMemory()`
+- c0190 ..> c0109: `type in artifact`
+- c0190 ..> c0110: `type in resourceBody`
+- c0190 ..> c0111: `type in summary`
+- c0190 ..> c0113: `type in document`
+- c0190 ..> c0114: `type in resourceBody`
+- c0190 ..> c0115: `type in summary`
+- c0190 ..> c0116: `type in entity`
+- c0190 ..> c0117: `type in entityBody`
+- c0190 ..> c0118: `type in relationship`
+- c0190 ..> c0119: `type in relationshipBody`
+- c0190 ..> c0122: `type in fileSummary`
+- c0190 ..> c0142: `type in provenance`
+- c0190 ..> c0190: `artifact() calls id()`
+- c0190 ..> c0190: `artifact() calls object()`
+- c0190 ..> c0190: `artifact() calls resourceBody()`
+- c0190 ..> c0190: `document() calls id()`
+- c0190 ..> c0190: `document() calls object()`
+- c0190 ..> c0190: `document() calls resourceBody()`
+- c0190 ..> c0190: `entity() calls entityBody()`
+- c0190 ..> c0190: `entity() calls id()`
+- c0190 ..> c0190: `entity() calls object()`
+- c0190 ..> c0190: `entityBody() calls ids()`
+- c0190 ..> c0190: `entityBody() calls object()`
+- c0190 ..> c0190: `entityBody() calls provenance()`
+- c0190 ..> c0190: `entityBody() calls strings()`
+- c0190 ..> c0190: `entityBody() calls text()`
+- c0190 ..> c0190: `fileSummary() calls id()`
+- c0190 ..> c0190: `fileSummary() calls object()`
+- c0190 ..> c0190: `fileSummary() calls strings()`
+- c0190 ..> c0190: `fileSummary() calls text()`
+- c0190 ..> c0190: `memoryMetadata() calls ids()`
+- c0190 ..> c0190: `memoryMetadata() calls provenance()`
+- c0190 ..> c0190: `provenance() calls strings()`
+- c0190 ..> c0190: `provenance() calls text()`
+- c0190 ..> c0190: `records() calls object()`
+- c0190 ..> c0190: `relationship() calls id()`
+- c0190 ..> c0190: `relationship() calls object()`
+- c0190 ..> c0190: `relationship() calls relationshipBody()`
+- c0190 ..> c0190: `relationshipBody() calls id()`
+- c0190 ..> c0190: `relationshipBody() calls object()`
+- c0190 ..> c0190: `relationshipBody() calls provenance()`
+- c0190 ..> c0190: `relationshipBody() calls text()`
+- c0190 ..> c0190: `resourceBody() calls id()`
+- c0190 ..> c0190: `resourceBody() calls object()`
+- c0190 ..> c0190: `resourceBody() calls provenance()`
+- c0190 ..> c0190: `resourceBody() calls strings()`
+- c0190 ..> c0190: `resourceBody() calls text()`
+- c0190 ..> c0190: `summary() calls id()`
+- c0190 ..> c0190: `summary() calls object()`
+- c0190 ..> c0190: `summary() calls provenance()`
+- c0190 ..> c0190: `summary() calls strings()`
+- c0190 ..> c0190: `summary() calls text()`
+- c0190 ..> c0196: `entityBody() constructs ForgetfulSchemaError`
+- c0190 ..> c0196: `fileSummary() constructs ForgetfulSchemaError`
+- c0190 ..> c0196: `id() constructs ForgetfulSchemaError`
+- c0190 ..> c0196: `ids() constructs ForgetfulSchemaError`
+- c0190 ..> c0196: `object() constructs ForgetfulSchemaError`
+- c0190 ..> c0196: `records() constructs ForgetfulSchemaError`
+- c0190 ..> c0196: `strings() constructs ForgetfulSchemaError`
+- c0190 ..> c0196: `text() constructs ForgetfulSchemaError`
+- c0190 ..> c0287: `text() calls trim()`
+- c0191 ..|> c0123: `implements`
+- c0191 ..> c0128: `type in get`
+- c0191 ..> c0128: `type in search`
+- c0191 ..> c0129: `type in create`
+- c0191 ..> c0130: `type in create`
+- c0191 ..> c0132: `type in queryMemory`
+- c0191 ..> c0140: `type in appendUniqueProjects`
+- c0191 ..> c0140: `type in createProject`
+- c0191 ..> c0140: `type in linkProject`
+- c0191 ..> c0140: `type in listProjects`
+- c0191 ..> c0140: `type in parseProjectsPage`
+- c0191 ..> c0141: `type in createProject`
+- c0191 ..> c0144: `type in queryMemory`
+- c0191 ..> c0144: `type in search`
+- c0191 ..> c0190: `get() calls requestSegment()`
+- c0191 ..> c0190: `getMemoryEntityIds() calls requestSegment()`
+- c0191 ..> c0190: `obsolete() calls requestSegment()`
+- c0191 ..> c0191: `linkProject() calls validId()`
+- c0191 ..> c0191: `listProjects() calls appendUniqueProjects()`
+- c0191 ..> c0191: `supersede() calls obsolete()`
+- c0191 --|> c0195: `inherits`
+- c0191 ..> c0195: `create() calls request()`
+- c0191 ..> c0195: `createProject() calls request()`
+- c0191 ..> c0195: `get() calls request()`
+- c0191 ..> c0195: `getMemoryEntityIds() calls request()`
+- c0191 ..> c0195: `linkProject() calls request()`
+- c0191 ..> c0195: `obsolete() calls request()`
+- c0191 ..> c0195: `queryMemory() calls request()`
+- c0191 ..> c0195: `search() calls request()`
+- c0191 ..> c0196: `appendUniqueProjects() constructs ForgetfulSchemaError`
+- c0191 ..> c0196: `create() constructs ForgetfulSchemaError`
+- c0191 ..> c0196: `getMemoryEntityIds() constructs ForgetfulSchemaError`
+- c0191 ..> c0196: `listProjects() constructs ForgetfulSchemaError`
+- c0191 ..> c0196: `obsolete() constructs ForgetfulSchemaError`
+- c0191 ..> c0196: `parseProjectsPage() constructs ForgetfulSchemaError`
+- c0191 ..> c0198: `create() calls integerArray()`
+- c0191 ..> c0198: `create() calls isObject()`
+- c0191 ..> c0198: `create() calls requiredInteger()`
+- c0191 ..> c0198: `createProject() calls parseProject()`
+- c0191 ..> c0198: `createProject() calls projectText()`
+- c0191 ..> c0198: `get() calls parseMemory()`
+- c0191 ..> c0198: `getMemoryEntityIds() calls directEntityId()`
+- c0191 ..> c0198: `getMemoryEntityIds() calls isObject()`
+- c0191 ..> c0198: `linkProject() calls parseProject()`
+- c0191 ..> c0198: `obsolete() calls isObject()`
+- c0191 ..> c0198: `parseProjectsPage() calls isObject()`
+- c0191 ..> c0198: `parseProjectsPage() calls parseProject()`
+- c0191 ..> c0198: `queryMemory() calls defaultWhenOmitted()`
+- c0191 ..> c0198: `queryMemory() calls parseSearchPayload()`
+- c0191 ..> c0198: `queryMemory() calls searchBody()`
+- c0191 ..> c0198: `search() calls flattenSearchResult()`
+- c0191 ..> c0198: `search() calls parseSearchPayload()`
+- c0191 ..> c0198: `search() calls searchBody()`
+- c0191 ..> c0288: `createProject() calls repositoryName()`
+- c0191 ..> c0288: `linkProject() calls repositoryName()`
+- c0195 ..> c0004: `readResponse() calls set()`
+- c0195 ..> c0005: `readResponse() calls read()`
+- c0195 ..> c0125: `type in fieldLimits`
+- c0195 ..> c0191: `readResponse() calls get()`
+- c0195 ..> c0192: `type in constructor`
+- c0195 ..> c0194: `throwResponseError() constructs ForgetfulHttpError`
+- c0195 ..> c0195: `fieldLimits() calls getDeployment()`
+- c0195 ..> c0195: `getDeployment() calls request()`
+- c0195 ..> c0195: `getJson() calls request()`
+- c0195 ..> c0195: `request() calls endpoint()`
+- c0195 ..> c0195: `request() calls fetchImpl()`
+- c0195 ..> c0195: `request() calls readResponse()`
+- c0195 ..> c0195: `request() calls responseByteLimit()`
+- c0195 ..> c0195: `request() calls throwResponseError()`
+- c0195 ..> c0195: `throwResponseError() calls readResponse()`
+- c0195 ..> c0196: `readResponse() constructs ForgetfulSchemaError`
+- c0195 ..> c0197: `request() constructs ForgetfulTimeoutError`
+- c0195 ..> c0198: `constructor() calls localHost()`
+- c0195 ..> c0198: `constructor() calls trimTrailingSlashes()`
+- c0195 ..> c0198: `fieldLimits() calls parseFieldLimits()`
+- c0195 ..> c0198: `request() calls makeAbortError()`
+- c0195 ..> c0198: `request() calls parseJson()`
+- c0195 ..> c0258: `readResponse() calls cancel()`
+- c0198 ..> c0004: `uniqueMemories() calls set()`
+- c0198 ..> c0125: `type in parseFieldLimits`
+- c0198 ..> c0127: `type in parseLinkedMemories`
+- c0198 ..> c0128: `type in flattenSearchResult`
+- c0198 ..> c0128: `type in parseMemory`
+- c0198 ..> c0128: `type in uniqueMemories`
+- c0198 ..> c0132: `type in flattenSearchResult`
+- c0198 ..> c0132: `type in parseSearchPayload`
+- c0198 ..> c0140: `type in parseProject`
+- c0198 ..> c0144: `type in searchBody`
+- c0198 ..> c0190: `parseMemory() calls memoryMetadata()`
+- c0198 ..> c0193: `makeAbortError() constructs ForgetfulAbortError`
+- c0198 ..> c0193: `type in makeAbortError`
+- c0198 ..> c0196: `directEntityId() constructs ForgetfulSchemaError`
+- c0198 ..> c0196: `integerArray() constructs ForgetfulSchemaError`
+- c0198 ..> c0196: `nonNegativeInteger() constructs ForgetfulSchemaError`
+- c0198 ..> c0196: `optionalString() constructs ForgetfulSchemaError`
+- c0198 ..> c0196: `parseJson() constructs ForgetfulSchemaError`
+- c0198 ..> c0196: `parseLinkedMemories() constructs ForgetfulSchemaError`
+- c0198 ..> c0196: `parseMemory() constructs ForgetfulSchemaError`
+- c0198 ..> c0196: `parseProject() constructs ForgetfulSchemaError`
+- c0198 ..> c0196: `parseSearchPayload() constructs ForgetfulSchemaError`
+- c0198 ..> c0196: `requiredInteger() constructs ForgetfulSchemaError`
+- c0198 ..> c0196: `requiredString() constructs ForgetfulSchemaError`
+- c0198 ..> c0196: `stringArray() constructs ForgetfulSchemaError`
+- c0198 ..> c0198: `directEntityId() calls isObject()`
+- c0198 ..> c0198: `directEntityId() calls requiredInteger()`
+- c0198 ..> c0198: `flattenSearchResult() calls uniqueMemories()`
+- c0198 ..> c0198: `parseFieldLimits() calls plainObject()`
+- c0198 ..> c0198: `parseLinkedMemories() calls isObject()`
+- c0198 ..> c0198: `parseLinkedMemories() calls parseMemory()`
+- c0198 ..> c0198: `parseLinkedMemories() calls requiredInteger()`
+- c0198 ..> c0198: `parseMemory() calls integerArray()`
+- c0198 ..> c0198: `parseMemory() calls isObject()`
+- c0198 ..> c0198: `parseMemory() calls nonNegativeInteger()`
+- c0198 ..> c0198: `parseMemory() calls optionalString()`
+- c0198 ..> c0198: `parseMemory() calls requiredInteger()`
+- c0198 ..> c0198: `parseMemory() calls requiredString()`
+- c0198 ..> c0198: `parseMemory() calls stringArray()`
+- c0198 ..> c0198: `parseProject() calls isObject()`
+- c0198 ..> c0198: `parseProject() calls optionalString()`
+- c0198 ..> c0198: `parseProject() calls requiredInteger()`
+- c0198 ..> c0198: `parseProject() calls requiredString()`
+- c0198 ..> c0198: `parseSearchPayload() calls isObject()`
+- c0198 ..> c0198: `parseSearchPayload() calls nonNegativeInteger()`
+- c0198 ..> c0198: `parseSearchPayload() calls parseLinkedMemories()`
+- c0198 ..> c0198: `parseSearchPayload() calls parseMemory()`
+- c0198 ..> c0198: `parseSearchPayload() calls requiredString()`
+- c0198 ..> c0198: `searchBody() calls defaultWhenOmitted()`
+- c0198 ..> c0287: `projectText() calls trim()`
+- c0199 --> c0109: `field artifacts`
+- c0199 --> c0113: `field documents`
+- c0199 --> c0122: `field files`
+- c0200 --|> c0201: `inherits`
+- c0200 --> c0202: `field failures`
+- c0201 --> c0128: `field memories`
+- c0201 --> c0143: `field scope`
+- c0203 ..> c0004: `collectRelationships() calls set()`
+- c0203 ..> c0004: `findEntities() calls set()`
+- c0203 ..> c0004: `resolveRelationshipEndpoints() calls set()`
+- c0203 ..> c0109: `type in appendArtifactLines`
+- c0203 ..> c0113: `type in appendDocumentLines`
+- c0203 ..> c0116: `type in appendEntityLines`
+- c0203 ..> c0116: `type in collectEntityMemories`
+- c0203 ..> c0116: `type in collectRelationships`
+- c0203 ..> c0116: `type in findEntities`
+- c0203 ..> c0116: `type in findEntityMemories`
+- c0203 ..> c0116: `type in findRelationships`
+- c0203 ..> c0116: `type in formatExpansion`
+- c0203 ..> c0116: `type in formatRelationships`
+- c0203 ..> c0116: `type in resolveRelationshipEndpoints`
+- c0203 ..> c0118: `type in collectRelationships`
+- c0203 ..> c0118: `type in formatRelationships`
+- c0203 ..> c0118: `type in resolveRelationshipEndpoints`
+- c0203 ..> c0122: `type in appendFileLines`
+- c0203 --> c0126: `field client`
+- c0203 ..> c0126: `type in constructor`
+- c0203 ..> c0188: `collectRelationships() calls getRelationships()`
+- c0203 ..> c0188: `findAttachments() calls getCodeArtifact()`
+- c0203 ..> c0188: `findAttachments() calls getDocument()`
+- c0203 ..> c0188: `findAttachments() calls listFiles()`
+- c0203 ..> c0188: `findEntities() calls getEntity()`
+- c0203 ..> c0188: `findEntities() calls searchEntities()`
+- c0203 ..> c0188: `findEntityMemories() calls getEntityMemories()`
+- c0203 ..> c0188: `resolveRelationshipEndpoints() calls getEntity()`
+- c0203 ..> c0191: `formatRelationships() calls get()`
+- c0203 ..> c0199: `type in findAttachments`
+- c0203 ..> c0199: `type in formatExpansion`
+- c0203 ..> c0200: `type in collectEntityMemories`
+- c0203 ..> c0200: `type in collectRelationships`
+- c0203 ..> c0200: `type in findAttachments`
+- c0203 ..> c0200: `type in findEntities`
+- c0203 ..> c0200: `type in findEntityMemories`
+- c0203 ..> c0200: `type in findRelationships`
+- c0203 ..> c0200: `type in isAllowedEntityMemory`
+- c0203 ..> c0200: `type in resolveRelationshipEndpoints`
+- c0203 ..> c0201: `type in expand`
+- c0203 ..> c0201: `type in formatRelationships`
+- c0203 ..> c0202: `type in emptyExpansion`
+- c0203 ..> c0202: `type in expand`
+- c0203 ..> c0202: `type in formatExpansion`
+- c0203 ..> c0203: `collectEntityMemories() calls isAllowedEntityMemory()`
+- c0203 ..> c0203: `expand() calls emptyExpansion()`
+- c0203 ..> c0203: `expand() calls findAttachments()`
+- c0203 ..> c0203: `expand() calls findEntities()`
+- c0203 ..> c0203: `expand() calls findEntityMemories()`
+- c0203 ..> c0203: `expand() calls findRelationships()`
+- c0203 ..> c0203: `expand() calls formatExpansion()`
+- c0203 ..> c0203: `findEntityMemories() calls collectEntityMemories()`
+- c0203 ..> c0203: `findRelationships() calls collectRelationships()`
+- c0203 ..> c0203: `findRelationships() calls formatRelationships()`
+- c0203 ..> c0203: `findRelationships() calls resolveRelationshipEndpoints()`
+- c0203 ..> c0203: `formatExpansion() calls appendArtifactLines()`
+- c0203 ..> c0203: `formatExpansion() calls appendDocumentLines()`
+- c0203 ..> c0203: `formatExpansion() calls appendEntityLines()`
+- c0203 ..> c0203: `formatExpansion() calls appendFileLines()`
+- c0203 ..> c0203: `formatExpansion() calls appendLinkedMemoryLines()`
+- c0203 ..> c0203: `formatExpansion() calls appendRelationshipLines()`
+- c0203 ..> c0204: `type in constructor`
+- c0203 ..> c0205: `type in appendLinkedMemoryLines`
+- c0203 ..> c0205: `type in collectEntityMemories`
+- c0203 ..> c0205: `type in findEntityMemories`
+- c0203 ..> c0205: `type in formatExpansion`
+- c0203 --> c0206: `field readMemory`
+- c0203 ..> c0206: `type in constructor`
+- c0203 ..> c0207: `type in appendRelationshipLines`
+- c0203 ..> c0207: `type in findRelationships`
+- c0203 ..> c0207: `type in formatExpansion`
+- c0203 ..> c0207: `type in formatRelationships`
+- c0203 ..> c0208: `appendArtifactLines() calls clean()`
+- c0203 ..> c0208: `appendDocumentLines() calls clean()`
+- c0203 ..> c0208: `appendEntityLines() calls clean()`
+- c0203 ..> c0208: `appendFileLines() calls clean()`
+- c0203 ..> c0208: `appendLinkedMemoryLines() calls clean()`
+- c0203 ..> c0208: `appendRelationshipLines() calls clean()`
+- c0203 ..> c0208: `collectEntityMemories() calls validId()`
+- c0203 ..> c0208: `collectRelationships() calls safeCall()`
+- c0203 ..> c0208: `collectRelationships() calls validRelationship()`
+- c0203 ..> c0208: `expand() calls safeCall()`
+- c0203 ..> c0208: `findAttachments() calls inProjectScope()`
+- c0203 ..> c0208: `findAttachments() calls safeCall()`
+- c0203 ..> c0208: `findAttachments() calls validId()`
+- c0203 ..> c0208: `findEntities() calls inEntityScope()`
+- c0203 ..> c0208: `findEntities() calls safeCall()`
+- c0203 ..> c0208: `findEntities() calls validEntity()`
+- c0203 ..> c0208: `findEntityMemories() calls safeCall()`
+- c0203 ..> c0208: `formatRelationships() calls inEntityScope()`
+- c0203 ..> c0208: `isAllowedEntityMemory() calls safeCall()`
+- c0203 ..> c0208: `isAllowedEntityMemory() calls validMemory()`
+- c0203 ..> c0208: `resolveRelationshipEndpoints() calls safeCall()`
+- c0203 ..> c0208: `resolveRelationshipEndpoints() calls validEntity()`
+- c0203 ..> c0254: `expand() calls errorMessage()`
+- c0203 ..> c0287: `findEntities() calls trim()`
+- c0204 --> c0206: `field readMemory`
+- c0205 --> c0116: `field entity`
+- c0207 --> c0116: `field source`
+- c0207 --> c0116: `field target`
+- c0207 --> c0118: `field relationship`
+- c0208 ..> c0116: `type in inEntityScope`
+- c0208 ..> c0116: `type in validEntity`
+- c0208 ..> c0118: `type in validRelationship`
+- c0208 ..> c0128: `type in validMemory`
+- c0208 ..> c0143: `type in inEntityScope`
+- c0208 ..> c0143: `type in inProjectScope`
+- c0208 ..> c0200: `type in safeCall`
+- c0208 ..> c0208: `inEntityScope() calls validId()`
+- c0208 ..> c0208: `inProjectScope() calls validId()`
+- c0208 ..> c0208: `validEntity() calls validId()`
+- c0208 ..> c0208: `validMemory() calls validId()`
+- c0208 ..> c0208: `validRelationship() calls validId()`
+- c0208 ..> c0254: `clean() calls sanitizeText()`
+- c0208 ..> c0254: `safeCall() calls errorMessage()`
+- c0208 ..> c0254: `safeCall() calls sanitizeText()`
+- c0208 ..> c0287: `validRelationship() calls trim()`
+- c0209 --> c0123: `field client`
+- c0209 --> c0126: `field knowledge`
+- c0209 --> c0210: `field request`
+- c0209 --> c0211: `field context`
+- c0211 --> c0143: `field scope`
+- c0212 --> c0145: `field file`
+- c0212 --> c0216: `field content`
+- c0212 --> c0217: `field content`
+- c0213 --> c0123: `field client`
+- c0213 --> c0126: `field knowledge`
+- c0213 --> c0211: `field context`
+- c0213 --> c0214: `field request`
+- c0218 ..> c0109: `type in page`
+- c0218 ..> c0113: `type in page`
+- c0218 ..> c0116: `type in assertReadEntity`
+- c0218 ..> c0116: `type in entityInProject`
+- c0218 ..> c0116: `type in hydrateEntities`
+- c0218 ..> c0116: `type in inEntityProject`
+- c0218 ..> c0120: `type in isEntityType`
+- c0218 ..> c0123: `type in assertReadMemory`
+- c0218 ..> c0123: `type in createMemory`
+- c0218 ..> c0123: `type in executeKnowledgeRead`
+- c0218 ..> c0123: `type in executeKnowledgeWrite`
+- c0218 ..> c0123: `type in memoryInProject`
+- c0218 ..> c0123: `type in resolveWriteProject`
+- c0218 ..> c0123: `type in rich`
+- c0218 ..> c0126: `type in assertReadEntity`
+- c0218 ..> c0126: `type in createCodeArtifact`
+- c0218 ..> c0126: `type in createDocument`
+- c0218 ..> c0126: `type in createEntity`
+- c0218 ..> c0126: `type in entityInProject`
+- c0218 ..> c0126: `type in hydrateEntities`
+- c0218 ..> c0126: `type in requireReadKnowledge`
+- c0218 ..> c0126: `type in rich`
+- c0218 ..> c0126: `type in validateAttachments`
+- c0218 ..> c0128: `type in assertReadMemory`
+- c0218 ..> c0128: `type in inMemoryProject`
+- c0218 ..> c0128: `type in memoryInProject`
+- c0218 ..> c0128: `type in replacementMemory`
+- c0218 ..> c0142: `type in updateProvenance`
+- c0218 ..> c0145: `type in fileContent`
+- c0218 ..> c0188: `assertReadEntity() calls getEntity()`
+- c0218 ..> c0188: `createCodeArtifact() calls createCodeArtifact()`
+- c0218 ..> c0188: `createDocument() calls createDocument()`
+- c0218 ..> c0188: `createEntity() calls createEntity()`
+- c0218 ..> c0188: `createRelationship() calls createRelationship()`
+- c0218 ..> c0188: `entityInProject() calls getEntity()`
+- c0218 ..> c0188: `hydrateEntities() calls getEntity()`
+- c0218 ..> c0188: `linkEntityMemory() calls linkEntityMemory()`
+- c0218 ..> c0188: `linkMemories() calls linkMemories()`
+- c0218 ..> c0188: `readCodeArtifact() calls getCodeArtifact()`
+- c0218 ..> c0188: `readCodeArtifacts() calls listCodeArtifacts()`
+- c0218 ..> c0188: `readDocument() calls getDocument()`
+- c0218 ..> c0188: `readDocuments() calls listDocuments()`
+- c0218 ..> c0188: `readEntities() calls searchEntities()`
+- c0218 ..> c0188: `readEntityMemories() calls getEntityMemories()`
+- c0218 ..> c0188: `readFile() calls getFile()`
+- c0218 ..> c0188: `readFiles() calls listFiles()`
+- c0218 ..> c0188: `readRelationships() calls getEntity()`
+- c0218 ..> c0188: `readRelationships() calls getRelationships()`
+- c0218 ..> c0188: `updateCodeArtifact() calls getCodeArtifact()`
+- c0218 ..> c0188: `updateCodeArtifact() calls updateCodeArtifact()`
+- c0218 ..> c0188: `updateDocument() calls getDocument()`
+- c0218 ..> c0188: `updateDocument() calls updateDocument()`
+- c0218 ..> c0188: `updateEntity() calls updateEntity()`
+- c0218 ..> c0188: `updateMemory() calls updateMemory()`
+- c0218 ..> c0188: `validateAttachments() calls getCodeArtifact()`
+- c0218 ..> c0188: `validateAttachments() calls getDocument()`
+- c0218 ..> c0188: `validateAttachments() calls getFile()`
+- c0218 ..> c0191: `assertReadMemory() calls get()`
+- c0218 ..> c0191: `createMemory() calls create()`
+- c0218 ..> c0191: `memoryInProject() calls get()`
+- c0218 ..> c0191: `readEntityMemories() calls get()`
+- c0218 ..> c0191: `readMemories() calls queryMemory()`
+- c0218 ..> c0191: `readProjects() calls listProjects()`
+- c0218 ..> c0191: `replacementMemory() calls create()`
+- c0218 ..> c0191: `replacementMemory() calls get()`
+- c0218 ..> c0191: `resolveWriteProject() calls listProjects()`
+- c0218 ..> c0191: `supersedeMemory() calls supersede()`
+- c0218 ..> c0209: `type in readCodeArtifact`
+- c0218 ..> c0209: `type in readCodeArtifacts`
+- c0218 ..> c0209: `type in readDocument`
+- c0218 ..> c0209: `type in readDocuments`
+- c0218 ..> c0209: `type in readEntities`
+- c0218 ..> c0209: `type in readEntity`
+- c0218 ..> c0209: `type in readEntityMemories`
+- c0218 ..> c0209: `type in readFile`
+- c0218 ..> c0209: `type in readFiles`
+- c0218 ..> c0209: `type in readMemories`
+- c0218 ..> c0209: `type in readMemory`
+- c0218 ..> c0209: `type in readProjects`
+- c0218 ..> c0209: `type in readRelationships`
+- c0218 ..> c0209: `type in requestedReadProject`
+- c0218 ..> c0209: `type in requireReadKnowledge`
+- c0218 ..> c0210: `type in executeKnowledgeRead`
+- c0218 ..> c0210: `type in validateKnowledgeReadRequest`
+- c0218 ..> c0211: `type in assertReadEntity`
+- c0218 ..> c0211: `type in assertReadMemory`
+- c0218 ..> c0211: `type in createCodeArtifact`
+- c0218 ..> c0211: `type in createDocument`
+- c0218 ..> c0211: `type in createEntity`
+- c0218 ..> c0211: `type in createMemory`
+- c0218 ..> c0211: `type in currentProject`
+- c0218 ..> c0211: `type in effectiveCommit`
+- c0218 ..> c0211: `type in executeKnowledgeRead`
+- c0218 ..> c0211: `type in executeKnowledgeWrite`
+- c0218 ..> c0211: `type in provenance`
+- c0218 ..> c0211: `type in resolveWriteProject`
+- c0218 ..> c0211: `type in updateProvenance`
+- c0218 ..> c0212: `type in createCodeArtifact`
+- c0218 ..> c0212: `type in createDocument`
+- c0218 ..> c0212: `type in createEntity`
+- c0218 ..> c0212: `type in createMemory`
+- c0218 ..> c0212: `type in createRelationship`
+- c0218 ..> c0212: `type in executeKnowledgeRead`
+- c0218 ..> c0212: `type in executeKnowledgeWrite`
+- c0218 ..> c0212: `type in linkEntityMemory`
+- c0218 ..> c0212: `type in linkMemories`
+- c0218 ..> c0212: `type in readCodeArtifact`
+- c0218 ..> c0212: `type in readCodeArtifacts`
+- c0218 ..> c0212: `type in readDocument`
+- c0218 ..> c0212: `type in readDocuments`
+- c0218 ..> c0212: `type in readEntities`
+- c0218 ..> c0212: `type in readEntity`
+- c0218 ..> c0212: `type in readEntityMemories`
+- c0218 ..> c0212: `type in readFile`
+- c0218 ..> c0212: `type in readFiles`
+- c0218 ..> c0212: `type in readMemories`
+- c0218 ..> c0212: `type in readMemory`
+- c0218 ..> c0212: `type in readProjects`
+- c0218 ..> c0212: `type in readRelationships`
+- c0218 ..> c0212: `type in readResult`
+- c0218 ..> c0212: `type in supersedeMemory`
+- c0218 ..> c0212: `type in updateCodeArtifact`
+- c0218 ..> c0212: `type in updateDocument`
+- c0218 ..> c0212: `type in updateEntity`
+- c0218 ..> c0212: `type in updateMemory`
+- c0218 ..> c0212: `type in writeResult`
+- c0218 ..> c0213: `type in createRelationship`
+- c0218 ..> c0213: `type in linkEntityMemory`
+- c0218 ..> c0213: `type in linkMemories`
+- c0218 ..> c0213: `type in replacementMemory`
+- c0218 ..> c0213: `type in supersedeMemory`
+- c0218 ..> c0213: `type in updateCodeArtifact`
+- c0218 ..> c0213: `type in updateDocument`
+- c0218 ..> c0213: `type in updateEntity`
+- c0218 ..> c0213: `type in updateMemory`
+- c0218 ..> c0214: `type in executeKnowledgeWrite`
+- c0218 ..> c0214: `type in validateKnowledgeWriteRequest`
+- c0218 ..> c0215: `type in resolveWriteProject`
+- c0218 ..> c0216: `type in fileContent`
+- c0218 ..> c0217: `type in fileContent`
+- c0218 ..> c0218: `assertReadEntity() calls currentProject()`
+- c0218 ..> c0218: `assertReadEntity() calls inEntityProject()`
+- c0218 ..> c0218: `assertReadMemory() calls currentProject()`
+- c0218 ..> c0218: `assertReadMemory() calls inMemoryProject()`
+- c0218 ..> c0218: `boundedId() calls optionalId()`
+- c0218 ..> c0218: `boundedListPage() calls compactWriteValue()`
+- c0218 ..> c0218: `boundedListPage() calls json()`
+- c0218 ..> c0218: `boundedListPage() calls listPage()`
+- c0218 ..> c0218: `commit() calls optionalText()`
+- c0218 ..> c0218: `compactObjectEntry() calls compactWriteValue()`
+- c0218 ..> c0218: `compactWriteValue() calls compactObjectEntry()`
+- c0218 ..> c0218: `compactWriteValue() calls compactString()`
+- c0218 ..> c0218: `createCodeArtifact() calls beforeMutation()`
+- c0218 ..> c0218: `createCodeArtifact() calls provenance()`
+- c0218 ..> c0218: `createCodeArtifact() calls writeResult()`
+- c0218 ..> c0218: `createDocument() calls beforeMutation()`
+- c0218 ..> c0218: `createDocument() calls provenance()`
+- c0218 ..> c0218: `createDocument() calls writeResult()`
+- c0218 ..> c0218: `createEntity() calls beforeMutation()`
+- c0218 ..> c0218: `createEntity() calls provenance()`
+- c0218 ..> c0218: `createEntity() calls writeResult()`
+- c0218 ..> c0218: `createMemory() calls beforeMutation()`
+- c0218 ..> c0218: `createMemory() calls provenance()`
+- c0218 ..> c0218: `createMemory() calls rich()`
+- c0218 ..> c0218: `createMemory() calls validateAttachments()`
+- c0218 ..> c0218: `createMemory() calls writeResult()`
+- c0218 ..> c0218: `createRelationship() calls beforeMutation()`
+- c0218 ..> c0218: `createRelationship() calls entityInProject()`
+- c0218 ..> c0218: `createRelationship() calls provenance()`
+- c0218 ..> c0218: `createRelationship() calls writeResult()`
+- c0218 ..> c0218: `executeKnowledgeRead() calls currentProject()`
+- c0218 ..> c0218: `executeKnowledgeRead() calls readCodeArtifact()`
+- c0218 ..> c0218: `executeKnowledgeRead() calls readCodeArtifacts()`
+- c0218 ..> c0218: `executeKnowledgeRead() calls readDocument()`
+- c0218 ..> c0218: `executeKnowledgeRead() calls readDocuments()`
+- c0218 ..> c0218: `executeKnowledgeRead() calls readEntities()`
+- c0218 ..> c0218: `executeKnowledgeRead() calls readEntity()`
+- c0218 ..> c0218: `executeKnowledgeRead() calls readEntityMemories()`
+- c0218 ..> c0218: `executeKnowledgeRead() calls readFile()`
+- c0218 ..> c0218: `executeKnowledgeRead() calls readFiles()`
+- c0218 ..> c0218: `executeKnowledgeRead() calls readMemories()`
+- c0218 ..> c0218: `executeKnowledgeRead() calls readMemory()`
+- c0218 ..> c0218: `executeKnowledgeRead() calls readProjects()`
+- c0218 ..> c0218: `executeKnowledgeRead() calls readRelationships()`
+- c0218 ..> c0218: `executeKnowledgeRead() calls validateKnowledgeReadRequest()`
+- c0218 ..> c0218: `executeKnowledgeWrite() calls createCodeArtifact()`
+- c0218 ..> c0218: `executeKnowledgeWrite() calls createDocument()`
+- c0218 ..> c0218: `executeKnowledgeWrite() calls createEntity()`
+- c0218 ..> c0218: `executeKnowledgeWrite() calls createMemory()`
+- c0218 ..> c0218: `executeKnowledgeWrite() calls createRelationship()`
+- c0218 ..> c0218: `executeKnowledgeWrite() calls effectiveCommit()`
+- c0218 ..> c0218: `executeKnowledgeWrite() calls linkEntityMemory()`
+- c0218 ..> c0218: `executeKnowledgeWrite() calls linkMemories()`
+- c0218 ..> c0218: `executeKnowledgeWrite() calls rejectSensitiveInput()`
+- c0218 ..> c0218: `executeKnowledgeWrite() calls resolveWriteProject()`
+- c0218 ..> c0218: `executeKnowledgeWrite() calls rich()`
+- c0218 ..> c0218: `executeKnowledgeWrite() calls supersedeMemory()`
+- c0218 ..> c0218: `executeKnowledgeWrite() calls updateCodeArtifact()`
+- c0218 ..> c0218: `executeKnowledgeWrite() calls updateDocument()`
+- c0218 ..> c0218: `executeKnowledgeWrite() calls updateEntity()`
+- c0218 ..> c0218: `executeKnowledgeWrite() calls updateMemory()`
+- c0218 ..> c0218: `executeKnowledgeWrite() calls validateKnowledgeWriteRequest()`
+- c0218 ..> c0218: `fileContent() calls json()`
+- c0218 ..> c0218: `linkEntityMemory() calls beforeMutation()`
+- c0218 ..> c0218: `linkEntityMemory() calls entityInProject()`
+- c0218 ..> c0218: `linkEntityMemory() calls memoryInProject()`
+- c0218 ..> c0218: `linkEntityMemory() calls writeResult()`
+- c0218 ..> c0218: `linkMemories() calls beforeMutation()`
+- c0218 ..> c0218: `linkMemories() calls memoryInProject()`
+- c0218 ..> c0218: `linkMemories() calls writeResult()`
+- c0218 ..> c0218: `need() calls requiredText()`
+- c0218 ..> c0218: `optionalId() calls requiredId()`
+- c0218 ..> c0218: `optionalIds() calls requiredIds()`
+- c0218 ..> c0218: `optionalStrings() calls requiredStrings()`
+- c0218 ..> c0218: `optionalText() calls requiredText()`
+- c0218 ..> c0218: `provenance() calls effectiveCommit()`
+- c0218 ..> c0218: `readCodeArtifact() calls page()`
+- c0218 ..> c0218: `readCodeArtifact() calls readResult()`
+- c0218 ..> c0218: `readCodeArtifact() calls requireReadKnowledge()`
+- c0218 ..> c0218: `readCodeArtifacts() calls boundedListPage()`
+- c0218 ..> c0218: `readCodeArtifacts() calls readResult()`
+- c0218 ..> c0218: `readCodeArtifacts() calls requestedReadProject()`
+- c0218 ..> c0218: `readCodeArtifacts() calls requireReadKnowledge()`
+- c0218 ..> c0218: `readDocument() calls page()`
+- c0218 ..> c0218: `readDocument() calls readResult()`
+- c0218 ..> c0218: `readDocument() calls requireReadKnowledge()`
+- c0218 ..> c0218: `readDocuments() calls boundedListPage()`
+- c0218 ..> c0218: `readDocuments() calls readResult()`
+- c0218 ..> c0218: `readDocuments() calls requestedReadProject()`
+- c0218 ..> c0218: `readDocuments() calls requireReadKnowledge()`
+- c0218 ..> c0218: `readEntities() calls boundedListPage()`
+- c0218 ..> c0218: `readEntities() calls hydrateEntities()`
+- c0218 ..> c0218: `readEntities() calls inEntityProject()`
+- c0218 ..> c0218: `readEntities() calls readResult()`
+- c0218 ..> c0218: `readEntities() calls requestedReadProject()`
+- c0218 ..> c0218: `readEntities() calls requireReadKnowledge()`
+- c0218 ..> c0218: `readEntity() calls assertReadEntity()`
+- c0218 ..> c0218: `readEntity() calls readResult()`
+- c0218 ..> c0218: `readEntity() calls requireReadKnowledge()`
+- c0218 ..> c0218: `readEntityMemories() calls assertReadEntity()`
+- c0218 ..> c0218: `readEntityMemories() calls compactWriteValue()`
+- c0218 ..> c0218: `readEntityMemories() calls inMemoryProject()`
+- c0218 ..> c0218: `readEntityMemories() calls listPage()`
+- c0218 ..> c0218: `readEntityMemories() calls readResult()`
+- c0218 ..> c0218: `readEntityMemories() calls requireReadKnowledge()`
+- c0218 ..> c0218: `readFile() calls fileContent()`
+- c0218 ..> c0218: `readFile() calls requireReadKnowledge()`
+- c0218 ..> c0218: `readFiles() calls boundedListPage()`
+- c0218 ..> c0218: `readFiles() calls readResult()`
+- c0218 ..> c0218: `readFiles() calls requestedReadProject()`
+- c0218 ..> c0218: `readFiles() calls requireReadKnowledge()`
+- c0218 ..> c0218: `readMemories() calls inMemoryProject()`
+- c0218 ..> c0218: `readMemories() calls readResult()`
+- c0218 ..> c0218: `readMemories() calls requestedReadProject()`
+- c0218 ..> c0218: `readMemory() calls assertReadMemory()`
+- c0218 ..> c0218: `readMemory() calls readResult()`
+- c0218 ..> c0218: `readProjects() calls boundedListPage()`
+- c0218 ..> c0218: `readProjects() calls readResult()`
+- c0218 ..> c0218: `readRelationships() calls assertReadEntity()`
+- c0218 ..> c0218: `readRelationships() calls inEntityProject()`
+- c0218 ..> c0218: `readRelationships() calls listPage()`
+- c0218 ..> c0218: `readRelationships() calls readResult()`
+- c0218 ..> c0218: `readRelationships() calls requireReadKnowledge()`
+- c0218 ..> c0218: `readResult() calls json()`
+- c0218 ..> c0218: `rejectSensitiveInput() calls containsSensitiveData()`
+- c0218 ..> c0218: `replacementMemory() calls beforeMutation()`
+- c0218 ..> c0218: `replacementMemory() calls memoryInProject()`
+- c0218 ..> c0218: `replacementMemory() calls provenance()`
+- c0218 ..> c0218: `replacementMemory() calls validateAttachments()`
+- c0218 ..> c0218: `requestedReadProject() calls currentProject()`
+- c0218 ..> c0218: `requiredIds() calls requiredId()`
+- c0218 ..> c0218: `requiredStrings() calls requiredText()`
+- c0218 ..> c0218: `resolveWriteProject() calls currentProject()`
+- c0218 ..> c0218: `supersedeMemory() calls beforeMutation()`
+- c0218 ..> c0218: `supersedeMemory() calls memoryInProject()`
+- c0218 ..> c0218: `supersedeMemory() calls replacementMemory()`
+- c0218 ..> c0218: `supersedeMemory() calls writeResult()`
+- c0218 ..> c0218: `updateCodeArtifact() calls beforeMutation()`
+- c0218 ..> c0218: `updateCodeArtifact() calls updateProvenance()`
+- c0218 ..> c0218: `updateCodeArtifact() calls writeResult()`
+- c0218 ..> c0218: `updateDocument() calls beforeMutation()`
+- c0218 ..> c0218: `updateDocument() calls updateProvenance()`
+- c0218 ..> c0218: `updateDocument() calls writeResult()`
+- c0218 ..> c0218: `updateEntity() calls beforeMutation()`
+- c0218 ..> c0218: `updateEntity() calls entityInProject()`
+- c0218 ..> c0218: `updateEntity() calls updateProvenance()`
+- c0218 ..> c0218: `updateEntity() calls writeResult()`
+- c0218 ..> c0218: `updateMemory() calls beforeMutation()`
+- c0218 ..> c0218: `updateMemory() calls memoryInProject()`
+- c0218 ..> c0218: `updateMemory() calls updateProvenance()`
+- c0218 ..> c0218: `updateMemory() calls validateAttachments()`
+- c0218 ..> c0218: `updateMemory() calls writeResult()`
+- c0218 ..> c0218: `updateProvenance() calls effectiveCommit()`
+- c0218 ..> c0218: `validateEntityFields() calls isEntityType()`
+- c0218 ..> c0218: `validateEntityFields() calls optionalText()`
+- c0218 ..> c0218: `validateKnowledgeReadRequest() calls checkOperation()`
+- c0218 ..> c0218: `validateKnowledgeReadRequest() calls record()`
+- c0218 ..> c0218: `validateKnowledgeReadRequest() calls validateReadPagination()`
+- c0218 ..> c0218: `validateKnowledgeReadRequest() calls validateReadSearch()`
+- c0218 ..> c0218: `validateKnowledgeWriteRequest() calls checkOperation()`
+- c0218 ..> c0218: `validateKnowledgeWriteRequest() calls commit()`
+- c0218 ..> c0218: `validateKnowledgeWriteRequest() calls need()`
+- c0218 ..> c0218: `validateKnowledgeWriteRequest() calls optionalId()`
+- c0218 ..> c0218: `validateKnowledgeWriteRequest() calls optionalIds()`
+- c0218 ..> c0218: `validateKnowledgeWriteRequest() calls optionalImportance()`
+- c0218 ..> c0218: `validateKnowledgeWriteRequest() calls optionalStrings()`
+- c0218 ..> c0218: `validateKnowledgeWriteRequest() calls optionalText()`
+- c0218 ..> c0218: `validateKnowledgeWriteRequest() calls record()`
+- c0218 ..> c0218: `validateKnowledgeWriteRequest() calls requiredId()`
+- c0218 ..> c0218: `validateKnowledgeWriteRequest() calls requiredIds()`
+- c0218 ..> c0218: `validateKnowledgeWriteRequest() calls requiredStrings()`
+- c0218 ..> c0218: `validateKnowledgeWriteRequest() calls requiredText()`
+- c0218 ..> c0218: `validateKnowledgeWriteRequest() calls validateEntityFields()`
+- c0218 ..> c0218: `validateReadPagination() calls boundedId()`
+- c0218 ..> c0218: `writeResult() calls compactWriteValue()`
+- c0218 ..> c0218: `writeResult() calls json()`
+- c0218 ..> c0240: `replacementMemory() calls replacementMemoryContext()`
+- c0218 ..> c0254: `containsSensitiveData() calls hasSensitiveData()`
+- c0218 ..> c0287: `requiredText() calls trim()`
+- c0218 ..> c0287: `resolveWriteProject() calls trim()`
+- c0220 --> c0110: `field input`
+- c0221 --> c0114: `field input`
+- c0223 --> c0117: `field input`
+- c0225 --> c0119: `field input`
+- c0228 --> c0220: `field codeArtifacts`
+- c0228 --> c0221: `field documents`
+- c0228 --> c0222: `field entityMemoryLinks`
+- c0228 --> c0223: `field entities`
+- c0228 --> c0225: `field relationships`
+- c0231 --> c0229: `field codeArtifacts`
+- c0231 --> c0229: `field documents`
+- c0231 --> c0229: `field entities`
+- c0231 --> c0229: `field relationships`
+- c0232 ..> c0109: `type in writeCodeArtifact`
+- c0232 ..> c0113: `type in writeDocument`
+- c0232 ..> c0116: `type in writeEntity`
+- c0232 ..> c0118: `type in writeRelationship`
+- c0232 ..> c0128: `type in attachmentIds`
+- c0232 ..> c0128: `type in attachmentMemory`
+- c0232 ..> c0128: `type in attachmentsDiffer`
+- c0232 ..> c0147: `recordCreateFailure() calls rejectedHttpError()`
+- c0232 ..> c0147: `writeConnection() calls rejectedHttpError()`
+- c0232 ..> c0188: `writeAttachments() calls updateMemory()`
+- c0232 ..> c0188: `writeCodeArtifact() calls createCodeArtifact()`
+- c0232 ..> c0188: `writeCodeArtifact() calls getCodeArtifact()`
+- c0232 ..> c0188: `writeDocument() calls createDocument()`
+- c0232 ..> c0188: `writeDocument() calls getDocument()`
+- c0232 ..> c0188: `writeEntity() calls createEntity()`
+- c0232 ..> c0188: `writeEntity() calls getEntity()`
+- c0232 ..> c0188: `writeEntityMemoryLink() calls linkEntityMemory()`
+- c0232 ..> c0188: `writeLinkedMemory() calls linkMemories()`
+- c0232 ..> c0188: `writeRelationship() calls createRelationship()`
+- c0232 ..> c0191: `createOnce() calls create()`
+- c0232 ..> c0203: `attachmentMemory() calls readMemory()`
+- c0232 ..> c0219: `type in attachmentIds`
+- c0232 ..> c0219: `type in attachmentPatch`
+- c0232 ..> c0219: `type in attachmentsDiffer`
+- c0232 ..> c0219: `type in requestedAttachmentIds`
+- c0232 ..> c0220: `type in writeCodeArtifact`
+- c0232 ..> c0221: `type in writeDocument`
+- c0232 ..> c0222: `type in writeEntityMemoryLink`
+- c0232 ..> c0223: `type in writeEntity`
+- c0232 --> c0224: `field readMemory`
+- c0232 ..> c0224: `type in constructor`
+- c0232 ..> c0225: `type in writeRelationship`
+- c0232 ..> c0226: `type in execute`
+- c0232 ..> c0227: `type in createOnce`
+- c0232 ..> c0227: `type in execute`
+- c0232 ..> c0227: `type in writeAttachments`
+- c0232 ..> c0227: `type in writeCodeArtifact`
+- c0232 ..> c0227: `type in writeCodeArtifacts`
+- c0232 ..> c0227: `type in writeConnection`
+- c0232 ..> c0227: `type in writeDocument`
+- c0232 ..> c0227: `type in writeDocuments`
+- c0232 ..> c0227: `type in writeEntities`
+- c0232 ..> c0227: `type in writeEntity`
+- c0232 ..> c0227: `type in writeEntityMemoryLink`
+- c0232 ..> c0227: `type in writeEntityMemoryLinks`
+- c0232 ..> c0227: `type in writeLinkedMemories`
+- c0232 ..> c0227: `type in writeLinkedMemory`
+- c0232 ..> c0227: `type in writeRelationship`
+- c0232 ..> c0227: `type in writeRelationships`
+- c0232 ..> c0228: `type in attachmentMemory`
+- c0232 ..> c0228: `type in createOnce`
+- c0232 ..> c0228: `type in execute`
+- c0232 ..> c0228: `type in requestedAttachmentIds`
+- c0232 ..> c0228: `type in writeAttachments`
+- c0232 ..> c0228: `type in writeCodeArtifact`
+- c0232 ..> c0228: `type in writeCodeArtifacts`
+- c0232 ..> c0228: `type in writeConnection`
+- c0232 ..> c0228: `type in writeDocument`
+- c0232 ..> c0228: `type in writeDocuments`
+- c0232 ..> c0228: `type in writeEntities`
+- c0232 ..> c0228: `type in writeEntity`
+- c0232 ..> c0228: `type in writeEntityMemoryLink`
+- c0232 ..> c0228: `type in writeEntityMemoryLinks`
+- c0232 ..> c0228: `type in writeLinkedMemories`
+- c0232 ..> c0228: `type in writeLinkedMemory`
+- c0232 ..> c0228: `type in writeRelationship`
+- c0232 ..> c0228: `type in writeRelationships`
+- c0232 ..> c0230: `type in createOnce`
+- c0232 ..> c0230: `type in recordCreateFailure`
+- c0232 ..> c0230: `type in writeAttachments`
+- c0232 ..> c0230: `type in writeCodeArtifact`
+- c0232 ..> c0230: `type in writeCodeArtifacts`
+- c0232 ..> c0230: `type in writeConnection`
+- c0232 ..> c0230: `type in writeDocument`
+- c0232 ..> c0230: `type in writeDocuments`
+- c0232 ..> c0230: `type in writeEntities`
+- c0232 ..> c0230: `type in writeEntity`
+- c0232 ..> c0230: `type in writeEntityMemoryLink`
+- c0232 ..> c0230: `type in writeEntityMemoryLinks`
+- c0232 ..> c0230: `type in writeLinkedMemories`
+- c0232 ..> c0230: `type in writeLinkedMemory`
+- c0232 ..> c0230: `type in writeRelationship`
+- c0232 ..> c0230: `type in writeRelationships`
+- c0232 ..> c0231: `type in createOnce`
+- c0232 ..> c0231: `type in execute`
+- c0232 ..> c0231: `type in recordCreateFailure`
+- c0232 ..> c0231: `type in requestedAttachmentIds`
+- c0232 ..> c0231: `type in writeAttachments`
+- c0232 ..> c0231: `type in writeCodeArtifact`
+- c0232 ..> c0231: `type in writeCodeArtifacts`
+- c0232 ..> c0231: `type in writeConnection`
+- c0232 ..> c0231: `type in writeDocument`
+- c0232 ..> c0231: `type in writeDocuments`
+- c0232 ..> c0231: `type in writeEntities`
+- c0232 ..> c0231: `type in writeEntity`
+- c0232 ..> c0231: `type in writeEntityMemoryLink`
+- c0232 ..> c0231: `type in writeEntityMemoryLinks`
+- c0232 ..> c0231: `type in writeLinkedMemories`
+- c0232 ..> c0231: `type in writeLinkedMemory`
+- c0232 ..> c0231: `type in writeRelationship`
+- c0232 ..> c0231: `type in writeRelationships`
+- c0232 ..> c0232: `createOnce() calls recordCreateFailure()`
+- c0232 ..> c0232: `execute() calls writeAttachments()`
+- c0232 ..> c0232: `execute() calls writeCodeArtifacts()`
+- c0232 ..> c0232: `execute() calls writeDocuments()`
+- c0232 ..> c0232: `execute() calls writeEntities()`
+- c0232 ..> c0232: `execute() calls writeEntityMemoryLinks()`
+- c0232 ..> c0232: `execute() calls writeLinkedMemories()`
+- c0232 ..> c0232: `execute() calls writeRelationships()`
+- c0232 ..> c0232: `writeAttachments() calls attachmentIds()`
+- c0232 ..> c0232: `writeAttachments() calls attachmentMemory()`
+- c0232 ..> c0232: `writeAttachments() calls attachmentPatch()`
+- c0232 ..> c0232: `writeAttachments() calls attachmentsDiffer()`
+- c0232 ..> c0232: `writeAttachments() calls requestedAttachmentIds()`
+- c0232 ..> c0232: `writeAttachments() calls writeConnection()`
+- c0232 ..> c0232: `writeCodeArtifact() calls createOnce()`
+- c0232 ..> c0232: `writeCodeArtifacts() calls writeCodeArtifact()`
+- c0232 ..> c0232: `writeConnection() calls execute()`
+- c0232 ..> c0232: `writeDocument() calls createOnce()`
+- c0232 ..> c0232: `writeDocuments() calls writeDocument()`
+- c0232 ..> c0232: `writeEntities() calls writeEntity()`
+- c0232 ..> c0232: `writeEntity() calls createOnce()`
+- c0232 ..> c0232: `writeEntityMemoryLink() calls writeConnection()`
+- c0232 ..> c0232: `writeEntityMemoryLinks() calls writeEntityMemoryLink()`
+- c0232 ..> c0232: `writeLinkedMemories() calls writeLinkedMemory()`
+- c0232 ..> c0232: `writeLinkedMemory() calls writeConnection()`
+- c0232 ..> c0232: `writeRelationship() calls createOnce()`
+- c0232 ..> c0232: `writeRelationships() calls writeRelationship()`
+- c0232 ..> c0233: `type in writeCodeArtifact`
+- c0232 ..> c0233: `type in writeDocument`
+- c0232 ..> c0233: `type in writeEntity`
+- c0232 ..> c0233: `type in writeRelationship`
+- c0232 --> c0234: `field client`
+- c0232 ..> c0234: `type in constructor`
+- c0232 ..> c0235: `attachmentIds() calls uniqueIds()`
+- c0232 ..> c0235: `attachmentsDiffer() calls sameIds()`
+- c0232 ..> c0235: `createOnce() calls positiveId()`
+- c0232 ..> c0235: `execute() calls copyState()`
+- c0232 ..> c0235: `execute() calls instructionId()`
+- c0232 ..> c0235: `execute() calls normalizedState()`
+- c0232 ..> c0235: `requestedAttachmentIds() calls selectedIds()`
+- c0232 ..> c0235: `requestedAttachmentIds() calls uniqueIds()`
+- c0232 ..> c0235: `writeCodeArtifacts() calls positiveId()`
+- c0232 ..> c0235: `writeCodeArtifacts() calls resourceSlots()`
+- c0232 ..> c0235: `writeCodeArtifacts() calls stateId()`
+- c0232 ..> c0235: `writeCodeArtifacts() calls stateWithNumber()`
+- c0232 ..> c0235: `writeDocuments() calls positiveId()`
+- c0232 ..> c0235: `writeDocuments() calls resourceSlots()`
+- c0232 ..> c0235: `writeDocuments() calls stateId()`
+- c0232 ..> c0235: `writeDocuments() calls stateWithNumber()`
+- c0232 ..> c0235: `writeEntities() calls positiveId()`
+- c0232 ..> c0235: `writeEntities() calls resourceSlots()`
+- c0232 ..> c0235: `writeEntities() calls stateId()`
+- c0232 ..> c0235: `writeEntities() calls stateWithNumber()`
+- c0232 ..> c0235: `writeEntityMemoryLink() calls hasValue()`
+- c0232 ..> c0235: `writeEntityMemoryLink() calls stateId()`
+- c0232 ..> c0235: `writeLinkedMemory() calls hasValue()`
+- c0232 ..> c0235: `writeRelationship() calls stateId()`
+- c0232 ..> c0235: `writeRelationships() calls positiveId()`
+- c0232 ..> c0235: `writeRelationships() calls resourceSlots()`
+- c0232 ..> c0235: `writeRelationships() calls stateId()`
+- c0232 ..> c0235: `writeRelationships() calls stateWithNumber()`
+- c0232 ..> c0254: `createOnce() calls errorMessage()`
+- c0232 ..> c0254: `writeConnection() calls errorMessage()`
+- c0232 ..> c0300: `createOnce() calls inspect()`
+- c0232 ..> c0300: `writeConnection() calls inspect()`
+- c0235 ..> c0004: `resourceSlots() calls set()`
+- c0235 ..> c0191: `resourceSlots() calls get()`
+- c0235 ..> c0228: `type in instructionId`
+- c0235 ..> c0229: `type in receipts`
+- c0235 ..> c0229: `type in selectedIds`
+- c0235 ..> c0229: `type in stateId`
+- c0235 ..> c0229: `type in stateWithNumber`
+- c0235 ..> c0231: `type in copyState`
+- c0235 ..> c0231: `type in normalizedState`
+- c0235 ..> c0233: `type in resourceSlots`
+- c0235 ..> c0235: `normalizedState() calls receipts()`
+- c0235 ..> c0235: `receipts() calls positiveId()`
+- c0235 ..> c0235: `selectedIds() calls positiveId()`
+- c0235 ..> c0235: `selectedIds() calls resourceSlots()`
+- c0235 ..> c0235: `selectedIds() calls stateId()`
+- c0235 ..> c0235: `stateWithNumber() calls positiveId()`
+- c0238 ..> c0083: `enqueue() calls enqueue()`
+- c0238 ..> c0083: `flush() calls resolve()`
+- c0238 ..|> c0236: `implements`
+- c0238 --> c0237: `field level`
+- c0238 --> c0237: `field options`
+- c0238 ..> c0237: `type in constructor`
+- c0238 ..> c0237: `type in setLevel`
+- c0238 ..> c0238: `close() calls flush()`
+- c0238 ..> c0238: `emit() calls enqueue()`
+- c0238 ..> c0238: `emit() calls warn()`
+- c0238 ..> c0238: `encode() calls fitLine()`
+- c0238 ..> c0238: `encode() calls traceLines()`
+- c0238 ..> c0238: `enqueue() calls encode()`
+- c0238 ..> c0238: `enqueue() calls warn()`
+- c0238 ..> c0238: `enqueue() calls write()`
+- c0238 ..> c0238: `flush() calls warn()`
+- c0238 ..> c0238: `traceLines() calls traceFileCount()`
+- c0238 ..> c0238: `write() calls rotate()`
+- c0238 ..> c0238: `write() calls traceFileCount()`
+- c0238 ..> c0239: `constructor() calls limit()`
+- c0238 ..> c0239: `enqueue() calls correlation()`
+- c0238 ..> c0239: `enqueue() calls excludeCredentials()`
+- c0238 ..> c0239: `fitLine() calls correlation()`
+- c0238 ..> c0239: `traceLines() calls correlation()`
+- c0238 ..> c0239: `write() calls pruneDirectory()`
+- c0238 ..> c0254: `enqueue() calls sanitizeValue()`
+- c0239 ..> c0024: `pruneDirectory() calls current()`
+- c0239 ..> c0239: `pruneDirectory() calls listLogFiles()`
+- c0239 ..> c0239: `pruneDirectory() calls processExited()`
+- c0240 ..> c0130: `type in replacementMemoryInput`
+- c0240 ..> c0240: `replacementMemoryInput() calls replacementMemoryContext()`
+- c0240 ..> c0254: `storedMemoryContext() calls sanitizeText()`
+- c0243 --> c0245: `field complete`
+- c0244 --> c0241: `field compactedHistory`
+- c0244 ..> c0241: `type in constructor`
+- c0244 ..> c0241: `type in getCompactedHistory`
+- c0244 ..> c0241: `type in prepare`
+- c0244 ..> c0241: `type in prepareCapture`
+- c0244 ..> c0241: `type in prepareContext`
+- c0244 ..> c0244: `prepare() calls prepareContext()`
+- c0244 ..> c0244: `prepareCapture() calls outputAllowance()`
+- c0244 ..> c0244: `prepareCapture() calls prepareContext()`
+- c0244 ..> c0244: `prepareContext() calls applyCondensedSummary()`
+- c0244 ..> c0244: `prepareContext() calls applySummary()`
+- c0244 ..> c0244: `prepareContext() calls getCompactedHistory()`
+- c0244 ..> c0244: `prepareContext() calls outputAllowance()`
+- c0244 ..> c0245: `type in prepare`
+- c0244 ..> c0245: `type in prepareCapture`
+- c0244 ..> c0245: `type in prepareContext`
+- c0244 ..> c0246: `applyCondensedSummary() calls compactedSummaryMessage()`
+- c0244 ..> c0246: `applyCondensedSummary() calls contextTokens()`
+- c0244 ..> c0246: `applyCondensedSummary() calls summaryBudget()`
+- c0244 ..> c0246: `applyCondensedSummary() calls textTokens()`
+- c0244 ..> c0246: `applySummary() calls compactedSummaryMessage()`
+- c0244 ..> c0246: `applySummary() calls contextTokens()`
+- c0244 ..> c0246: `constructor() calls compactionSettings()`
+- c0244 ..> c0246: `constructor() calls privateContextWindow()`
+- c0244 ..> c0246: `outputAllowance() calls resolvedOutputAllowance()`
+- c0244 ..> c0246: `prepareContext() calls assertImageSupport()`
+- c0244 ..> c0246: `prepareContext() calls condenseMemorySummary()`
+- c0244 ..> c0246: `prepareContext() calls contextTokens()`
+- c0244 ..> c0246: `prepareContext() calls outputCeiling()`
+- c0244 ..> c0246: `prepareContext() calls recentCutIndex()`
+- c0244 ..> c0246: `prepareContext() calls shouldCondenseSummary()`
+- c0244 ..> c0246: `prepareContext() calls summarizeMemoryHistory()`
+- c0244 ..> c0287: `applyCondensedSummary() calls trim()`
+- c0244 ..> c0287: `applySummary() calls trim()`
+- c0246 ..> c0083: `compactedSummaryMessage() calls now()`
+- c0246 ..> c0083: `condenseMemorySummary() calls now()`
+- c0246 ..> c0083: `summarizeMemoryHistory() calls now()`
+- c0246 ..> c0133: `type in evidencePageContent`
+- c0246 ..> c0242: `assertFits() constructs ContextWindowError`
+- c0246 ..> c0242: `smallerSummaryBatch() constructs ContextWindowError`
+- c0246 ..> c0243: `type in condenseMemorySummary`
+- c0246 ..> c0243: `type in summarizeMemoryHistory`
+- c0246 ..> c0246: `assertFits() calls contextTokens()`
+- c0246 ..> c0246: `condenseMemorySummary() calls assertFits()`
+- c0246 ..> c0246: `condenseMemorySummary() calls compactionSettings()`
+- c0246 ..> c0246: `condenseMemorySummary() calls privateContextWindow()`
+- c0246 ..> c0246: `condenseMemorySummary() calls summaryBudget()`
+- c0246 ..> c0246: `contextTokens() calls textTokens()`
+- c0246 ..> c0246: `evidenceMessage() calls modelEvidence()`
+- c0246 ..> c0246: `evidencePageContent() calls evidenceMessage()`
+- c0246 ..> c0246: `modelEvidence() calls objectRecord()`
+- c0246 ..> c0246: `outputCeiling() calls validatePositiveSafeInteger()`
+- c0246 ..> c0246: `privateContextWindow() calls validatePositiveSafeInteger()`
+- c0246 ..> c0246: `recentCutIndex() calls entriesFor()`
+- c0246 ..> c0246: `resolvedOutputAllowance() calls assertFits()`
+- c0246 ..> c0246: `resolvedOutputAllowance() calls contextTokens()`
+- c0246 ..> c0246: `resolvedOutputAllowance() calls outputCeiling()`
+- c0246 ..> c0246: `shouldCondenseSummary() calls summaryBudget()`
+- c0246 ..> c0246: `shouldCondenseSummary() calls textTokens()`
+- c0246 ..> c0246: `summarizeMemoryHistory() calls assertFits()`
+- c0246 ..> c0246: `summarizeMemoryHistory() calls assertImageSupport()`
+- c0246 ..> c0246: `summarizeMemoryHistory() calls compactionSettings()`
+- c0246 ..> c0246: `summarizeMemoryHistory() calls outputCeiling()`
+- c0246 ..> c0246: `summarizeMemoryHistory() calls privateContextWindow()`
+- c0246 ..> c0246: `summarizeMemoryHistory() calls smallerSummaryBatch()`
+- c0246 ..> c0246: `summarizeMemoryHistory() calls summaryBudget()`
+- c0246 ..> c0246: `summarizeMemoryHistory() calls summaryEvidence()`
+- c0246 ..> c0246: `summarizeMemoryHistory() calls summaryFocusInstructions()`
+- c0246 ..> c0246: `summaryBudget() calls summaryReplyAllowance()`
+- c0246 ..> c0246: `summaryEvidence() calls evidenceMessage()`
+- c0246 ..> c0246: `summaryReplyAllowance() calls outputCeiling()`
+- c0246 ..> c0250: `condenseMemorySummary() calls complete()`
+- c0246 ..> c0250: `summarizeMemoryHistory() calls complete()`
+- c0246 ..> c0254: `compactedSummaryMessage() calls sanitizeText()`
+- c0246 ..> c0254: `condenseMemorySummary() calls sanitizeText()`
+- c0246 ..> c0254: `evidenceMessage() calls sanitizeValue()`
+- c0246 ..> c0254: `summarizeMemoryHistory() calls sanitizeText()`
+- c0248 --> c0249: `field modelRegistry`
+- c0250 ..> c0083: `complete() calls now()`
+- c0250 ..> c0083: `completeAttempt() calls now()`
+- c0250 ..> c0083: `completeRequest() calls now()`
+- c0250 ..> c0083: `completeWithSubmission() calls now()`
+- c0250 ..> c0083: `executeRead() calls now()`
+- c0250 ..> c0083: `prepareCapture() calls now()`
+- c0250 ..> c0093: `completeWithSubmission() calls mapConcurrent()`
+- c0250 --> c0098: `field selection`
+- c0250 ..> c0098: `type in constructor`
+- c0250 ..> c0105: `completeRequest() calls isRecallConcurrency()`
+- c0250 ..|> c0131: `implements`
+- c0250 ..> c0135: `type in executeRead`
+- c0250 ..> c0136: `type in complete`
+- c0250 ..> c0136: `type in completeAttempt`
+- c0250 ..> c0136: `type in completeRequest`
+- c0250 ..> c0136: `type in completeWithSubmission`
+- c0250 ..> c0136: `type in emit`
+- c0250 ..> c0136: `type in executeRead`
+- c0250 ..> c0136: `type in prepareCapture`
+- c0250 ..> c0137: `completeWithSubmission() constructs ModelSubmissionError`
+- c0250 ..> c0138: `type in validateSubmission`
+- c0250 ..> c0232: `executeRead() calls execute()`
+- c0250 --> c0236: `field logger`
+- c0250 ..> c0238: `complete() calls emit()`
+- c0250 ..> c0238: `completeAttempt() calls emit()`
+- c0250 ..> c0238: `completeRequest() calls emit()`
+- c0250 ..> c0238: `emit() calls emit()`
+- c0250 ..> c0238: `executeRead() calls emit()`
+- c0250 ..> c0238: `prepareCapture() calls emit()`
+- c0250 ..> c0244: `completeRequest() calls prepareCapture()`
+- c0250 ..> c0244: `completeRequest() constructs MemoryTaskContext`
+- c0250 ..> c0244: `completeWithSubmission() calls prepare()`
+- c0250 ..> c0246: `completeRequest() calls compactedSummaryMessage()`
+- c0250 ..> c0246: `completeRequest() calls evidenceMessage()`
+- c0250 ..> c0246: `executeRead() calls evidencePageContent()`
+- c0250 --> c0247: `field transformHeaders`
+- c0250 --> c0249: `field registry`
+- c0250 ..> c0249: `type in constructor`
+- c0250 ..> c0250: `complete() calls completeRequest()`
+- c0250 ..> c0250: `completeAttempt() calls complete()`
+- c0250 ..> c0250: `completeRequest() calls completeWithSubmission()`
+- c0250 ..> c0250: `completeWithSubmission() calls completeAttempt()`
+- c0250 ..> c0250: `completeWithSubmission() calls executeRead()`
+- c0250 ..> c0250: `completeWithSubmission() calls validateSubmission()`
+- c0250 ..> c0250: `prepareCapture() calls completeRequest()`
+- c0250 ..> c0251: `type in constructor`
+- c0250 ..> c0252: `type in completeAttempt`
+- c0250 ..> c0252: `type in completeWithSubmission`
+- c0250 ..> c0252: `type in executeRead`
+- c0250 ..> c0253: `complete() calls rejectionText()`
+- c0250 ..> c0253: `completeAttempt() calls rejectionText()`
+- c0250 ..> c0253: `completeRequest() calls modelLabel()`
+- c0250 ..> c0253: `completeRequest() calls requestDeadline()`
+- c0250 ..> c0253: `completeRequest() calls requestOptions()`
+- c0250 ..> c0253: `completeRequest() calls requestTimeout()`
+- c0250 ..> c0253: `completeRequest() calls serializeInput()`
+- c0250 ..> c0253: `completeRequest() calls submissionTool()`
+- c0250 ..> c0253: `completeRequest() calls throwRequestFailure()`
+- c0250 ..> c0253: `completeWithSubmission() calls appendCallCountCorrection()`
+- c0250 ..> c0253: `completeWithSubmission() calls ensureCompletionFinished()`
+- c0250 ..> c0253: `completeWithSubmission() calls errorToolResult()`
+- c0250 ..> c0253: `completeWithSubmission() calls rejectionText()`
+- c0250 ..> c0253: `completeWithSubmission() calls sanitizedAssistantForHistory()`
+- c0250 ..> c0253: `completeWithSubmission() calls serializeInput()`
+- c0250 ..> c0253: `completeWithSubmission() calls submissionTool()`
+- c0250 ..> c0253: `completeWithSubmission() calls toolCalls()`
+- c0250 ..> c0253: `constructor() calls modelLabel()`
+- c0250 ..> c0253: `executeRead() calls errorToolResult()`
+- c0250 ..> c0253: `executeRead() calls rejectionText()`
+- c0250 ..> c0253: `executeRead() calls serializeInput()`
+- c0250 ..> c0253: `executeRead() calls submissionTool()`
+- c0250 ..> c0253: `executeRead() calls textBlock()`
+- c0250 ..> c0253: `prepareCapture() calls rejectionText()`
+- c0250 ..> c0254: `completeRequest() calls sanitizeText()`
+- c0250 ..> c0254: `emit() calls sanitizeValue()`
+- c0251 --> c0236: `field logger`
+- c0251 --> c0247: `field transformHeaders`
+- c0253 ..> c0083: `appendCallCountCorrection() calls now()`
+- c0253 ..> c0083: `errorToolResult() calls now()`
+- c0253 ..> c0098: `type in modelLabel`
+- c0253 ..> c0098: `type in modelSelectionFromModel`
+- c0253 ..> c0098: `type in resolveMemoryModel`
+- c0253 ..> c0135: `type in submissionTool`
+- c0253 ..> c0136: `type in ensureCompletionFinished`
+- c0253 ..> c0136: `type in requestDeadline`
+- c0253 ..> c0136: `type in requestTimeout`
+- c0253 ..> c0136: `type in throwRequestFailure`
+- c0253 ..> c0138: `type in submissionTool`
+- c0253 ..> c0247: `type in requestOptions`
+- c0253 ..> c0248: `type in availableMemoryModels`
+- c0253 ..> c0249: `type in resolveMemoryModel`
+- c0253 ..> c0250: `requestOptions() calls transformHeaders()`
+- c0253 ..> c0250: `resolveMemoryModel() constructs PiMemoryModel`
+- c0253 ..> c0250: `type in resolveMemoryModel`
+- c0253 ..> c0251: `type in resolveMemoryModel`
+- c0253 ..> c0252: `type in requestDeadline`
+- c0253 ..> c0253: `appendCallCountCorrection() calls errorToolResult()`
+- c0253 ..> c0253: `appendCallCountCorrection() calls rejectionText()`
+- c0253 ..> c0253: `appendCallCountCorrection() calls sanitizedAssistantForHistory()`
+- c0253 ..> c0253: `errorToolResult() calls textBlock()`
+- c0253 ..> c0253: `openCodeSessionHeaders() calls isOpenCodeModel()`
+- c0253 ..> c0253: `requestOptions() calls openCodeSessionHeaders()`
+- c0253 ..> c0253: `sanitizedAssistantForHistory() calls textBlock()`
+- c0253 ..> c0254: `appendCallCountCorrection() calls sanitizeText()`
+- c0253 ..> c0254: `ensureCompletionFinished() calls sanitizeText()`
+- c0253 ..> c0254: `rejectionText() calls errorMessage()`
+- c0253 ..> c0254: `sanitizedAssistantForHistory() calls sanitizeText()`
+- c0253 ..> c0254: `sanitizedAssistantForHistory() calls sanitizeValue()`
+- c0253 ..> c0254: `serializeInput() calls sanitizeText()`
+- c0253 ..> c0254: `serializeInput() calls sanitizeValue()`
+- c0253 ..> c0254: `throwRequestFailure() calls sanitizeText()`
+- c0254 ..> c0254: `errorMessage() calls diagnosticMessage()`
+- c0254 ..> c0254: `errorMessage() calls sanitizeText()`
+- c0254 ..> c0254: `hasSensitiveData() calls sanitizeText()`
+- c0254 ..> c0254: `sanitizeValue() calls sanitizeText()`
+- c0254 ..> c0300: `diagnosticMessage() calls inspect()`
+- c0257 ..> c0123: `type in initialiseProject`
+- c0257 ..> c0123: `type in initialiseProjectForAgent`
+- c0257 ..> c0123: `type in promptExistingProject`
+- c0257 ..> c0140: `type in existingMapping`
+- c0257 ..> c0140: `type in initialiseProject`
+- c0257 ..> c0140: `type in initialiseProjectForAgent`
+- c0257 ..> c0140: `type in promptExistingProject`
+- c0257 ..> c0141: `type in promptNewProject`
+- c0257 ..> c0141: `type in validateAgentProjectDetails`
+- c0257 ..> c0186: `promptExistingProject() calls notify()`
+- c0257 ..> c0191: `initialiseProject() calls createProject()`
+- c0257 ..> c0191: `initialiseProject() calls linkProject()`
+- c0257 ..> c0191: `initialiseProject() calls listProjects()`
+- c0257 ..> c0191: `initialiseProjectForAgent() calls createProject()`
+- c0257 ..> c0191: `initialiseProjectForAgent() calls linkProject()`
+- c0257 ..> c0191: `initialiseProjectForAgent() calls listProjects()`
+- c0257 ..> c0191: `promptExistingProject() calls listProjects()`
+- c0257 ..> c0254: `promptExistingProject() calls sanitizeText()`
+- c0257 ..> c0254: `promptNewProject() calls sanitizeText()`
+- c0257 ..> c0255: `type in initialiseProjectForAgent`
+- c0257 ..> c0255: `type in validateAgentProjectDetails`
+- c0257 ..> c0256: `existingMapping() constructs ProjectInitError`
+- c0257 ..> c0256: `initialiseProject() constructs ProjectInitError`
+- c0257 ..> c0256: `initialiseProjectForAgent() constructs ProjectInitError`
+- c0257 ..> c0256: `promptExistingProject() constructs ProjectInitError`
+- c0257 ..> c0256: `promptNewProject() constructs ProjectInitError`
+- c0257 ..> c0256: `validateAgentProjectDetails() constructs ProjectInitError`
+- c0257 ..> c0257: `initialiseProject() calls existingMapping()`
+- c0257 ..> c0257: `initialiseProject() calls promptExistingProject()`
+- c0257 ..> c0257: `initialiseProject() calls promptNewProject()`
+- c0257 ..> c0257: `initialiseProjectForAgent() calls existingMapping()`
+- c0257 ..> c0257: `initialiseProjectForAgent() calls validateAgentProjectDetails()`
+- c0257 ..> c0287: `promptExistingProject() calls trim()`
+- c0257 ..> c0287: `promptNewProject() calls trim()`
+- c0257 ..> c0287: `validateAgentProjectDetails() calls trim()`
+- c0258 ..> c0004: `mutate() calls set()`
+- c0258 ..> c0018: `createFileLock() calls open()`
+- c0258 ..> c0018: `createFileLock() calls sync()`
+- c0258 ..> c0018: `readSnapshot() calls open()`
+- c0258 ..> c0018: `storeSnapshot() calls open()`
+- c0258 ..> c0018: `storeSnapshot() calls sync()`
+- c0258 ..> c0018: `syncDirectory() calls open()`
+- c0258 ..> c0018: `syncDirectory() calls sync()`
+- c0258 ..> c0018: `writeState() calls open()`
+- c0258 ..> c0018: `writeState() calls sync()`
+- c0258 ..> c0108: `type in advanceWatermark`
+- c0258 ..> c0108: `type in enqueue`
+- c0258 ..> c0108: `type in enqueueSnapshot`
+- c0258 ..> c0108: `type in reusableHistory`
+- c0258 ..> c0112: `type in compactJobSnapshot`
+- c0258 ..> c0121: `type in appendInspections`
+- c0258 ..> c0140: `type in completeProjectDiscovery`
+- c0258 ..> c0146: `type in completeProjectDiscovery`
+- c0258 ..> c0146: `type in currentWatermark`
+- c0258 ..> c0191: `mutate() calls get()`
+- c0258 ..> c0191: `resolveBranchId() calls get()`
+- c0258 ..> c0218: `readSnapshot() calls readFile()`
+- c0258 ..> c0218: `readState() calls readFile()`
+- c0258 ..> c0218: `releaseFileLock() calls readFile()`
+- c0258 ..> c0218: `removeAbandonedLock() calls readFile()`
+- c0258 ..> c0254: `addConflict() calls sanitizeValue()`
+- c0258 ..> c0254: `appendInspections() calls sanitizeValue()`
+- c0258 ..> c0258: `acquireFileLock() calls createFileLock()`
+- c0258 ..> c0258: `acquireFileLock() calls ensureDirectory()`
+- c0258 ..> c0258: `acquireFileLock() calls recoverExistingLock()`
+- c0258 ..> c0258: `addConflict() calls mutate()`
+- c0258 ..> c0258: `addConflict() calls prune()`
+- c0258 ..> c0258: `advanceWatermark() calls mutate()`
+- c0258 ..> c0258: `advanceWatermark() calls prune()`
+- c0258 ..> c0258: `advanceWatermark() calls updateWatermark()`
+- c0258 ..> c0258: `appendInspections() calls readSnapshot()`
+- c0258 ..> c0258: `appendInspections() calls storeSnapshot()`
+- c0258 ..> c0258: `cancel() calls mutate()`
+- c0258 ..> c0258: `checkpoint() calls appendInspections()`
+- c0258 ..> c0258: `checkpoint() calls applyCheckpointPatch()`
+- c0258 ..> c0258: `checkpoint() calls compactJobSnapshot()`
+- c0258 ..> c0258: `checkpoint() calls hydrateJob()`
+- c0258 ..> c0258: `checkpoint() calls mutate()`
+- c0258 ..> c0258: `checkpoint() calls pruneFailedJobs()`
+- c0258 ..> c0258: `checkpoint() calls recordCompletedCapture()`
+- c0258 ..> c0258: `checkpoint() calls releaseTerminalSnapshot()`
+- c0258 ..> c0258: `claimNext() calls claimJob()`
+- c0258 ..> c0258: `claimNext() calls defaultIdentity()`
+- c0258 ..> c0258: `claimNext() calls hydrateJob()`
+- c0258 ..> c0258: `claimNext() calls matchesBranch()`
+- c0258 ..> c0258: `claimNext() calls now()`
+- c0258 ..> c0258: `claimNext() calls runningJobCanBeRecovered()`
+- c0258 ..> c0258: `collectSnapshots() calls now()`
+- c0258 ..> c0258: `collectSnapshots() calls snapshotPath()`
+- c0258 ..> c0258: `collectSnapshots() calls syncDirectory()`
+- c0258 ..> c0258: `compactJobSnapshot() calls hydrateJob()`
+- c0258 ..> c0258: `compactJobSnapshot() calls storeSnapshot()`
+- c0258 ..> c0258: `complete() calls checkpoint()`
+- c0258 ..> c0258: `completeProjectDiscovery() calls defaultIdentity()`
+- c0258 ..> c0258: `completeProjectDiscovery() calls mutate()`
+- c0258 ..> c0258: `createFileLock() calls close()`
+- c0258 ..> c0258: `createFileLock() calls releaseFileLock()`
+- c0258 ..> c0258: `currentWatermark() calls getWatermark()`
+- c0258 ..> c0258: `enqueue() calls mutate()`
+- c0258 ..> c0258: `enqueue() calls prune()`
+- c0258 ..> c0258: `enqueue() calls reusableHistory()`
+- c0258 ..> c0258: `enqueue() calls updateWatermark()`
+- c0258 ..> c0258: `enqueueSnapshot() calls enqueue()`
+- c0258 ..> c0258: `getConflict() calls readState()`
+- c0258 ..> c0258: `getJob() calls hydrateJob()`
+- c0258 ..> c0258: `getJob() calls mutate()`
+- c0258 ..> c0258: `getWatermark() calls readState()`
+- c0258 ..> c0258: `hasClaimableWork() calls matchesBranch()`
+- c0258 ..> c0258: `hasClaimableWork() calls mutate()`
+- c0258 ..> c0258: `hasClaimableWork() calls now()`
+- c0258 ..> c0258: `hasClaimableWork() calls runningJobCanBeRecovered()`
+- c0258 ..> c0258: `hydrateJob() calls readSnapshot()`
+- c0258 ..> c0258: `listJobMetadata() calls mutate()`
+- c0258 ..> c0258: `listJobs() calls hydrateJob()`
+- c0258 ..> c0258: `listJobs() calls mutate()`
+- c0258 ..> c0258: `listPending() calls defaultIdentity()`
+- c0258 ..> c0258: `listPending() calls hydrateJob()`
+- c0258 ..> c0258: `listPending() calls mutate()`
+- c0258 ..> c0258: `listPendingConflicts() calls pendingConflicts()`
+- c0258 ..> c0258: `markConflictHandedOff() calls defaultIdentity()`
+- c0258 ..> c0258: `markConflictHandedOff() calls getConflict()`
+- c0258 ..> c0258: `markConflictHandedOff() calls mutate()`
+- c0258 ..> c0258: `markConflictHandedOff() calls withWorkerLock()`
+- c0258 ..> c0258: `mutate() calls pruneFailedJobs()`
+- c0258 ..> c0258: `mutate() calls readState()`
+- c0258 ..> c0258: `mutate() calls withMutationFileLock()`
+- c0258 ..> c0258: `mutate() calls writeState()`
+- c0258 ..> c0258: `pendingConflicts() calls readState()`
+- c0258 ..> c0258: `prune() calls now()`
+- c0258 ..> c0258: `readSnapshot() calls close()`
+- c0258 ..> c0258: `readSnapshot() calls snapshotPath()`
+- c0258 ..> c0258: `recordCompletedCapture() calls hydrateJob()`
+- c0258 ..> c0258: `recordCompletedCapture() calls readSnapshot()`
+- c0258 ..> c0258: `recordCompletedCapture() calls storeSnapshot()`
+- c0258 ..> c0258: `recoverExistingLock() calls removeAbandonedLock()`
+- c0258 ..> c0258: `refreshCaptureHistory() calls compactJobSnapshot()`
+- c0258 ..> c0258: `refreshCaptureHistory() calls hydrateJob()`
+- c0258 ..> c0258: `refreshCaptureHistory() calls mutate()`
+- c0258 ..> c0258: `refreshCaptureHistory() calls reusableHistory()`
+- c0258 ..> c0258: `releaseProgress() calls mutate()`
+- c0258 ..> c0258: `removeAbandonedLock() calls now()`
+- c0258 ..> c0258: `resolveBranchId() calls readState()`
+- c0258 ..> c0258: `reusableHistory() calls readSnapshot()`
+- c0258 ..> c0258: `storeSnapshot() calls close()`
+- c0258 ..> c0258: `storeSnapshot() calls readSnapshot()`
+- c0258 ..> c0258: `storeSnapshot() calls snapshotPath()`
+- c0258 ..> c0258: `storeSnapshot() calls syncDirectory()`
+- c0258 ..> c0258: `syncDirectory() calls close()`
+- c0258 ..> c0258: `updateConflict() calls mutate()`
+- c0258 ..> c0258: `withFileLock() calls acquireFileLock()`
+- c0258 ..> c0258: `withMutationFileLock() calls withFileLock()`
+- c0258 ..> c0258: `withWorkerLock() calls acquireFileLock()`
+- c0258 ..> c0258: `writeState() calls close()`
+- c0258 ..> c0258: `writeState() calls collectSnapshots()`
+- c0258 ..> c0258: `writeState() calls ensureDirectory()`
+- c0258 ..> c0258: `writeState() calls pruneFailedJobs()`
+- c0258 ..> c0258: `writeState() calls releaseTerminalSnapshot()`
+- c0258 ..> c0258: `writeState() calls storeSnapshot()`
+- c0258 ..> c0258: `writeState() calls syncDirectory()`
+- c0258 ..> c0259: `type in constructor`
+- c0258 ..> c0260: `type in acquireFileLock`
+- c0258 ..> c0260: `type in createFileLock`
+- c0258 ..> c0262: `type in addConflict`
+- c0258 ..> c0262: `type in getConflict`
+- c0258 ..> c0262: `type in listPendingConflicts`
+- c0258 ..> c0262: `type in pendingConflicts`
+- c0258 ..> c0262: `type in updateConflict`
+- c0258 ..> c0263: `acquireFileLock() constructs QueueBusyError`
+- c0258 ..> c0263: `removeAbandonedLock() constructs QueueBusyError`
+- c0258 ..> c0263: `withMutationFileLock() constructs QueueBusyError`
+- c0258 ..> c0264: `type in applyCheckpointPatch`
+- c0258 ..> c0264: `type in checkpoint`
+- c0258 ..> c0265: `type in enqueue`
+- c0258 ..> c0265: `type in enqueueSnapshot`
+- c0258 ..> c0266: `type in claimNext`
+- c0258 ..> c0266: `type in defaultIdentity`
+- c0258 ..> c0266: `type in hasClaimableWork`
+- c0258 ..> c0266: `type in listJobMetadata`
+- c0258 ..> c0266: `type in listJobs`
+- c0258 ..> c0266: `type in listPending`
+- c0258 ..> c0266: `type in listPendingConflicts`
+- c0258 ..> c0266: `type in pendingConflicts`
+- c0258 ..> c0266: `type in withWorkerLock`
+- c0258 ..> c0267: `type in checkpoint`
+- c0258 ..> c0267: `type in claimJob`
+- c0258 ..> c0267: `type in claimNext`
+- c0258 ..> c0267: `type in complete`
+- c0258 ..> c0267: `type in getJob`
+- c0258 ..> c0267: `type in hydrateJob`
+- c0258 ..> c0267: `type in listJobs`
+- c0258 ..> c0267: `type in listPending`
+- c0258 ..> c0267: `type in matchesBranch`
+- c0258 ..> c0267: `type in refreshCaptureHistory`
+- c0258 ..> c0267: `type in runningJobCanBeRecovered`
+- c0258 ..> c0268: `type in listJobMetadata`
+- c0258 ..> c0270: `type in collectSnapshots`
+- c0258 ..> c0270: `type in mutate`
+- c0258 ..> c0270: `type in prune`
+- c0258 ..> c0270: `type in pruneFailedJobs`
+- c0258 ..> c0270: `type in readState`
+- c0258 ..> c0270: `type in recordCompletedCapture`
+- c0258 ..> c0270: `type in releaseTerminalSnapshot`
+- c0258 ..> c0270: `type in updateWatermark`
+- c0258 ..> c0270: `type in writeState`
+- c0258 ..> c0271: `type in advanceWatermark`
+- c0258 ..> c0271: `type in currentWatermark`
+- c0258 ..> c0271: `type in getWatermark`
+- c0258 ..> c0271: `type in reusableHistory`
+- c0258 ..> c0271: `type in updateWatermark`
+- c0258 ..> c0272: `type in readSnapshot`
+- c0258 ..> c0272: `type in reusableHistory`
+- c0258 ..> c0272: `type in storeSnapshot`
+- c0258 ..> c0273: `type in appendInspections`
+- c0258 ..> c0273: `type in applyCheckpointPatch`
+- c0258 ..> c0273: `type in compactJobSnapshot`
+- c0258 ..> c0273: `type in hydrateJob`
+- c0258 ..> c0273: `type in recordCompletedCapture`
+- c0258 ..> c0273: `type in releaseTerminalSnapshot`
+- c0258 ..> c0275: `type in advanceWatermark`
+- c0258 ..> c0275: `type in updateWatermark`
+- c0258 ..> c0276: `addConflict() calls jsonSnapshot()`
+- c0258 ..> c0276: `addConflict() calls nowIso()`
+- c0258 ..> c0276: `addConflict() calls scrubDiagnostic()`
+- c0258 ..> c0276: `advanceWatermark() calls dedupeKey()`
+- c0258 ..> c0276: `advanceWatermark() calls jsonSnapshot()`
+- c0258 ..> c0276: `appendInspections() calls jsonSnapshot()`
+- c0258 ..> c0276: `appendInspections() calls validateInspectionEntry()`
+- c0258 ..> c0276: `applyCheckpointPatch() calls jsonSnapshot()`
+- c0258 ..> c0276: `applyCheckpointPatch() calls nowIso()`
+- c0258 ..> c0276: `applyCheckpointPatch() calls scrubDiagnostic()`
+- c0258 ..> c0276: `cancel() calls nowIso()`
+- c0258 ..> c0276: `cancel() calls scrubDiagnostic()`
+- c0258 ..> c0276: `checkpoint() calls releaseCompletedArtifacts()`
+- c0258 ..> c0276: `claimJob() calls nowIso()`
+- c0258 ..> c0276: `claimNext() calls identityMatches()`
+- c0258 ..> c0276: `claimNext() calls interruptedWrite()`
+- c0258 ..> c0276: `collectSnapshots() calls historyCaches()`
+- c0258 ..> c0276: `completeProjectDiscovery() calls identityMatches()`
+- c0258 ..> c0276: `createFileLock() calls nowIso()`
+- c0258 ..> c0276: `enqueue() calls contextKey()`
+- c0258 ..> c0276: `enqueue() calls dedupeKey()`
+- c0258 ..> c0276: `enqueue() calls jobIdFor()`
+- c0258 ..> c0276: `enqueue() calls jsonSnapshot()`
+- c0258 ..> c0276: `enqueue() calls nowIso()`
+- c0258 ..> c0276: `getConflict() calls jsonSnapshot()`
+- c0258 ..> c0276: `getWatermark() calls contextKey()`
+- c0258 ..> c0276: `getWatermark() calls jsonSnapshot()`
+- c0258 ..> c0276: `getWatermark() calls nowIso()`
+- c0258 ..> c0276: `hasClaimableWork() calls identityMatches()`
+- c0258 ..> c0276: `hasClaimableWork() calls interruptedWrite()`
+- c0258 ..> c0276: `hydrateJob() calls jsonSnapshot()`
+- c0258 ..> c0276: `listJobMetadata() calls identityMatches()`
+- c0258 ..> c0276: `listJobs() calls identityMatches()`
+- c0258 ..> c0276: `listPending() calls identityMatches()`
+- c0258 ..> c0276: `markConflictHandedOff() calls conflictIdentityMatches()`
+- c0258 ..> c0276: `markConflictHandedOff() calls interruptedWrite()`
+- c0258 ..> c0276: `markConflictHandedOff() calls nowIso()`
+- c0258 ..> c0276: `pendingConflicts() calls conflictIdentityMatches()`
+- c0258 ..> c0276: `pendingConflicts() calls jsonSnapshot()`
+- c0258 ..> c0276: `prune() calls clearHistoryCache()`
+- c0258 ..> c0276: `prune() calls contextKey()`
+- c0258 ..> c0276: `prune() calls historyCaches()`
+- c0258 ..> c0276: `prune() calls setHistoryCaches()`
+- c0258 ..> c0276: `prune() calls shouldRetain()`
+- c0258 ..> c0276: `readState() calls normaliseState()`
+- c0258 ..> c0276: `recordCompletedCapture() calls contextKey()`
+- c0258 ..> c0276: `recordCompletedCapture() calls cursorComparison()`
+- c0258 ..> c0276: `recordCompletedCapture() calls historyCaches()`
+- c0258 ..> c0276: `recordCompletedCapture() calls nowIso()`
+- c0258 ..> c0276: `recordCompletedCapture() calls orderedSourceEntryIds()`
+- c0258 ..> c0276: `recordCompletedCapture() calls setHistoryCaches()`
+- c0258 ..> c0276: `recordCompletedCapture() calls summaryCursor()`
+- c0258 ..> c0276: `recordCompletedCapture() calls summaryTextDigest()`
+- c0258 ..> c0276: `refreshCaptureHistory() calls contextKey()`
+- c0258 ..> c0276: `refreshCaptureHistory() calls cursorComparison()`
+- c0258 ..> c0276: `refreshCaptureHistory() calls interruptedWrite()`
+- c0258 ..> c0276: `refreshCaptureHistory() calls orderedSourceEntryIds()`
+- c0258 ..> c0276: `refreshCaptureHistory() calls recordId()`
+- c0258 ..> c0276: `refreshCaptureHistory() calls summaryTextDigest()`
+- c0258 ..> c0276: `releaseProgress() calls nowIso()`
+- c0258 ..> c0276: `removeAbandonedLock() calls isProcessAlive()`
+- c0258 ..> c0276: `resolveBranchId() calls contextKey()`
+- c0258 ..> c0276: `reusableHistory() calls diagnosticError()`
+- c0258 ..> c0276: `reusableHistory() calls historyCaches()`
+- c0258 ..> c0276: `reusableHistory() calls orderedSourceEntryIds()`
+- c0258 ..> c0276: `reusableHistory() calls setHistoryCaches()`
+- c0258 ..> c0276: `runningJobCanBeRecovered() calls isProcessAlive()`
+- c0258 ..> c0276: `updateConflict() calls jsonSnapshot()`
+- c0258 ..> c0276: `updateConflict() calls nowIso()`
+- c0258 ..> c0276: `updateWatermark() calls contextKey()`
+- c0258 ..> c0276: `updateWatermark() calls nowIso()`
+- c0258 ..> c0276: `writeState() calls releaseCompletedArtifacts()`
+- c0258 ..> c0287: `reusableHistory() calls trim()`
+- c0258 ..> c0296: `compactJobSnapshot() calls compactCaptureSnapshot()`
+- c0258 ..> c0296: `enqueue() calls reuseCaptureHistory()`
+- c0258 ..> c0296: `enqueue() calls sanitizeCaptureSnapshot()`
+- c0258 ..> c0296: `refreshCaptureHistory() calls captureConversation()`
+- c0258 ..> c0296: `writeState() calls sanitizeCaptureSnapshot()`
+- c0262 --> c0121: `field replacement`
+- c0262 --> c0130: `field replacement`
+- c0262 --> c0146: `field context`
+- c0262 --> c0266: `field binding`
+- c0262 --> c0274: `field supersession`
+- c0264 --> c0112: `field compactedConversation`
+- c0264 --> c0121: `field inspectionEntries`
+- c0264 --> c0269: `field status`
+- c0264 --> c0274: `field supersession`
+- c0267 --> c0108: `field snapshot`
+- c0267 --> c0266: `field binding`
+- c0267 --> c0269: `field status`
+- c0267 --> c0274: `field supersession`
+- c0268 --> c0108: `field snapshot`
+- c0270 --> c0262: `field conflicts`
+- c0270 --> c0271: `field watermarks`
+- c0270 --> c0273: `field jobs`
+- c0271 --> c0261: `field historyAlternatives`
+- c0273 --|> c0267: `inherits`
+- c0276 ..> c0108: `type in dedupeKey`
+- c0276 ..> c0108: `type in orderedSourceEntryIds`
+- c0276 ..> c0108: `type in summaryCursor`
+- c0276 ..> c0121: `type in validateInspectionEntry`
+- c0276 ..> c0191: `releaseCompletedArtifacts() calls get()`
+- c0276 ..> c0254: `scrubDiagnostic() calls sanitizeText()`
+- c0276 ..> c0258: `nowIso() calls now()`
+- c0276 ..> c0261: `type in historyCaches`
+- c0276 ..> c0261: `type in setHistoryCaches`
+- c0276 ..> c0262: `type in conflictIdentityMatches`
+- c0276 ..> c0266: `type in conflictIdentityMatches`
+- c0276 ..> c0266: `type in identityMatches`
+- c0276 ..> c0267: `type in identityMatches`
+- c0276 ..> c0267: `type in interruptedWrite`
+- c0276 ..> c0270: `type in normaliseState`
+- c0276 ..> c0271: `type in clearHistoryCache`
+- c0276 ..> c0271: `type in historyCaches`
+- c0276 ..> c0271: `type in setHistoryCaches`
+- c0276 ..> c0273: `type in releaseCompletedArtifacts`
+- c0276 ..> c0276: `conflictIdentityMatches() calls identityMatches()`
+- c0276 ..> c0276: `interruptedWrite() calls outcomeRecord()`
+- c0276 ..> c0276: `releaseCompletedArtifacts() calls outcomeRecord()`
+- c0276 ..> c0276: `releaseCompletedArtifacts() calls scrubDiagnostic()`
+- c0276 ..> c0276: `setHistoryCaches() calls clearHistoryCache()`
+- c0276 ..> c0276: `summaryCursor() calls orderedSourceEntryIds()`
+- c0278 --> c0140: `field projects`
+- c0278 --> c0143: `field scope`
+- c0278 --> c0146: `field context`
+- c0280 --> c0121: `field sessionContext`
+- c0280 --> c0136: `field diagnosticContext`
+- c0280 --> c0140: `field projects`
+- c0280 --> c0143: `field scope`
+- c0280 --> c0146: `field context`
+- c0280 --> c0279: `field onPlan`
+- c0281 --> c0143: `field scope`
+- c0282 ..> c0024: `resultWithKnowledge() calls visible()`
+- c0282 ..> c0093: `searchMemories() calls mapConcurrent()`
+- c0282 ..> c0105: `constructor() calls isRecallConcurrency()`
+- c0282 ..> c0105: `deeper() calls resolveScope()`
+- c0282 ..> c0105: `recall() calls resolveScope()`
+- c0282 --> c0123: `field client`
+- c0282 ..> c0123: `type in constructor`
+- c0282 ..> c0128: `type in memoryInScope`
+- c0282 ..> c0128: `type in optionalKnowledge`
+- c0282 --> c0131: `field model`
+- c0282 ..> c0131: `type in constructor`
+- c0282 ..> c0135: `type in recallReadTool`
+- c0282 ..> c0140: `type in matchResolution`
+- c0282 ..> c0140: `type in resolveScope`
+- c0282 ..> c0143: `type in empty`
+- c0282 ..> c0143: `type in memoryInScope`
+- c0282 ..> c0143: `type in optionalKnowledge`
+- c0282 ..> c0143: `type in requestsDifferentProject`
+- c0282 ..> c0143: `type in resolveScope`
+- c0282 ..> c0143: `type in searchMemories`
+- c0282 ..> c0143: `type in searchRequest`
+- c0282 ..> c0144: `type in searchRequest`
+- c0282 ..> c0146: `type in contextProjectResolution`
+- c0282 ..> c0146: `type in resolveScope`
+- c0282 ..> c0146: `type in searchRequest`
+- c0282 ..> c0191: `deeper() calls search()`
+- c0282 ..> c0191: `resolveScope() calls listProjects()`
+- c0282 ..> c0191: `searchMemories() calls search()`
+- c0282 ..> c0202: `type in optionalKnowledge`
+- c0282 ..> c0202: `type in resultWithKnowledge`
+- c0282 --> c0203: `field knowledge`
+- c0282 ..> c0203: `constructor() constructs KnowledgeReadService`
+- c0282 ..> c0203: `optionalKnowledge() calls expand()`
+- c0282 ..> c0218: `recallReadTool() calls executeKnowledgeRead()`
+- c0282 ..> c0250: `recall() calls complete()`
+- c0282 ..> c0254: `deeper() calls sanitizeText()`
+- c0282 ..> c0254: `finishReview() calls sanitizeText()`
+- c0282 ..> c0254: `optionalKnowledge() calls errorMessage()`
+- c0282 ..> c0254: `plannerInput() calls sanitizeText()`
+- c0282 ..> c0254: `queryContext() calls sanitizeText()`
+- c0282 ..> c0254: `recall() calls sanitizeText()`
+- c0282 ..> c0254: `recall() calls sanitizeValue()`
+- c0282 ..> c0254: `searchFailure() calls errorMessage()`
+- c0282 ..> c0254: `searchFailure() calls sanitizeValue()`
+- c0282 ..> c0277: `type in authorizeProjectSelection`
+- c0282 ..> c0277: `type in ensureLive`
+- c0282 ..> c0277: `type in finishFailure`
+- c0282 ..> c0277: `type in searchMemories`
+- c0282 ..> c0278: `type in deeper`
+- c0282 ..> c0279: `type in authorizeProjectSelection`
+- c0282 ..> c0279: `type in queryContext`
+- c0282 ..> c0279: `type in requestsDifferentProject`
+- c0282 ..> c0279: `type in searchMemories`
+- c0282 ..> c0279: `type in searchRequest`
+- c0282 ..> c0280: `type in authorizeProjectSelection`
+- c0282 ..> c0280: `type in finishFailure`
+- c0282 ..> c0280: `type in plannerInput`
+- c0282 ..> c0280: `type in recall`
+- c0282 ..> c0280: `type in recallReadTool`
+- c0282 ..> c0280: `type in requestsDifferentProject`
+- c0282 ..> c0280: `type in searchMemories`
+- c0282 ..> c0281: `type in deeper`
+- c0282 ..> c0281: `type in empty`
+- c0282 ..> c0281: `type in finishFailure`
+- c0282 ..> c0281: `type in finishReview`
+- c0282 ..> c0281: `type in recall`
+- c0282 ..> c0281: `type in recallReadTool`
+- c0282 ..> c0281: `type in resultWithKnowledge`
+- c0282 ..> c0282: `authorizeProjectSelection() calls requestsDifferentProject()`
+- c0282 ..> c0282: `circuitOpen() calls now()`
+- c0282 ..> c0282: `deeper() calls circuitOpen()`
+- c0282 ..> c0282: `deeper() calls empty()`
+- c0282 ..> c0282: `deeper() calls memoryInScope()`
+- c0282 ..> c0282: `deeper() calls optionalKnowledge()`
+- c0282 ..> c0282: `deeper() calls recordFailure()`
+- c0282 ..> c0282: `deeper() calls recordSuccess()`
+- c0282 ..> c0282: `deeper() calls resultWithKnowledge()`
+- c0282 ..> c0282: `finishFailure() calls empty()`
+- c0282 ..> c0282: `finishFailure() calls recordFailure()`
+- c0282 ..> c0282: `finishReview() calls recordFailure()`
+- c0282 ..> c0282: `finishReview() calls recordSuccess()`
+- c0282 ..> c0282: `recall() calls authorizeProjectSelection()`
+- c0282 ..> c0282: `recall() calls circuitOpen()`
+- c0282 ..> c0282: `recall() calls empty()`
+- c0282 ..> c0282: `recall() calls ensureLive()`
+- c0282 ..> c0282: `recall() calls finishFailure()`
+- c0282 ..> c0282: `recall() calls finishReview()`
+- c0282 ..> c0282: `recall() calls memoryInScope()`
+- c0282 ..> c0282: `recall() calls optionalKnowledge()`
+- c0282 ..> c0282: `recall() calls plannerInput()`
+- c0282 ..> c0282: `recall() calls recallReadTool()`
+- c0282 ..> c0282: `recall() calls recordSuccess()`
+- c0282 ..> c0282: `recall() calls resultWithKnowledge()`
+- c0282 ..> c0282: `recall() calls searchMemories()`
+- c0282 ..> c0282: `recall() calls searchRequest()`
+- c0282 ..> c0282: `recordFailure() calls now()`
+- c0282 ..> c0282: `resolveScope() calls contextProjectResolution()`
+- c0282 ..> c0282: `resolveScope() calls matchResolution()`
+- c0282 ..> c0282: `searchMemories() calls ensureLive()`
+- c0282 ..> c0282: `searchMemories() calls searchFailure()`
+- c0282 ..> c0282: `searchMemories() calls searchRequest()`
+- c0282 ..> c0282: `searchRequest() calls queryContext()`
+- c0282 ..> c0283: `type in constructor`
+- c0282 ..> c0284: `finishReview() constructs ReviewValidationError`
+- c0282 ..> c0285: `type in contextProjectResolution`
+- c0282 ..> c0285: `type in matchResolution`
+- c0282 ..> c0285: `type in recallReadTool`
+- c0282 ..> c0285: `type in resolveScope`
+- c0282 ..> c0285: `type in searchMemories`
+- c0282 ..> c0285: `type in searchRequest`
+- c0282 ..> c0286: `type in searchMemories`
+- c0282 ..> c0287: `authorizeProjectSelection() calls raceAbort()`
+- c0282 ..> c0287: `deeper() calls createDeadlineSignal()`
+- c0282 ..> c0287: `deeper() calls failureReason()`
+- c0282 ..> c0287: `deeper() calls formatRecall()`
+- c0282 ..> c0287: `deeper() calls isForgetfulResponseError()`
+- c0282 ..> c0287: `deeper() calls raceAbort()`
+- c0282 ..> c0287: `deeper() calls trim()`
+- c0282 ..> c0287: `ensureLive() calls abortError()`
+- c0282 ..> c0287: `finishFailure() calls failureReason()`
+- c0282 ..> c0287: `finishFailure() calls submissionAttemptTrace()`
+- c0282 ..> c0287: `finishReview() calls parseReview()`
+- c0282 ..> c0287: `finishReview() calls reviewMismatchDirection()`
+- c0282 ..> c0287: `finishReview() calls reviewSources()`
+- c0282 ..> c0287: `finishReview() calls reviewValidationDebug()`
+- c0282 ..> c0287: `finishReview() calls sourceLabels()`
+- c0282 ..> c0287: `finishReview() calls submissionAttemptTrace()`
+- c0282 ..> c0287: `optionalKnowledge() calls raceAbort()`
+- c0282 ..> c0287: `plannerInput() calls availableProjects()`
+- c0282 ..> c0287: `recall() calls boundDebugText()`
+- c0282 ..> c0287: `recall() calls createDeadlineSignal()`
+- c0282 ..> c0287: `recall() calls formatRecall()`
+- c0282 ..> c0287: `recall() calls parsePlan()`
+- c0282 ..> c0287: `recall() calls raceAbort()`
+- c0282 ..> c0287: `recall() calls recallReviewSubmission()`
+- c0282 ..> c0287: `recall() calls reviewSources()`
+- c0282 ..> c0287: `recall() calls sanitizePolicy()`
+- c0282 ..> c0287: `recall() calls submissionAttemptTrace()`
+- c0282 ..> c0287: `recall() calls trim()`
+- c0282 ..> c0287: `recallReadTool() calls abortError()`
+- c0282 ..> c0287: `recallReadTool() calls reviewSources()`
+- c0282 ..> c0287: `resolveScope() calls availableProjects()`
+- c0282 ..> c0287: `searchMemories() calls exceptionDiagnostic()`
+- c0282 ..> c0287: `searchMemories() calls isAbort()`
+- c0282 ..> c0287: `searchMemories() calls raceAbort()`
+- c0282 ..> c0287: `searchRequest() calls repoAwareQuery()`
+- c0285 --> c0140: `field project`
+- c0286 --> c0128: `field memories`
+- c0287 ..> c0004: `availableProjects() calls set()`
+- c0287 ..> c0128: `type in formatRecall`
+- c0287 ..> c0128: `type in validateMemory`
+- c0287 ..> c0138: `type in recallReviewSubmission`
+- c0287 ..> c0140: `type in availableProjects`
+- c0287 ..> c0146: `type in availableProjects`
+- c0287 ..> c0146: `type in repoAwareQuery`
+- c0287 ..> c0146: `type in repositoryIdentity`
+- c0287 ..> c0202: `type in formatRecall`
+- c0287 ..> c0254: `exceptionDiagnostic() calls sanitizeText()`
+- c0287 ..> c0254: `formatRecall() calls sanitizeText()`
+- c0287 ..> c0254: `parseReview() calls sanitizeText()`
+- c0287 ..> c0254: `plannerString() calls sanitizeText()`
+- c0287 ..> c0254: `repoAwareQuery() calls sanitizeText()`
+- c0287 ..> c0254: `repositoryIdentity() calls sanitizeText()`
+- c0287 ..> c0254: `reviewMismatchDirection() calls sanitizeText()`
+- c0287 ..> c0254: `reviewerOutputText() calls sanitizeText()`
+- c0287 ..> c0254: `reviewerOutputText() calls sanitizeValue()`
+- c0287 ..> c0254: `sanitizePolicy() calls sanitizeText()`
+- c0287 ..> c0254: `submissionAttemptTrace() calls sanitizeText()`
+- c0287 ..> c0277: `type in createDeadlineSignal`
+- c0287 ..> c0277: `type in failureReason`
+- c0287 ..> c0279: `type in parsePlan`
+- c0287 ..> c0281: `type in parseReview`
+- c0287 ..> c0281: `type in recallReviewSubmission`
+- c0287 ..> c0281: `type in reviewSources`
+- c0287 ..> c0281: `type in reviewValidationDebug`
+- c0287 ..> c0282: `createDeadlineSignal() calls now()`
+- c0287 ..> c0287: `createDeadlineSignal() calls exceptionDiagnostic()`
+- c0287 ..> c0287: `formatRecall() calls trim()`
+- c0287 ..> c0287: `parseEntities() calls plannerString()`
+- c0287 ..> c0287: `parsePlan() calls isObject()`
+- c0287 ..> c0287: `parsePlan() calls parseEntities()`
+- c0287 ..> c0287: `parsePlan() calls parseQueries()`
+- c0287 ..> c0287: `parsePlan() calls plannerString()`
+- c0287 ..> c0287: `parsePlan() calls positiveInteger()`
+- c0287 ..> c0287: `parseQueries() calls plannerString()`
+- c0287 ..> c0287: `parseReview() calls isObject()`
+- c0287 ..> c0287: `parseReview() calls reviewSources()`
+- c0287 ..> c0287: `parseReview() calls sourceLabels()`
+- c0287 ..> c0287: `parseReview() calls trim()`
+- c0287 ..> c0287: `plannerString() calls trim()`
+- c0287 ..> c0287: `raceAbort() calls abortError()`
+- c0287 ..> c0287: `repoAwareQuery() calls repositoryIdentity()`
+- c0287 ..> c0287: `repoAwareQuery() calls trim()`
+- c0287 ..> c0287: `repositoryIdentity() calls trim()`
+- c0287 ..> c0287: `reviewMismatchDirection() calls isObject()`
+- c0287 ..> c0287: `reviewMismatchDirection() calls trim()`
+- c0287 ..> c0287: `reviewValidationDebug() calls boundDebugText()`
+- c0287 ..> c0287: `reviewValidationDebug() calls reviewSources()`
+- c0287 ..> c0287: `reviewValidationDebug() calls reviewerOutputText()`
+- c0287 ..> c0287: `reviewValidationDebug() calls sourceLabels()`
+- c0287 ..> c0287: `submissionAttemptTrace() calls trim()`
+- c0287 ..> c0287: `validateMemory() calls isObject()`
+- c0288 ..> c0287: `repositoryName() calls trim()`
+- c0290 ..> c0289: `type in buildSetupPrompt`
+- c0290 ..> c0289: `type in promptSetupHelp`
+- c0291 --|> c0108: `inherits`
+- c0293 --> c0107: `field mode`
+- c0293 --> c0143: `field scope`
+- c0293 --> c0146: `field context`
+- c0293 --> c0295: `field session`
+- c0294 --> c0291: `field snapshot`
+- c0296 ..> c0106: `type in captureSummaryRecord`
+- c0296 ..> c0106: `type in reuseCaptureHistory`
+- c0296 ..> c0108: `type in captureConversation`
+- c0296 ..> c0108: `type in compactCaptureSnapshot`
+- c0296 ..> c0108: `type in reuseCaptureHistory`
+- c0296 ..> c0108: `type in sanitizeCaptureSnapshot`
+- c0296 ..> c0112: `type in compactCaptureSnapshot`
+- c0296 ..> c0121: `type in collectEvidence`
+- c0296 ..> c0121: `type in evidenceForEntry`
+- c0296 ..> c0121: `type in toolEvidence`
+- c0296 ..> c0254: `captureSummaryRecord() calls sanitizeText()`
+- c0296 ..> c0254: `compactCaptureSnapshot() calls sanitizeText()`
+- c0296 ..> c0254: `conversationForEntry() calls isMemoryOperation()`
+- c0296 ..> c0254: `safeText() calls sanitizeText()`
+- c0296 ..> c0254: `sanitizeCaptureSnapshot() calls sanitizeValue()`
+- c0296 ..> c0254: `sanitizeConversation() calls sanitizeText()`
+- c0296 ..> c0254: `sanitizeConversation() calls sanitizeValue()`
+- c0296 ..> c0254: `toolEvidence() calls isMemoryOperation()`
+- c0296 ..> c0254: `toolEvidence() calls sanitizeValue()`
+- c0296 ..> c0287: `compactCaptureSnapshot() calls trim()`
+- c0296 ..> c0287: `safeText() calls trim()`
+- c0296 ..> c0292: `type in asMessage`
+- c0296 ..> c0292: `type in lastAssistantEntry`
+- c0296 ..> c0292: `type in toolEvidence`
+- c0296 ..> c0293: `type in buildCaptureSnapshot`
+- c0296 ..> c0293: `type in collectEvidence`
+- c0296 ..> c0293: `type in toolEvidence`
+- c0296 ..> c0294: `type in buildCaptureSnapshot`
+- c0296 ..> c0296: `asMessage() calls isRecord()`
+- c0296 ..> c0296: `buildCaptureSnapshot() calls collectEvidence()`
+- c0296 ..> c0296: `buildCaptureSnapshot() calls deltaStartIndex()`
+- c0296 ..> c0296: `buildCaptureSnapshot() calls lastAssistantEntry()`
+- c0296 ..> c0296: `buildCaptureSnapshot() calls rootId()`
+- c0296 ..> c0296: `buildCaptureSnapshot() calls snapshotId()`
+- c0296 ..> c0296: `captureConversation() calls isRecord()`
+- c0296 ..> c0296: `collectEvidence() calls evidenceForEntry()`
+- c0296 ..> c0296: `compactCaptureSnapshot() calls captureConversation()`
+- c0296 ..> c0296: `compactCaptureSnapshot() calls captureSummaryRecord()`
+- c0296 ..> c0296: `compactCaptureSnapshot() calls isRecord()`
+- c0296 ..> c0296: `contentText() calls isRecord()`
+- c0296 ..> c0296: `conversationForEntry() calls asMessage()`
+- c0296 ..> c0296: `conversationForEntry() calls isRecord()`
+- c0296 ..> c0296: `conversationForEntry() calls sanitizeConversation()`
+- c0296 ..> c0296: `evidenceForEntry() calls asMessage()`
+- c0296 ..> c0296: `evidenceForEntry() calls contentText()`
+- c0296 ..> c0296: `evidenceForEntry() calls isRecord()`
+- c0296 ..> c0296: `evidenceForEntry() calls safeText()`
+- c0296 ..> c0296: `evidenceForEntry() calls toolEvidence()`
+- c0296 ..> c0296: `lastAssistantEntry() calls asMessage()`
+- c0296 ..> c0296: `reuseCaptureHistory() calls captureSummaryRecord()`
+- c0296 ..> c0296: `reuseCaptureHistory() calls isRecord()`
+- c0296 ..> c0296: `sanitizeCaptureSnapshot() calls sanitizeCaptureConversation()`
+- c0296 ..> c0296: `sanitizeConversation() calls isRecord()`
+- c0296 ..> c0296: `toolEvidence() calls contentText()`
+- c0296 ..> c0296: `toolEvidence() calls safeText()`
+- c0299 --> c0297: `field error`
+- c0299 --> c0297: `field provenanceError`
+- c0300 ..> c0004: `readFile() calls close()`
+- c0300 ..> c0018: `readFile() calls open()`
+- c0300 ..> c0083: `getUrl() calls resolve()`
+- c0300 ..> c0083: `git() calls resolve()`
+- c0300 ..> c0083: `inspect() calls resolve()`
+- c0300 ..> c0191: `getUrl() calls get()`
+- c0300 ..> c0218: `readFile() calls readFile()`
+- c0300 ..> c0232: `git() calls execute()`
+- c0300 ..> c0254: `inspect() calls sanitizeValue()`
+- c0300 ..> c0254: `inspectUrl() calls sanitizeText()`
+- c0300 ..> c0254: `inspectUrl() calls sanitizeValue()`
+- c0300 ..> c0287: `provenance() calls trim()`
+- c0300 ..> c0298: `type in inspectUrl`
+- c0300 ..> c0299: `type in inspect`
+- c0300 ..> c0299: `type in inspectUrl`
+- c0300 ..> c0300: `getUrl() calls check()`
+- c0300 ..> c0300: `git() calls check()`
+- c0300 ..> c0300: `inspect() calls check()`
+- c0300 ..> c0300: `inspect() calls inspectUrl()`
+- c0300 ..> c0300: `inspect() calls provenance()`
+- c0300 ..> c0300: `inspect() calls readFile()`
+- c0300 ..> c0300: `inspectUrl() calls check()`
+- c0300 ..> c0300: `inspectUrl() calls getUrl()`
+- c0300 ..> c0300: `provenance() calls git()`
+- c0300 ..> c0300: `readFile() calls check()`
+- c0300 --> c0301: `field options`
+- c0300 ..> c0301: `type in constructor`
+- c0300 ..> c0302: `getUrl() calls validateAddress()`
+- c0300 ..> c0302: `getUrl() calls validateUrl()`
+- c0300 ..> c0302: `git() calls requireInside()`
+- c0300 ..> c0302: `inspect() calls errorDetails()`
+- c0300 ..> c0302: `inspect() calls requireInside()`
+- c0300 ..> c0302: `inspect() calls sourceContent()`
+- c0300 ..> c0302: `inspectUrl() calls loopback()`
+- c0300 ..> c0302: `inspectUrl() calls sourceContent()`
+- c0300 ..> c0302: `inspectUrl() calls validateUrl()`
+- c0300 ..> c0302: `provenance() calls errorDetails()`
+- c0300 ..> c0302: `readFile() calls requireInside()`
+- c0302 ..> c0254: `errorDetails() calls sanitizeText()`
+- c0302 ..> c0254: `sourceContent() calls sanitizeText()`
+- c0302 ..> c0254: `validateUrl() calls sanitizeText()`
+- c0302 ..> c0254: `validateUrl() calls sanitizeValue()`
+- c0302 ..> c0297: `type in errorDetails`
+- c0302 ..> c0298: `type in sourceContent`
+- c0302 ..> c0300: `validateAddress() calls check()`
+- c0302 ..> c0302: `validateAddress() calls loopback()`
 
 ## Type key
 
@@ -8682,7 +8840,7 @@ classDiagram
 - Type103: `{ error: unknown }`
 - Type104: `{ entryId: string; inspectionEntryIds: string[] } | null`
 - Type105: `"resolved" | "deferred" | "rejected"`
-- Type106: `Array<{ key: string; id: number }>`
+- Type106: `"entities" | "documents" | "codeArtifacts" | "relationships"`
 - Type107: `(id: number) => Promise<Memory>`
 - Type108: `() => boolean | Promise<boolean>`
 - Type109: `() => CaptureMode | Promise<CaptureMode>`
@@ -8693,229 +8851,241 @@ classDiagram
 - Type114: `"info" | "debug"`
 - Type115: `"capture" | "overlap" | "overlapBatch"`
 - Type116: `Promise<ForgetfulFieldLimits | undefined>`
-- Type117: `"created" | "skipped" | "replacement-created"`
-- Type118: `Promise<"applied" | "already">`
-- Type119: `Promise<{ job: QueueJob; destination?: number }>`
-- Type120: `Promise< | { status: "ready"; job: QueueJob; outcome: Record<string, unknown> |
+- Type117: `Promise<Map<CaptureResourceKind, ResolvedReuseSelection[]>>`
+- Type118: `CaptureDecision | undefined`
+- Type119: `"created" | "skipped" | "replacement-created"`
+- Type120: `Promise<"applied" | "already">`
+- Type121: `Promise<{ job: QueueJob; destination?: number }>`
+- Type122: `Promise< | { status: "ready"; job: QueueJob; outcome: Record<string, unknown> |
   undefined; overlaps: Memory[]; } | { status: "skipped"; job: QueueJob } >`
-- Type121: `Record<string, unknown> | undefined`
-- Type122: `Promise<Entity | undefined>`
-- Type123: `Promise<{ entities: Entity[]; truncated: boolean }>`
-- Type124: `Promise<{ relationships: EntityRelationship[]; truncated: boolean }>`
-- Type125: `Promise<{ job: QueueJob; inputs: CaptureBatchInput[] }>`
-- Type126: `Promise< | { status: "ready"; job: QueueJob; decision: CaptureDecision } | { status:
+- Type123: `Record<string, unknown> | undefined`
+- Type124: `Promise<Entity | undefined>`
+- Type125: `Promise<{ matches: Array<{ entity: Entity; rank: number }>; truncated: boolean }>`
+- Type126: `Promise<{ entities: Entity[]; truncated: boolean }>`
+- Type127: `Promise<{ relationships: EntityRelationship[]; truncated: boolean }>`
+- Type128: `Promise<{ job: QueueJob; inputs: CaptureBatchInput[] }>`
+- Type129: `Promise< | { status: "ready"; job: QueueJob; decision: CaptureDecision } | { status:
   "skipped"; job: QueueJob } >`
-- Type127: `Promise<{ job: QueueJob; plan: CaptureMergePlan }>`
-- Type128: `Promise<{ job: QueueJob; candidates: CaptureCandidate[]; progress?: boolean }>`
-- Type129: `{ expectedKind: "memory" | "maintenance"; rawCandidate: unknown }`
-- Type130: `{ candidate?: CaptureCandidate; maintenance?: CaptureCandidate }`
-- Type131: `{ candidate: CaptureCandidate; decision?: CaptureDecision }`
-- Type132: `ReturnType<CaptureService["buildCorrectionParameters"]>`
-- Type133: `CaptureMergePlan | undefined`
-- Type134: `Promise<QueueJob | undefined>`
-- Type135: `CaptureUncertainWrite | undefined`
-- Type136: `Promise<{ job: QueueJob; stopped: boolean }>`
-- Type137: `CaptureLinkReview | undefined`
-- Type138: `Promise<{ job: QueueJob; inputs: Array<{ candidateId: string; review: CaptureLinkReview
+- Type130: `Promise<{ job: QueueJob; plan: CaptureMergePlan }>`
+- Type131: `Promise<{ job: QueueJob; candidates: CaptureCandidate[]; progress?: boolean }>`
+- Type132: `{ expectedKind: "memory" | "maintenance"; rawCandidate: unknown }`
+- Type133: `{ candidate?: CaptureCandidate; maintenance?: CaptureCandidate }`
+- Type134: `{ candidate: CaptureCandidate; decision?: CaptureDecision }`
+- Type135: `{ parameters: ReturnType<CaptureService["buildCorrectionParameters"]>; report:
+  ReturnType<typeof captureFailureReport>; snapshot: CaptureSnapshot; candidate: CaptureCandidate;
+  outcome: Record<string, unknown>; rejectedMerge: CaptureMergePlan | undefined; hasSiblings?:
+  boolean; }`
+- Type136: `CaptureMergePlan | undefined`
+- Type137: `Promise<QueueJob | undefined>`
+- Type138: `CaptureUncertainWrite | undefined`
+- Type139: `Promise<{ job: QueueJob; stopped: boolean }>`
+- Type140: `CaptureLinkReview | undefined`
+- Type141: `Promise<{ job: QueueJob; inputs: Array<{ candidateId: string; review: CaptureLinkReview
   }> }>`
-- Type139: `{ candidate: CaptureCandidate; outcome: Record<string, unknown>; review:
+- Type142: `{ candidate: CaptureCandidate; outcome: Record<string, unknown>; review:
   CaptureLinkReview; operation: string; error: unknown; }`
-- Type140: `Promise<{ job: QueueJob; needsCorrection: boolean }>`
-- Type141: `Promise<"progress" | void>`
-- Type142: `Promise<"advance" | "progress" | "deferred">`
-- Type143: `CaptureSnapshot | CaptureCheckpointOptions`
-- Type144: `{ sessionId?: string; branchId?: string; jobId?: string; limit?: number; }`
-- Type145: `{ sessionId?: string; branchId?: string; }`
-- Type146: `{ sessionId?: string; branchId?: string } | string`
-- Type147: `Promise<NonNullable<PendingConflict["replacement"]>>`
-- Type148: `CaptureAdvanceInput | CaptureSnapshot`
-- Type149: `Pick<WorkContext, "sessionId" | "branchId">`
-- Type150: `(phase: CaptureActivityPhase | undefined) => void`
-- Type151: `{ id: number; name: string }[]`
-- Type152: `"supersede" | "skip" | "defer"`
-- Type153: `CaptureDecision | undefined`
-- Type154: `string | undefined`
-- Type155: `string[] | undefined`
-- Type156: `readonly (CaptureCandidate | undefined)[]`
-- Type157: `readonly (CaptureDecision | undefined)[]`
-- Type158: `readonly unknown[] | undefined`
-- Type159: `{ query: string; query_context: string }`
-- Type160: `Set<string | undefined>`
-- Type161: `(id: string, raw: unknown, reason?: string) => void`
-- Type162: `(reason: string) => void`
-- Type163: `number[] | undefined`
-- Type164: `"reason" | "oldClaim" | "newClaim"`
-- Type165: `KnowledgeWritePlan | undefined`
-- Type166: `(item: T, index: number) => Promise<R>`
-- Type167: `{ userSettings: string; projectSettings: string; }`
-- Type168: `"classification" | "recall" | "capture"`
-- Type169: `"default" | "project" | "invalid"`
-- Type170: `"debug" | "info" | "warning" | "error"`
-- Type171: `value is Record<string, unknown>`
-- Type172: `ModelSelection | undefined`
-- Type173: `{ scope: Scope; scopeSource: ScopeSource }`
-- Type174: `Partial< Pick< PersistedUserSettings, | "base_url" | "token_env" | "timeout_ms" |
+- Type143: `Promise<{ job: QueueJob; needsCorrection: boolean }>`
+- Type144: `Promise<"progress" | void>`
+- Type145: `Promise<"advance" | "progress" | "deferred">`
+- Type146: `CaptureSnapshot | CaptureCheckpointOptions`
+- Type147: `{ sessionId?: string; branchId?: string; jobId?: string; limit?: number; }`
+- Type148: `{ sessionId?: string; branchId?: string; }`
+- Type149: `{ sessionId?: string; branchId?: string } | string`
+- Type150: `Promise<NonNullable<PendingConflict["replacement"]>>`
+- Type151: `CaptureAdvanceInput | CaptureSnapshot`
+- Type152: `Pick<WorkContext, "sessionId" | "branchId">`
+- Type153: `(phase: CaptureActivityPhase | undefined) => void`
+- Type154: `{ id: number; name: string }[]`
+- Type155: `"supersede" | "skip" | "defer"`
+- Type156: `{ terms: string[]; truncated: boolean }`
+- Type157: `Array<{ item: CaptureResourceReuseItem; occurrence: number }>`
+- Type158: `Array<T | { key: string; existingId: number; input: Record<string, never>;
+  sourceEntryIds: never[] }>`
+- Type159: `Array<{ key: string; id: number }>`
+- Type160: `"documents" | "codeArtifacts"`
+- Type161: `Array<{ key: string; occurrence: number }>`
+- Type162: `string | undefined`
+- Type163: `string[] | undefined`
+- Type164: `readonly (CaptureCandidate | undefined)[]`
+- Type165: `readonly (CaptureDecision | undefined)[]`
+- Type166: `readonly unknown[] | undefined`
+- Type167: `{ query: string; query_context: string }`
+- Type168: `Set<string | undefined>`
+- Type169: `(id: string, raw: unknown, reason?: string) => void`
+- Type170: `(reason: string) => void`
+- Type171: `number[] | undefined`
+- Type172: `"reason" | "oldClaim" | "newClaim"`
+- Type173: `KnowledgeWritePlan | undefined`
+- Type174: `(item: T, index: number) => Promise<R>`
+- Type175: `{ userSettings: string; projectSettings: string; }`
+- Type176: `"classification" | "recall" | "capture"`
+- Type177: `"default" | "project" | "invalid"`
+- Type178: `"debug" | "info" | "warning" | "error"`
+- Type179: `value is Record<string, unknown>`
+- Type180: `ModelSelection | undefined`
+- Type181: `{ scope: Scope; scopeSource: ScopeSource }`
+- Type182: `Partial< Pick< PersistedUserSettings, | "base_url" | "token_env" | "timeout_ms" |
   "enabled" | "planning_panel" | "capture_mode" | "debug" | "verbosity" | "logging" |
   "log_directory" | "recall_model_timeout_ms" | "recall_concurrency" | "context_limit_tokens" |
   "model" > >`
-- Type175: `{ baseUrl: string; tokenEnv?: string }`
-- Type176: `"auto" | "observe" | "off"`
-- Type177: `"complete" | "legacy-partial" | "summarized"`
-- Type178: `number | null`
-- Type179: `Omit<CodeArtifact, "code">`
-- Type180: `Omit<Document, "content">`
-- Type181: `"Organization" | "Individual" | "Team" | "Device" | "System" | "Other"`
-- Type182: `"user" | "assistant" | "toolResult"`
-- Type183: `Record<string, Record<string, ForgetfulFieldBound>>`
-- Type184: `Promise<{ id: number; title: string }[]>`
-- Type185: `Promise<"ready" | "progress">`
-- Type186: `"classification" | "recall-review" | "capture" | "overlap"`
-- Type187: `(view: CompactedConversation) => Promise<void>`
-- Type188: `() => unknown`
-- Type189: `{ jobId?: string; sessionId?: string; branchId?: string; candidateId?: string; }`
-- Type190: `"global" | "project"`
-- Type191: `"active" | "all"`
-- Type192: `"draft" | "active" | "completed" | "archived"`
-- Type193: `"unknown" | "enabled" | "disabled"`
-- Type194: `"P0" | "P1" | "P2" | "P3"`
-- Type195: `"done" | "doing" | "waiting" | "todo"`
-- Type196: `"todo" | "doing" | "waiting" | "done" | "cancelled"`
-- Type197: `Record<TaskSegment, number>`
-- Type198: `Array<{ key: string; stage: string; reason?: string; count?: number }>`
-- Type199: `{ detail: string; retryPending: boolean; key: string }`
-- Type200: `| { kind: "completed"; value: T } | { kind: "aborted" } | { kind: "timed-out" } | {
+- Type183: `{ baseUrl: string; tokenEnv?: string }`
+- Type184: `"auto" | "observe" | "off"`
+- Type185: `"complete" | "legacy-partial" | "summarized"`
+- Type186: `number | null`
+- Type187: `Omit<CodeArtifact, "code">`
+- Type188: `Omit<Document, "content">`
+- Type189: `"Organization" | "Individual" | "Team" | "Device" | "System" | "Other"`
+- Type190: `"user" | "assistant" | "toolResult"`
+- Type191: `Record<string, Record<string, ForgetfulFieldBound>>`
+- Type192: `Promise<{ id: number; title: string }[]>`
+- Type193: `Promise<"ready" | "progress">`
+- Type194: `"classification" | "recall-review" | "capture" | "overlap"`
+- Type195: `(view: CompactedConversation) => Promise<void>`
+- Type196: `() => unknown`
+- Type197: `{ jobId?: string; sessionId?: string; branchId?: string; candidateId?: string; }`
+- Type198: `"global" | "project"`
+- Type199: `"active" | "all"`
+- Type200: `"draft" | "active" | "completed" | "archived"`
+- Type201: `"unknown" | "enabled" | "disabled"`
+- Type202: `"P0" | "P1" | "P2" | "P3"`
+- Type203: `"done" | "doing" | "waiting" | "todo"`
+- Type204: `"todo" | "doing" | "waiting" | "done" | "cancelled"`
+- Type205: `Record<TaskSegment, number>`
+- Type206: `Array<{ key: string; stage: string; reason?: string; count?: number }>`
+- Type207: `{ detail: string; retryPending: boolean; key: string }`
+- Type208: `| { kind: "completed"; value: T } | { kind: "aborted" } | { kind: "timed-out" } | {
   kind: "failed"; error: unknown }`
-- Type201: `"completed"`
-- Type202: `"aborted"`
-- Type203: `"timed-out"`
-- Type204: `"failed"`
-- Type205: `{ sessionId: string; branchId: string; entryIds: string[]; finalEntryId?: string;
+- Type209: `"completed"`
+- Type210: `"aborted"`
+- Type211: `"timed-out"`
+- Type212: `"failed"`
+- Type213: `{ sessionId: string; branchId: string; entryIds: string[]; finalEntryId?: string;
   snapshotId?: string; }`
-- Type206: `void | Promise<void>`
-- Type207: `{ action: "supersede" | "skip" | "defer"; reason?: string; evidenceEntryIds?: string[];
+- Type214: `void | Promise<void>`
+- Type215: `{ action: "supersede" | "skip" | "defer"; reason?: string; evidenceEntryIds?: string[];
   additionalEvidence?: string; additionalEntries?: EvidenceEntry[]; conversation?: readonly
   unknown[]; }`
-- Type208: `Map<string, number>`
-- Type209: `(options: { baseUrl: string; token?: string; timeoutMs: number; }) => ForgetfulClient`
-- Type210: `( client: ForgetfulClient, model: PiMemoryModel, config: ForgetfulConfig, ) =>
+- Type216: `Map<string, number>`
+- Type217: `(options: { baseUrl: string; token?: string; timeoutMs: number; }) => ForgetfulClient`
+- Type218: `( client: ForgetfulClient, model: PiMemoryModel, config: ForgetfulConfig, ) =>
   RecallServicePort`
-- Type211: `( config: ForgetfulConfig, client: ForgetfulClient | undefined, model: PiMemoryModel |
+- Type219: `( config: ForgetfulConfig, client: ForgetfulClient | undefined, model: PiMemoryModel |
   undefined, ) => CaptureServicePort | undefined`
-- Type212: `( ctx: ExtensionContext, branchId: string, ) => Promise<ExtensionWorkContext> |
+- Type220: `( ctx: ExtensionContext, branchId: string, ) => Promise<ExtensionWorkContext> |
   ExtensionWorkContext`
-- Type213: `Partial< Pick< LoadConfigOptions, | "userSettingsPath" | "projectSettingsPath" |
+- Type221: `Partial< Pick< LoadConfigOptions, | "userSettingsPath" | "projectSettingsPath" |
   "userPromptDir" | "projectPromptDir" > >`
-- Type214: `Partial<Record<PolicyName, string>>`
-- Type215: `keyof typeof DEFAULT_MEMORY_POLICIES | "capture" | "overlap"`
-- Type216: `"automatic" | "queued"`
-- Type217: `"pending" | "retrieval" | "terminal"`
-- Type218: `RecallRequest & { sessionContext?: EvidenceEntry[] }`
-- Type219: `Map<string, CaptureFeedbackState>`
-- Type220: `{ throughTriggerId: number; branches: CaptureBranch[] }`
-- Type221: `Map<string, PendingQueuedRecall[]>`
-- Type222: `Map<string, AutomaticRecall>`
-- Type223: `Map<string, RecallJob>`
-- Type224: `readonly (AbortSignal | undefined)[]`
-- Type225: `Promise<string | undefined>`
-- Type226: `Promise<SetupAuthentication | undefined>`
-- Type227: `"context" | "failure" | "no-context"`
-- Type228: `{ id: string; prompt: string } | undefined`
-- Type229: `Array<{ role: string; content?: unknown }>`
-- Type230: `Promise<Model<any> | undefined>`
-- Type231: `Model<any> | undefined`
-- Type232: `"info" | "warning" | "error"`
-- Type233: `"warning" | "error"`
-- Type234: `CaptureCheckpointResult | undefined`
-- Type235: `AutomaticCaptureJobOutcome | undefined`
-- Type236: `Promise<AutomaticCaptureJobOutcome | undefined>`
-- Type237: `{ failure?: NonNullable<AutomaticCaptureJobOutcome["failure"]>; recovered: boolean; }`
-- Type238: `ReturnType<typeof collectCaptureFeedback>`
-- Type239: `{ message?: string; terminalJobIds: string[] }`
-- Type240: `(value: unknown) => Memory`
-- Type241: `( path: string, method: string, body: unknown, signal: AbortSignal | undefined,
+- Type222: `Partial<Record<PolicyName, string>>`
+- Type223: `keyof typeof DEFAULT_MEMORY_POLICIES | "capture" | "overlap"`
+- Type224: `"automatic" | "queued"`
+- Type225: `"pending" | "retrieval" | "terminal"`
+- Type226: `RecallRequest & { sessionContext?: EvidenceEntry[] }`
+- Type227: `Map<string, CaptureFeedbackState>`
+- Type228: `{ throughTriggerId: number; branches: CaptureBranch[] }`
+- Type229: `Map<string, PendingQueuedRecall[]>`
+- Type230: `Map<string, AutomaticRecall>`
+- Type231: `Map<string, RecallJob>`
+- Type232: `readonly (AbortSignal | undefined)[]`
+- Type233: `Promise<string | undefined>`
+- Type234: `Promise<SetupAuthentication | undefined>`
+- Type235: `"context" | "failure" | "no-context"`
+- Type236: `{ id: string; prompt: string } | undefined`
+- Type237: `Array<{ role: string; content?: unknown }>`
+- Type238: `Promise<Model<any> | undefined>`
+- Type239: `Model<any> | undefined`
+- Type240: `"info" | "warning" | "error"`
+- Type241: `"warning" | "error"`
+- Type242: `CaptureCheckpointResult | undefined`
+- Type243: `AutomaticCaptureJobOutcome | undefined`
+- Type244: `Promise<AutomaticCaptureJobOutcome | undefined>`
+- Type245: `{ failure?: NonNullable<AutomaticCaptureJobOutcome["failure"]>; recovered: boolean; }`
+- Type246: `ReturnType<typeof collectCaptureFeedback>`
+- Type247: `{ message?: string; terminalJobIds: string[] }`
+- Type248: `(value: unknown) => Memory`
+- Type249: `( path: string, method: string, body: unknown, signal: AbortSignal | undefined,
   statuses: number[], ) => Promise<unknown>`
-- Type242: `Partial<DocumentInput | CodeArtifactInput>`
-- Type243: `DocumentSummary | CodeArtifactSummary`
-- Type244: `{ projects: Project[]; total?: number }`
-- Type245: `string | URL`
-- Type246: `AbortSignal | undefined`
-- Type247: `T | undefined`
-- Type248: `NonNullable<KnowledgeExpansionResult["failures"]>`
-- Type249: `{ operation: string; message: string }[]`
-- Type250: `KnowledgeReadServiceOptions | MemoryReader`
-- Type251: `Promise<Map<number, Entity>>`
-- Type252: `Map<number, Entity>`
-- Type253: `({ id: number; title: string }[] | undefined)[]`
-- Type254: `( id: number, signal?: AbortSignal, ) => Promise<Memory>`
-- Type255: `Promise<T | undefined>`
-- Type256: `Record<string, unknown> & { operation: string }`
-- Type257: `{ id: number; name: string }`
-- Type258: `Array<ToolText | ToolImage>`
-- Type259: `"image"`
-- Type260: `"text"`
-- Type261: `Array<[string, number]>`
-- Type262: `Document | CodeArtifact`
-- Type263: `"content" | "code"`
-- Type264: `{ items: T[]; offset: number; limit: number; total: number; truncated: boolean }`
-- Type265: `{ items: unknown[]; offset: number; limit: number; total: number; truncated: boolean;
+- Type250: `Partial<DocumentInput | CodeArtifactInput>`
+- Type251: `DocumentSummary | CodeArtifactSummary`
+- Type252: `{ projects: Project[]; total?: number }`
+- Type253: `string | URL`
+- Type254: `AbortSignal | undefined`
+- Type255: `T | undefined`
+- Type256: `NonNullable<KnowledgeExpansionResult["failures"]>`
+- Type257: `{ operation: string; message: string }[]`
+- Type258: `KnowledgeReadServiceOptions | MemoryReader`
+- Type259: `Promise<Map<number, Entity>>`
+- Type260: `Map<number, Entity>`
+- Type261: `({ id: number; title: string }[] | undefined)[]`
+- Type262: `( id: number, signal?: AbortSignal, ) => Promise<Memory>`
+- Type263: `Promise<T | undefined>`
+- Type264: `Record<string, unknown> & { operation: string }`
+- Type265: `{ id: number; name: string }`
+- Type266: `Array<ToolText | ToolImage>`
+- Type267: `"image"`
+- Type268: `"text"`
+- Type269: `Array<[string, number]>`
+- Type270: `Document | CodeArtifact`
+- Type271: `"content" | "code"`
+- Type272: `{ items: T[]; offset: number; limit: number; total: number; truncated: boolean }`
+- Type273: `{ items: unknown[]; offset: number; limit: number; total: number; truncated: boolean;
   next_offset: number }`
-- Type266: `{ content: Array<ToolText | ToolImage>; kind: string }`
-- Type267: `{ source_repo?: string; source_files?: string[]; encoding_version?: string; }`
-- Type268: `(() => Promise<void>) | undefined`
-- Type269: `( state: KnowledgeWriteState, ) => Promise<void>`
-- Type270: `{ title: string; content: string }`
-- Type271: `{ kind: string; key: string; occurrence: number; input: unknown; error: string }`
-- Type272: `{ kind: string; key: string; occurrence: number; input: unknown; create: () =>
+- Type274: `{ content: Array<ToolText | ToolImage>; kind: string }`
+- Type275: `{ source_repo?: string; source_files?: string[]; encoding_version?: string; }`
+- Type276: `(() => Promise<void>) | undefined`
+- Type277: `( state: KnowledgeWriteState, ) => Promise<void>`
+- Type278: `{ title: string; content: string }`
+- Type279: `{ kind: string; key: string; occurrence: number; input: unknown; error: string }`
+- Type280: `{ kind: string; key: string; occurrence: number; input: unknown; create: () =>
   Promise<T>; }`
-- Type273: `KnowledgeWriteGuard | undefined`
-- Type274: `{ document_ids?: number[]; code_artifact_ids?: number[]; }`
-- Type275: `{ kind: string; key: string; input: unknown; execute: () => Promise<unknown> }`
-- Type276: `T & { occurrence: number }`
-- Type277: `Pick< KnowledgeClient, | "getEntity" | "createEntity" | "getDocument" | "createDocument"
+- Type281: `KnowledgeWriteGuard | undefined`
+- Type282: `{ document_ids?: number[]; code_artifact_ids?: number[]; }`
+- Type283: `{ kind: string; key: string; input: unknown; execute: () => Promise<unknown> }`
+- Type284: `T & { occurrence: number }`
+- Type285: `Pick< KnowledgeClient, | "getEntity" | "createEntity" | "getDocument" | "createDocument"
   | "getCodeArtifact" | "createCodeArtifact" | "createRelationship" | "linkEntityMemory" |
   "linkMemories" | "updateMemory" >`
-- Type278: `{ key: string }[]`
-- Type279: `"off" | "info" | "debug"`
-- Type280: `{ directory: string; sessionId: string; level: FileLogLevel; onError?: (error: unknown)
+- Type286: `{ key: string }[]`
+- Type287: `"off" | "info" | "debug"`
+- Type288: `{ directory: string; sessionId: string; level: FileLogLevel; onError?: (error: unknown)
   => void; maxFileBytes?: number; maxFiles?: number; maxEventBytes?: number; }`
-- Type281: `{ lines: string[]; trace: boolean }`
-- Type282: `CompactedMemoryHistory & { summaryMessage: Message }`
-- Type283: `CompactedMemoryHistory | undefined`
-- Type284: `(history: CompactedMemoryHistory) => Promise<void>`
-- Type285: `Promise<number | "progress">`
-- Type286: `( context: Context, options: SimpleStreamOptions, ) => Promise<AssistantMessage>`
-- Type287: `{ omitThinking?: boolean }`
-- Type288: `ToolResultMessage["content"]`
-- Type289: `{ replyAllowance: number; triggerTokens: number; targetTokens: number }`
-- Type290: `Promise<{ summary: string; count: number }>`
-- Type291: `( headers: ProviderHeaders, ) => ProviderHeaders | Promise<ProviderHeaders>`
-- Type292: `ModelRegistryPort & { getAvailable?: () => Model<any>[]; }`
-- Type293: `readonly { model: Model<any> }[]`
-- Type294: `"task" | "compaction"`
-- Type295: `() => Promise<number>`
-- Type296: `ProviderHeaders | undefined`
-- Type297: `MemoryModelHeaderTransform | undefined`
-- Type298: `ModelSubmissionTool | ModelReadTool`
-- Type299: `PiMemoryModel | undefined`
-- Type300: `Project | undefined`
-- Type301: `Promise<ProjectInput | undefined>`
-- Type302: `Promise<Project | undefined>`
-- Type303: `DurableQueueStoreOptions | string`
-- Type304: `( state: QueueState, ) => | Promise<{ value: T; changed?: boolean }> | { value: T;
+- Type289: `{ lines: string[]; trace: boolean }`
+- Type290: `CompactedMemoryHistory & { summaryMessage: Message }`
+- Type291: `CompactedMemoryHistory | undefined`
+- Type292: `(history: CompactedMemoryHistory) => Promise<void>`
+- Type293: `Promise<number | "progress">`
+- Type294: `( context: Context, options: SimpleStreamOptions, ) => Promise<AssistantMessage>`
+- Type295: `{ omitThinking?: boolean }`
+- Type296: `ToolResultMessage["content"]`
+- Type297: `{ replyAllowance: number; triggerTokens: number; targetTokens: number }`
+- Type298: `Promise<{ summary: string; count: number }>`
+- Type299: `( headers: ProviderHeaders, ) => ProviderHeaders | Promise<ProviderHeaders>`
+- Type300: `ModelRegistryPort & { getAvailable?: () => Model<any>[]; }`
+- Type301: `readonly { model: Model<any> }[]`
+- Type302: `"task" | "compaction"`
+- Type303: `() => Promise<number>`
+- Type304: `ProviderHeaders | undefined`
+- Type305: `MemoryModelHeaderTransform | undefined`
+- Type306: `ModelSubmissionTool | ModelReadTool`
+- Type307: `PiMemoryModel | undefined`
+- Type308: `Project | undefined`
+- Type309: `Promise<ProjectInput | undefined>`
+- Type310: `Promise<Project | undefined>`
+- Type311: `DurableQueueStoreOptions | string`
+- Type312: `( state: QueueState, ) => | Promise<{ value: T; changed?: boolean }> | { value: T;
   changed?: boolean }`
-- Type305: `WatermarkAdvance | CaptureSnapshot`
-- Type306: `WorkContext & { projects?: Project[] }`
-- Type307: `Promise<{ job: QueueJob; historyError?: string }>`
-- Type308: `Promise<{ history?: NonNullable<SnapshotPayload["historySummary"]>;
+- Type313: `WatermarkAdvance | CaptureSnapshot`
+- Type314: `WorkContext & { projects?: Project[] }`
+- Type315: `Promise<{ job: QueueJob; historyError?: string }>`
+- Type316: `Promise<{ history?: NonNullable<SnapshotPayload["historySummary"]>;
   replacedSummaryDigests?: string[]; historyError?: string; }>`
-- Type309: `Array<{ sessionId: string; branchId: string }>`
-- Type310: `{ sessionId: string; branchId: string }`
-- Type311: `(outcomes: Array<{ jobId: string; error: string }>) => void`
-- Type312: `{ sessionId: string; branchId: string } | undefined`
-- Type313: `QueueCheckpoint | string`
-- Type314: `Promise<PendingConflict | undefined>`
-- Type315: `"pending" | "handed_off" | "resolved" | "rejected"`
-- Type316: `{ // Missing version identifies legacy implicit preservation plans; never execute as
+- Type317: `Array<{ sessionId: string; branchId: string }>`
+- Type318: `{ sessionId: string; branchId: string }`
+- Type319: `(outcomes: Array<{ jobId: string; error: string }>) => void`
+- Type320: `{ sessionId: string; branchId: string } | undefined`
+- Type321: `QueueCheckpoint | string`
+- Type322: `Promise<PendingConflict | undefined>`
+- Type323: `"pending" | "handed_off" | "resolved" | "rejected"`
+- Type324: `{ // Missing version identifies legacy implicit preservation plans; never execute as
   explicit. planVersion?: 1; requestKey?: string; requestPayload?: string; request?: {
   evidenceEntryIds: string[]; selectedAdditionalEntries: EvidenceEntry[]; reason?: string;
   additionalEvidence?: string; }; // The model's update selection and this plan's actual target are
@@ -8925,51 +9095,51 @@ classDiagram
   number[]; completedMemoryIds?: number[]; creationError?: string; input: MemoryInput; candidate:
   unknown; entityIds: number[]; memoryIds: number[]; linksComplete?: boolean; creationAttempted?:
   boolean; knowledgeState?: unknown; }`
-- Type317: `Omit<CaptureSnapshot, "entries" | "conversation" | "sourceConversation">`
-- Type318: `| "pending" | "running" | "paused" | "complete" | "failed"`
-- Type319: `1 | 2`
-- Type320: `Record<string, QueueWatermark>`
-- Type321: `Pick<CaptureSnapshot, "entries" | "conversation" | "sourceConversation" |
+- Type325: `Omit<CaptureSnapshot, "entries" | "conversation" | "sourceConversation">`
+- Type326: `| "pending" | "running" | "paused" | "complete" | "failed"`
+- Type327: `1 | 2`
+- Type328: `Record<string, QueueWatermark>`
+- Type329: `Pick<CaptureSnapshot, "entries" | "conversation" | "sourceConversation" |
   "historySummary"> & { /** Full source ordering for completed caches; kept outside the bounded
   queue index. */ historyEntryIds?: string[]; /** SHA-256 digests of oversized summary texts
   replaced in place by a shorter condensation. */ replacedSummaryDigests?: string[]; }`
-- Type322: `"retire"`
-- Type323: `{ throughEntryId: string; entryIds: string[]; } | undefined`
-- Type324: `{ throughEntryId: string; entryIds: string[] }`
-- Type325: `{ throughEntryId?: string; entryIds?: string[] }`
-- Type326: `(stage: string, error: unknown) => string`
-- Type327: `NonNullable<ModelRequest["diagnosticContext"]>`
-- Type328: `(projectId: number, reason: string) => Promise<boolean>`
-- Type329: `(plan: RecallPlan) => void`
-- Type330: `() => number`
-- Type331: `{ stage: string; debugTrace: string; plannerRejections: string[]; reviewRejections:
+- Type330: `"retire"`
+- Type331: `{ throughEntryId: string; entryIds: string[]; } | undefined`
+- Type332: `{ throughEntryId: string; entryIds: string[] }`
+- Type333: `{ throughEntryId?: string; entryIds?: string[] }`
+- Type334: `(stage: string, error: unknown) => string`
+- Type335: `NonNullable<ModelRequest["diagnosticContext"]>`
+- Type336: `(projectId: number, reason: string) => Promise<boolean>`
+- Type337: `(plan: RecallPlan) => void`
+- Type338: `() => number`
+- Type339: `{ stage: string; debugTrace: string; plannerRejections: string[]; reviewRejections:
   string[]; failedReviewDebug: string | undefined; }`
-- Type332: `Promise<KnowledgeExpansionResult | undefined>`
-- Type333: `KnowledgeExpansionResult | undefined`
-- Type334: `Project[] | undefined`
-- Type335: `error is Error & { responseBody: string }`
-- Type336: `Memory | undefined`
-- Type337: `{ text: string; ids: number[]; knowledgeText: string }`
-- Type338: `Record<keyof typeof SOURCE_FIELDS, number[]>`
-- Type339: `"Review" | "Planner"`
-- Type340: `{ summary: string; reason: string; sources: ReturnType<typeof reviewSources>; }`
-- Type341: `(debug: string) => void`
-- Type342: `"CLI" | "MCP"`
-- Type343: `Promise<SetupHelp | "manual" | undefined>`
-- Type344: `(toolName: string, text: string) => boolean`
-- Type345: `| { status: "ready"; snapshot: CaptureSnapshotWithStatus } | { status: "skipped";
+- Type340: `Promise<KnowledgeExpansionResult | undefined>`
+- Type341: `KnowledgeExpansionResult | undefined`
+- Type342: `Project[] | undefined`
+- Type343: `error is Error & { responseBody: string }`
+- Type344: `Memory | undefined`
+- Type345: `{ text: string; ids: number[]; knowledgeText: string }`
+- Type346: `Record<keyof typeof SOURCE_FIELDS, number[]>`
+- Type347: `"Review" | "Planner"`
+- Type348: `{ summary: string; reason: string; sources: ReturnType<typeof reviewSources>; }`
+- Type349: `(debug: string) => void`
+- Type350: `"CLI" | "MCP"`
+- Type351: `Promise<SetupHelp | "manual" | undefined>`
+- Type352: `(toolName: string, text: string) => boolean`
+- Type353: `| { status: "ready"; snapshot: CaptureSnapshotWithStatus } | { status: "skipped";
   reason: string; finalEntryId?: string }`
-- Type346: `"ready"`
-- Type347: `"skipped"`
-- Type348: `MessageRecord | undefined`
-- Type349: `EvidenceEntry | undefined`
-- Type350: `SnapshotOptions["includeToolEvidence"]`
-- Type351: `| ((toolName: string, text: string) => boolean) | undefined`
-- Type352: `{ entry: SessionEntry; message: MessageRecord } | undefined`
-- Type353: `CaptureHistorySummary | undefined`
-- Type354: `Pick< Static<typeof SOURCE_INSPECTION_PARAMETERS>, "offset" | "limit" > & ({ path:
+- Type354: `"ready"`
+- Type355: `"skipped"`
+- Type356: `MessageRecord | undefined`
+- Type357: `EvidenceEntry | undefined`
+- Type358: `SnapshotOptions["includeToolEvidence"]`
+- Type359: `| ((toolName: string, text: string) => boolean) | undefined`
+- Type360: `{ entry: SessionEntry; message: MessageRecord } | undefined`
+- Type361: `CaptureHistorySummary | undefined`
+- Type362: `Pick< Static<typeof SOURCE_INSPECTION_PARAMETERS>, "offset" | "limit" > & ({ path:
   string; url?: never } | { url: string; path?: never })`
-- Type355: `{ status: "ok"; identifier: string; content: string; observedAt: string; /** SHA-256 of
+- Type363: `{ status: "ok"; identifier: string; content: string; observedAt: string; /** SHA-256 of
   the complete observed source bytes, before sanitizing or paging. */ contentHash: string;
   sanitized: boolean; page: { offset: number; totalCharacters: number; nextOffset?: number };
   source_repo?: string; source_files?: string[]; source_url?: string; encoding_version?: string; /**
@@ -8977,13 +9147,13 @@ classDiagram
   | "modified" | "uncommitted" | "unknown"; provenanceError?: SourceInspectionError; httpStatus?:
   number; } | { status: "error"; observedAt: string; error: SourceInspectionError; source_url?:
   string; httpStatus?: number; httpStatusText?: string; body?: string; }`
-- Type356: `"ok"`
-- Type357: `{ offset: number; totalCharacters: number; nextOffset?: number }`
-- Type358: `"committed" | "modified" | "uncommitted" | "unknown"`
-- Type359: `"error"`
-- Type360: `{ path: string; dev: number; ino: number }`
-- Type361: `SourceInspectionRequest & { url: string }`
-- Type362: `Promise<{ bytes: Buffer; status: number; statusText: string; location?: string; }>`
+- Type364: `"ok"`
+- Type365: `{ offset: number; totalCharacters: number; nextOffset?: number }`
+- Type366: `"committed" | "modified" | "uncommitted" | "unknown"`
+- Type367: `"error"`
+- Type368: `{ path: string; dev: number; ino: number }`
+- Type369: `SourceInspectionRequest & { url: string }`
+- Type370: `Promise<{ bytes: Buffer; status: number; statusText: string; location?: string; }>`
 
 ## Signature key
 
@@ -9065,404 +9235,432 @@ classDiagram
   Promise<QueueJob>`
 - Signature36: `-destinationProjects(candidate: CaptureCandidate, context: WorkContext)
   Promise<number[]>`
-- Signature37: `-validateDecision(decision: CaptureDecision, candidate: CaptureCandidate, _overlaps:
-  Memory[], _batch: unknown, _neighborhood: CaptureNeighborhood) void`
-- Signature38: `-createMemory(job: QueueJob, candidate: CaptureCandidate, destination: number,
+- Signature37: `-validateDecisionReuse(decision: CaptureDecision, candidateId: string, batch:
+  boolean) void`
+- Signature38: `-validateDecision(decision: CaptureDecision, candidate: CaptureCandidate, _overlaps:
+  Memory[], batch: unknown, _neighborhood: CaptureNeighborhood) void`
+- Signature39: `-createMemory(job: QueueJob, candidate: CaptureCandidate, destination: number,
   projectIds: unknown, replacement: unknown) Promise<MemoryCreateResult>`
-- Signature39: `-writeKnowledge(job: QueueJob, candidate: CaptureCandidate, destination: number,
+- Signature40: `-isResourceInDestination(knowledge: KnowledgeClient, kind: CaptureResourceKind, id:
+  number, destination: number) Promise<boolean>`
+- Signature41: `-verifySiblingResourceScope(job: QueueJob, destination: number, kind:
+  CaptureResourceKind, item: ResolvedReuseSelection) Promise<void>`
+- Signature42: `-preflightReuseSelections(job: QueueJob, destination: number, decision:
+  CaptureDecision | undefined, localState: Record<string, unknown>) Promise<Map<CaptureResourceKind,
+  ResolvedReuseSelection[]>>`
+- Signature43: `-verifyEnrichmentTargetScope(job: QueueJob, destination: number, memoryId: number)
+  Promise<void>`
+- Signature44: `-writeKnowledge(job: QueueJob, candidate: CaptureCandidate, destination: number,
   memoryId: number, baseOutcome: Record<string, unknown>, finalStage: "created" | "skipped" |
   "replacement-created", existingMemory: Memory) Promise<QueueJob>`
-- Signature40: `-supersessionAlreadyApplied(job: QueueJob, oldMemoryId: number, replacementId:
+- Signature45: `-supersessionAlreadyApplied(job: QueueJob, oldMemoryId: number, replacementId:
   number | undefined, destination: number) Promise<boolean>`
-- Signature41: `-applySupersession(job: QueueJob, oldMemory: Memory, replacementId: number |
+- Signature46: `-applySupersession(job: QueueJob, oldMemory: Memory, replacementId: number |
   undefined, reason: string, destination: number) Promise<"applied" | "already">`
-- Signature42: `-finishSupersession(job: QueueJob, candidate: CaptureCandidate, destination: number,
+- Signature47: `-finishSupersession(job: QueueJob, candidate: CaptureCandidate, destination: number,
   oldMemory: Memory, replacementId: number, reason: string, decision: CaptureDecision)
   Promise<QueueJob>`
-- Signature43: `-processReplacementCheckpoint(job: QueueJob, candidate: CaptureCandidate, outcome:
+- Signature48: `-processReplacementCheckpoint(job: QueueJob, candidate: CaptureCandidate, outcome:
   Record<string, unknown>) Promise<QueueJob>`
-- Signature44: `-processKnowledgeCheckpoint(job: QueueJob, candidate: CaptureCandidate, outcome:
+- Signature49: `-processKnowledgeCheckpoint(job: QueueJob, candidate: CaptureCandidate, outcome:
   Record<string, unknown>) Promise<QueueJob>`
-- Signature45: `-loadOverlaps(job: QueueJob, candidate: CaptureCandidate, outcome: Record<string,
+- Signature50: `-loadOverlaps(job: QueueJob, candidate: CaptureCandidate, outcome: Record<string,
   unknown> | undefined, destination: number) Promise< | { status: "ready"; job: QueueJob; outcome:
   Record<string, unknown> | undefined; overlaps: Memory[]; } | { status: "skipped"; job: QueueJob }
   >`
-- Signature46: `-neighborhoodEntities(job: QueueJob, candidate: CaptureCandidate, destination:
+- Signature51: `-neighborhoodEntities(job: QueueJob, candidate: CaptureCandidate, destination:
   number) Promise<{ entities: Entity[]; truncated: boolean }>`
-- Signature47: `-existingNeighborhood(job: QueueJob, candidate: CaptureCandidate, destination:
+- Signature52: `-existingNeighborhood(job: QueueJob, candidate: CaptureCandidate, destination:
   number) Promise<CaptureNeighborhood>`
-- Signature48: `-decideOverlap(job: QueueJob, candidate: CaptureCandidate, outcome: Record<string,
+- Signature53: `-decideOverlap(job: QueueJob, candidate: CaptureCandidate, outcome: Record<string,
   unknown> | undefined, overlaps: Memory[], destination: number) Promise< | { status: "ready"; job:
   QueueJob; decision: CaptureDecision } | { status: "skipped"; job: QueueJob } >`
-- Signature49: `-recordEscalation(job: QueueJob, candidate: CaptureCandidate, destination: number,
+- Signature54: `-recordEscalation(job: QueueJob, candidate: CaptureCandidate, destination: number,
   decision: CaptureDecision, reason: string, oldMemory: Memory, outcomeReason: string)
   Promise<QueueJob>`
-- Signature50: `-supersedeCandidate(job: QueueJob, candidate: CaptureCandidate, destination: number,
+- Signature55: `-supersedeCandidate(job: QueueJob, candidate: CaptureCandidate, destination: number,
   overlaps: Memory[], decision: CaptureDecision) Promise<QueueJob>`
-- Signature51: `-readMaintenanceTargets(job: QueueJob, ids: number[], destination: number)
+- Signature56: `-readMaintenanceTargets(job: QueueJob, ids: number[], destination: number)
   Promise<Memory[]>`
-- Signature52: `-preflightRetirement(job: QueueJob, candidateId: string, destination: number, ids:
+- Signature57: `-preflightRetirement(job: QueueJob, candidateId: string, destination: number, ids:
   number[]) Promise<void>`
-- Signature53: `-composeMerge(job: QueueJob, candidate: CaptureCandidate, destination: number,
+- Signature58: `-composeMerge(job: QueueJob, candidate: CaptureCandidate, destination: number,
   decision: CaptureDecision) Promise<{ job: QueueJob; plan: CaptureMergePlan }>`
-- Signature54: `-verifyRequestedMerge(job: QueueJob, outcome: Record<string, unknown> | undefined,
+- Signature59: `-verifyRequestedMerge(job: QueueJob, outcome: Record<string, unknown> | undefined,
   replacementId: number, destination: number) Promise<void>`
-- Signature55: `-finishMerge(job: QueueJob, candidate: CaptureCandidate, destination: number,
+- Signature60: `-finishMerge(job: QueueJob, candidate: CaptureCandidate, destination: number,
   decision: CaptureDecision, plan: CaptureMergePlan, replacementId: number) Promise<QueueJob>`
-- Signature56: `-mergeCandidate(job: QueueJob, candidate: CaptureCandidate, destination: number,
+- Signature61: `-mergeCandidate(job: QueueJob, candidate: CaptureCandidate, destination: number,
   decision: CaptureDecision) Promise<QueueJob>`
-- Signature57: `-retireCandidate(job: QueueJob, candidate: CaptureCandidate, destination: number,
+- Signature62: `-retireCandidate(job: QueueJob, candidate: CaptureCandidate, destination: number,
   decision: CaptureDecision) Promise<QueueJob>`
-- Signature58: `-equivalentMemory(job: QueueJob, candidateId: string, destination: number)
+- Signature63: `-equivalentMemory(job: QueueJob, candidateId: string, destination: number)
   Promise<Memory>`
-- Signature59: `-skipCandidate(job: QueueJob, candidate: CaptureCandidate, destination: number,
+- Signature64: `-skipCandidate(job: QueueJob, candidate: CaptureCandidate, destination: number,
   overlaps: Memory[], decision: CaptureDecision) Promise<QueueJob>`
-- Signature60: `-applyDecision(job: QueueJob, candidate: CaptureCandidate, destination: number,
+- Signature65: `-applyDecision(job: QueueJob, candidate: CaptureCandidate, destination: number,
   overlaps: Memory[], decision: CaptureDecision) Promise<QueueJob>`
-- Signature61: `-processCandidate(job: QueueJob, candidate: CaptureCandidate, outcome: unknown)
+- Signature66: `-processCandidate(job: QueueJob, candidate: CaptureCandidate, outcome: unknown)
   Promise<QueueJob>`
-- Signature62: `-parseCorrectionSubmission(value: unknown, parameters:
-  ReturnType<CaptureService["buildCorrectionParameters"]>, report: ReturnType<typeof
-  captureFailureReport>, snapshot: CaptureSnapshot, candidate: CaptureCandidate, outcome:
-  Record<string, unknown>, rejectedMerge: CaptureMergePlan | undefined) { candidate:
-  CaptureCandidate; decision?: CaptureDecision }`
-- Signature63: `-correctionDraftCandidate(candidate: CaptureCandidate, rejectedMerge:
+- Signature67: `-correctionDraftCandidate(candidate: CaptureCandidate, rejectedMerge:
   CaptureMergePlan | undefined, allowMaintenance: boolean) unknown`
-- Signature64: `-savedCorrectedCandidate(candidate: CaptureCandidate, corrected: { candidate:
+- Signature68: `-savedCorrectedCandidate(candidate: CaptureCandidate, corrected: { candidate:
   CaptureCandidate; decision?: CaptureDecision }, rejectedMerge: CaptureMergePlan | undefined)
   CaptureCandidate`
-- Signature65: `-correctedCaptureOutcome(outcome: Record<string, unknown>, corrected: { candidate:
+- Signature69: `-correctedCaptureOutcome(outcome: Record<string, unknown>, corrected: { candidate:
   CaptureCandidate; decision?: CaptureDecision }, rejectedMerge: CaptureMergePlan | undefined,
   savedCandidate: CaptureCandidate) Record<string, unknown>`
-- Signature66: `-saveCorrectableFailure(job: QueueJob, candidate: CaptureCandidate, error: unknown)
+- Signature70: `-saveCorrectableFailure(job: QueueJob, candidate: CaptureCandidate, error: unknown)
   Promise<QueueJob | undefined>`
-- Signature67: `-recordCandidateFailure(currentJob: QueueJob, candidate: CaptureCandidate, error:
+- Signature71: `-recordCandidateFailure(currentJob: QueueJob, candidate: CaptureCandidate, error:
   unknown, result: CaptureCheckpointResult) Promise<void>`
-- Signature68: `-pauseCandidate(job: QueueJob, error: CapturePause, result: CaptureCheckpointResult)
+- Signature72: `-pauseCandidate(job: QueueJob, error: CapturePause, result: CaptureCheckpointResult)
   Promise<void>`
-- Signature69: `-correctCandidateFailures(job: QueueJob, candidates: CaptureCandidate[], result:
+- Signature73: `-correctCandidateFailures(job: QueueJob, candidates: CaptureCandidate[], result:
   CaptureCheckpointResult) Promise<{ job: QueueJob; stopped: boolean }>`
-- Signature70: `-processCandidates(job: QueueJob, candidates: CaptureCandidate[], result:
+- Signature74: `-processCandidates(job: QueueJob, candidates: CaptureCandidate[], result:
   CaptureCheckpointResult) Promise<{ job: QueueJob; stopped: boolean }>`
-- Signature71: `-processOrderedCandidates(job: QueueJob, candidates: CaptureCandidate[], ordered:
+- Signature75: `-processOrderedCandidates(job: QueueJob, candidates: CaptureCandidate[], ordered:
   CaptureCandidate[], result: CaptureCheckpointResult) Promise<{ job: QueueJob; stopped: boolean }>`
-- Signature72: `-refreshLinkReview(current: QueueJob, candidates: CaptureCandidate[], outcome:
+- Signature76: `-refreshLinkReview(current: QueueJob, candidates: CaptureCandidate[], outcome:
   Record<string, unknown>, mode: CaptureMode, prior: CaptureLinkReview | undefined)
   Promise<CaptureLinkReview>`
-- Signature73: `-migrateLegacyLinkReview(job: QueueJob, candidateId: string, outcome: Record<string,
+- Signature77: `-migrateLegacyLinkReview(job: QueueJob, candidateId: string, outcome: Record<string,
   unknown>) Promise<QueueJob>`
-- Signature74: `-planLinkReviews(job: QueueJob, candidates: CaptureCandidate[], inputs: Array<{
+- Signature78: `-planLinkReviews(job: QueueJob, candidates: CaptureCandidate[], inputs: Array<{
   candidateId: string; review: CaptureLinkReview }>) Promise<QueueJob>`
-- Signature75: `-previousSupersessionCompleted(job: QueueJob, outcome: Record<string, unknown>,
+- Signature79: `-previousSupersessionCompleted(job: QueueJob, outcome: Record<string, unknown>,
   review: CaptureLinkReview) Promise<boolean>`
-- Signature76: `-finishReviewedSupersession(job: QueueJob, candidate: CaptureCandidate, outcome:
+- Signature80: `-finishReviewedSupersession(job: QueueJob, candidate: CaptureCandidate, outcome:
   Record<string, unknown>) Promise<QueueJob>`
-- Signature77: `-runBranchWorker(branch: CaptureBranch, budget: number, result:
+- Signature81: `-runBranchWorker(branch: CaptureBranch, budget: number, result:
   CaptureCheckpointResult) Promise<void>`
-- Signature78: `-recordBranchFailure(job: QueueJob, result: CaptureCheckpointResult, error: unknown,
+- Signature82: `-recordBranchFailure(job: QueueJob, result: CaptureCheckpointResult, error: unknown,
   started: number) Promise<void>`
-- Signature79: `-checkpointBranch(branch: CaptureBranch, budget: number)
+- Signature83: `-checkpointBranch(branch: CaptureBranch, budget: number)
   Promise<CaptureCheckpointResult>`
-- Signature80: `-appendCheckpointResult(total: CaptureCheckpointResult, result:
+- Signature84: `-appendCheckpointResult(total: CaptureCheckpointResult, result:
   CaptureCheckpointResult) void`
-- Signature81: `pendingConflicts(optionsOrSession: { sessionId?: string; branchId?: string } |
+- Signature85: `pendingConflicts(optionsOrSession: { sessionId?: string; branchId?: string } |
   string, branchId: string) Promise<CapturePendingConflict[]>`
-- Signature82: `-rejectConflict(conflict: PendingConflict, input: ResolveConflictInput)
+- Signature86: `-rejectConflict(conflict: PendingConflict, input: ResolveConflictInput)
   Promise<CaptureResolveResult>`
-- Signature83: `-selectResolutionEvidence(conflict: PendingConflict, input: ResolveConflictInput,
+- Signature87: `-selectResolutionEvidence(conflict: PendingConflict, input: ResolveConflictInput,
   additionalIds: string[]) string[]`
-- Signature84: `-validateResolutionEvidence(conflict: PendingConflict, input: ResolveConflictInput)
+- Signature88: `-validateResolutionEvidence(conflict: PendingConflict, input: ResolveConflictInput)
   ConflictResolutionEvidence`
-- Signature85: `-markConflictResolved(conflictId: string, resolution: unknown)
+- Signature89: `-markConflictResolved(conflictId: string, resolution: unknown)
   Promise<CaptureResolveResult>`
-- Signature86: `-planConflictReplacement(conflict: PendingConflict, candidate: CaptureCandidate,
+- Signature90: `-planConflictReplacement(conflict: PendingConflict, candidate: CaptureCandidate,
   evidence: ConflictResolutionEvidence, context: WorkContext, current: Memory, requestPayload:
   string, conversation: readonly unknown[]) Promise<NonNullable<PendingConflict["replacement"]>>`
-- Signature87: `-updateResolutionReplacement(conflict: PendingConflict, replacementId: number)
+- Signature91: `-updateResolutionReplacement(conflict: PendingConflict, replacementId: number)
   Promise<void>`
-- Signature88: `-linkResolutionEntity(conflict: PendingConflict, replacementId: number, id: number)
+- Signature92: `-linkResolutionEntity(conflict: PendingConflict, replacementId: number, id: number)
   Promise<void>`
-- Signature89: `-applyConflictResolution(conflict: PendingConflict, evidence:
+- Signature93: `-applyConflictResolution(conflict: PendingConflict, evidence:
   ConflictResolutionEvidence, target: ConflictResolutionTarget, requestPayload: string,
   conversation: readonly unknown[]) Promise<CaptureResolveResult>`
-- Signature90: `-resolveConflictOwned(conflictId: string, input: ResolveConflictInput)
+- Signature94: `-resolveConflictOwned(conflictId: string, input: ResolveConflictInput)
   Promise<CaptureResolveResult>`
-- Signature91: `resolveConflict(conflictId: string, input: ResolveConflictInput)
+- Signature95: `resolveConflict(conflictId: string, input: ResolveConflictInput)
   Promise<CaptureResolveResult>`
-- Signature92: `sharedSourceEvidence(candidates: CaptureCandidate[], snapshot: CaptureSnapshot)
+- Signature96: `savedKnowledgeReceiptId(state: Record<string, unknown> | undefined, kind:
+  CaptureResourceKind, resourceKey: string, occurrence: unknown) number | undefined`
+- Signature97: `executableReuseSlots(decision: CaptureDecision | undefined, kind:
+  CaptureResourceKind, localState: Record<string, unknown>) Array<{ item: CaptureResourceReuseItem;
+  occurrence: number }>`
+- Signature98: `resolveReuseSelections(job: QueueJob, kind: CaptureResourceKind, selected:
+  CaptureResourceReuseItem[], localState: Record<string, unknown>) ResolvedReuseSelection[]`
+- Signature99: `pendingReuseDependencies(job: QueueJob, decision: CaptureDecision, localState:
+  Record<string, unknown> | undefined) string[]`
+- Signature100: `candidateReuseDependencies(job: QueueJob, candidate: CaptureCandidate, outcome:
+  Record<string, unknown> | undefined) string[]`
+- Signature101: `validateReuseItem(item: CaptureResourceReuseItem, candidateId: string, batch:
+  boolean) void`
+- Signature102: `assertAttachmentKeysReceipted(state: Record<string, unknown>, kind: "documents" |
+  "codeArtifacts", keys: string[], label: string) void`
+- Signature103: `assertReceiptedAttachmentsRetained(state: Record<string, unknown>, kind:
+  "documents" | "codeArtifacts", candidate: CaptureCandidate, decision: CaptureDecision | undefined)
+  void`
+- Signature104: `validateMergeAttachmentCorrection(outcome: Record<string, unknown>, candidate:
+  CaptureCandidate, decision: CaptureDecision | undefined) void`
+- Signature105: `correctedDecisionForOutcome(outcome: Record<string, unknown>, correctedDecision:
+  CaptureDecision | undefined, protectedReceipts: boolean) CaptureDecision | undefined`
+- Signature106: `sharedSourceEvidence(candidates: CaptureCandidate[], snapshot: CaptureSnapshot)
   EvidenceEntry[]`
-- Signature93: `eligibleCandidate(value: unknown, snapshot: CaptureSnapshot, index: number,
+- Signature107: `eligibleCandidate(value: unknown, snapshot: CaptureSnapshot, index: number,
   expectedKind: "memory" | "maintenance") CandidateValidation<CaptureCandidate>`
-- Signature94: `allocateCandidateId(suppliedId: string | undefined, index: number, seenIds:
+- Signature108: `allocateCandidateId(suppliedId: string | undefined, index: number, seenIds:
   Set<string>, suppliedIds: Set<string | undefined>) string`
-- Signature95: `parseCandidates(value: unknown, snapshot: CaptureSnapshot, onCandidate: (id: string,
-  raw: unknown, reason?: string) => void) CandidateExtraction`
-- Signature96: `captureCandidateSubmission(snapshot: CaptureSnapshot, recordRejection: (reason:
+- Signature109: `parseCandidates(value: unknown, snapshot: CaptureSnapshot, onCandidate: (id:
+  string, raw: unknown, reason?: string) => void) CandidateExtraction`
+- Signature110: `captureCandidateSubmission(snapshot: CaptureSnapshot, recordRejection: (reason:
   string) => void) ModelSubmissionTool`
-- Signature97: `memoryInput(candidate: CaptureCandidate, projectIds: number[], context: WorkContext)
-  MemoryInput`
-- Signature98: `captureKnowledgePlan(candidate: CaptureCandidate, destination: number, memoryId:
+- Signature111: `memoryInput(candidate: CaptureCandidate, projectIds: number[], context:
+  WorkContext) MemoryInput`
+- Signature112: `captureKnowledgePlan(candidate: CaptureCandidate, destination: number, memoryId:
   number, context: WorkContext, existingMemory: Memory, operationId: unknown, entityMemoryKeys:
   string[]) KnowledgeWritePlan | undefined`
-- Signature99: `readPromptDirectory(path: string, trusted: boolean, warnings: string[])
+- Signature113: `readPromptDirectory(path: string, trusted: boolean, warnings: string[])
   Promise<PromptOverlays>`
-- Signature100: `mergePrompts(globalPrompts: PromptOverlays, projectPrompts: PromptOverlays)
+- Signature114: `mergePrompts(globalPrompts: PromptOverlays, projectPrompts: PromptOverlays)
   PromptOverlays`
-- Signature101: `resolveScope(projectData: JsonReadResult, projectPath: string, trusted: boolean,
+- Signature115: `resolveScope(projectData: JsonReadResult, projectPath: string, trusted: boolean,
   warnings: string[]) { scope: Scope; scopeSource: ScopeSource }`
-- Signature102: `+obsolete(id: number, reason: string, replacementId: number, signal: AbortSignal)
+- Signature116: `+obsolete(id: number, reason: string, replacementId: number, signal: AbortSignal)
   Promise<void>`
-- Signature103: `+supersede(id: number, replacementId: number, reason: string, signal: AbortSignal)
+- Signature117: `+supersede(id: number, replacementId: number, reason: string, signal: AbortSignal)
   Promise<void>`
-- Signature104: `+updateEntity(id: number, input: Partial<EntityInput>, signal: AbortSignal)
+- Signature118: `+updateEntity(id: number, input: Partial<EntityInput>, signal: AbortSignal)
   Promise<Entity>`
-- Signature105: `+createRelationship(input: EntityRelationshipInput, signal: AbortSignal)
+- Signature119: `+createRelationship(input: EntityRelationshipInput, signal: AbortSignal)
   Promise<EntityRelationship>`
-- Signature106: `+updateDocument(id: number, input: Partial<DocumentInput>, signal: AbortSignal)
+- Signature120: `+updateDocument(id: number, input: Partial<DocumentInput>, signal: AbortSignal)
   Promise<Document>`
-- Signature107: `+listCodeArtifacts(projectId: number, signal: AbortSignal)
+- Signature121: `+listCodeArtifacts(projectId: number, signal: AbortSignal)
   Promise<CodeArtifactSummary[]>`
-- Signature108: `+updateCodeArtifact(id: number, input: Partial<CodeArtifactInput>, signal:
+- Signature122: `+updateCodeArtifact(id: number, input: Partial<CodeArtifactInput>, signal:
   AbortSignal) Promise<CodeArtifact>`
-- Signature109: `+updateMemory(id: number, input: Partial<MemoryInput>, signal: AbortSignal)
+- Signature123: `+updateMemory(id: number, input: Partial<MemoryInput>, signal: AbortSignal)
   Promise<Memory>`
-- Signature110: `taskSegments(tasks: PlanningTaskSummary[], fallbackCount: unknown, maxSegments:
+- Signature124: `taskSegments(tasks: PlanningTaskSummary[], fallbackCount: unknown, maxSegments:
   unknown) TaskSegment[]`
-- Signature111: `boundedWait(promise: Promise<T>, signals: readonly (AbortSignal | undefined)[],
+- Signature125: `boundedWait(promise: Promise<T>, signals: readonly (AbortSignal | undefined)[],
   timeoutMs: number) Promise<BoundedWaitOutcome<T>>`
-- Signature112: `automaticRecallTerminalText(result: RecallResult, kind: "automatic" | "queued",
+- Signature126: `automaticRecallTerminalText(result: RecallResult, kind: "automatic" | "queued",
   resultInHistory: unknown) string`
-- Signature113: `recordRecallActivity(runtime: Runtime, result: RecallResult, ctx: ExtensionContext,
+- Signature127: `recordRecallActivity(runtime: Runtime, result: RecallResult, ctx: ExtensionContext,
   elapsedMs: number) void`
-- Signature114: `conflictBelongsToActiveBranch(conflict: Record<string, unknown>, runtime: Runtime,
+- Signature128: `conflictBelongsToActiveBranch(conflict: Record<string, unknown>, runtime: Runtime,
   ctx: ExtensionContext) boolean`
-- Signature115: `discoverWorkContext(pi: ExtensionAPI, ctx: ExtensionContext, branchId: string)
+- Signature129: `discoverWorkContext(pi: ExtensionAPI, ctx: ExtensionContext, branchId: string)
   Promise<ExtensionWorkContext>`
-- Signature116: `log(ctx: ExtensionContext, config: ForgetfulConfig, message: string, level:
+- Signature130: `log(ctx: ExtensionContext, config: ForgetfulConfig, message: string, level:
   Verbosity, fileMessage: unknown) void`
-- Signature117: `logFailure(ctx: ExtensionContext, config: ForgetfulConfig, message: string, error:
+- Signature131: `logFailure(ctx: ExtensionContext, config: ForgetfulConfig, message: string, error:
   unknown, level: "warning" | "error") void`
-- Signature118: `readCaptureOutcome(capture: CaptureServicePort, runtime: Runtime, jobId: string,
+- Signature132: `readCaptureOutcome(capture: CaptureServicePort, runtime: Runtime, jobId: string,
   checkpointResult: CaptureCheckpointResult) Promise<AutomaticCaptureJobOutcome | undefined>`
-- Signature119: `updateDocument(documentId: number, input: Partial<DocumentInput>, signal:
+- Signature133: `updateDocument(documentId: number, input: Partial<DocumentInput>, signal:
   AbortSignal) unknown`
-- Signature120: `updateCodeArtifact(artifactId: number, input: Partial<CodeArtifactInput>, signal:
+- Signature134: `updateCodeArtifact(artifactId: number, input: Partial<CodeArtifactInput>, signal:
   AbortSignal) unknown`
-- Signature121: `supersede(id: number, replacementId: number, reason: string, signal: AbortSignal)
+- Signature135: `supersede(id: number, replacementId: number, reason: string, signal: AbortSignal)
   Promise<void>`
-- Signature122: `obsolete(id: number, reason: string, replacementId: number, signal: AbortSignal)
+- Signature136: `obsolete(id: number, reason: string, replacementId: number, signal: AbortSignal)
   Promise<void>`
-- Signature123: `#request(pathOrUrl: string | URL, method: string, body: unknown, callerSignal:
+- Signature137: `#request(pathOrUrl: string | URL, method: string, body: unknown, callerSignal:
   AbortSignal | undefined, expectedStatuses: number[]) Promise<unknown>`
-- Signature124: `-throwResponseError(response: Response, method: string, url: URL, signal:
+- Signature138: `-throwResponseError(response: Response, method: string, url: URL, signal:
   AbortSignal, maxBytes: number) Promise<never>`
-- Signature125: `parseSearchPayload(payload: unknown, fallbackQuery: string, requireMetadata:
+- Signature139: `parseSearchPayload(payload: unknown, fallbackQuery: string, requireMetadata:
   unknown) MemorySearchResult`
-- Signature126: `-findRelationships(entities: Entity[], request: ExpansionContext)
+- Signature140: `-findRelationships(entities: Entity[], request: ExpansionContext)
   Promise<RelationshipExpansion[]>`
-- Signature127: `-collectRelationships(entities: Entity[], request: ExpansionContext)
+- Signature141: `-collectRelationships(entities: Entity[], request: ExpansionContext)
   Promise<EntityRelationship[]>`
-- Signature128: `-resolveRelationshipEndpoints(entities: Entity[], relationships:
+- Signature142: `-resolveRelationshipEndpoints(entities: Entity[], relationships:
   EntityRelationship[], request: ExpansionContext) Promise<Map<number, Entity>>`
-- Signature129: `-formatRelationships(entities: Entity[], relationships: EntityRelationship[],
+- Signature143: `-formatRelationships(entities: Entity[], relationships: EntityRelationship[],
   endpoints: Map<number, Entity>, request: KnowledgeExpansionRequest) RelationshipExpansion[]`
-- Signature130: `-findEntityMemories(entities: Entity[], request: ExpansionContext)
+- Signature144: `-findEntityMemories(entities: Entity[], request: ExpansionContext)
   Promise<LinkedMemoryExpansion[]>`
-- Signature131: `-collectEntityMemories(entities: Entity[], linked: ({ id: number; title: string }[]
+- Signature145: `-collectEntityMemories(entities: Entity[], linked: ({ id: number; title: string }[]
   | undefined)[], request: ExpansionContext) Promise<LinkedMemoryExpansion[]>`
-- Signature132: `-formatExpansion(entities: Entity[], relationships: RelationshipExpansion[],
+- Signature146: `-formatExpansion(entities: Entity[], relationships: RelationshipExpansion[],
   linkedMemories: LinkedMemoryExpansion[], attachments: Attachments) KnowledgeExpansionResult`
-- Signature133: `resolveWriteProject(client: ForgetfulClient, context: KnowledgeToolContext,
+- Signature147: `resolveWriteProject(client: ForgetfulClient, context: KnowledgeToolContext,
   requested: number | undefined, signal: AbortSignal) Promise<ResolvedWriteProject>`
-- Signature134: `assertReadMemory(client: ForgetfulClient, id: number, context:
+- Signature148: `assertReadMemory(client: ForgetfulClient, id: number, context:
   KnowledgeToolContext, signal: AbortSignal) Promise<Memory>`
-- Signature135: `assertReadEntity(knowledge: KnowledgeClient, id: number, context:
+- Signature149: `assertReadEntity(knowledge: KnowledgeClient, id: number, context:
   KnowledgeToolContext, signal: AbortSignal) Promise<Entity>`
-- Signature136: `executeKnowledgeRead(client: ForgetfulClient, rawRequest: KnowledgeReadRequest,
+- Signature150: `executeKnowledgeRead(client: ForgetfulClient, rawRequest: KnowledgeReadRequest,
   context: KnowledgeToolContext, signal: AbortSignal) Promise<KnowledgeToolResult>`
-- Signature137: `updateProvenance(existing: Provenance, request: Record<string, unknown>, context:
+- Signature151: `updateProvenance(existing: Provenance, request: Record<string, unknown>, context:
   KnowledgeToolContext, destinationProjectId: number) Provenance`
-- Signature138: `memoryInProject(client: ForgetfulClient, memoryId: number, projectId: number,
+- Signature152: `memoryInProject(client: ForgetfulClient, memoryId: number, projectId: number,
   signal: AbortSignal, editable: unknown) Promise<Memory>`
-- Signature139: `entityInProject(knowledge: KnowledgeClient, entityId: number, projectId: number,
+- Signature153: `entityInProject(knowledge: KnowledgeClient, entityId: number, projectId: number,
   signal: AbortSignal, editable: unknown) Promise<Entity>`
-- Signature140: `hydrateEntities(knowledge: KnowledgeClient, candidates: Entity[], signal:
+- Signature154: `hydrateEntities(knowledge: KnowledgeClient, candidates: Entity[], signal:
   AbortSignal) Promise<Entity[]>`
-- Signature141: `validateAttachments(knowledge: KnowledgeClient, projectId: number, request:
+- Signature155: `validateAttachments(knowledge: KnowledgeClient, projectId: number, request:
   Record<string, unknown>, signal: AbortSignal) Promise<void>`
-- Signature142: `createMemory(client: ForgetfulClient, request: Record<string, unknown>, context:
+- Signature156: `createMemory(client: ForgetfulClient, request: Record<string, unknown>, context:
   KnowledgeToolContext, projectId: number, signal: AbortSignal | undefined, beforeWrite: (() =>
   Promise<void>) | undefined, checkWriteState: () => void) Promise<KnowledgeToolResult>`
-- Signature143: `createEntity(knowledge: KnowledgeClient, request: Record<string, unknown>, context:
+- Signature157: `createEntity(knowledge: KnowledgeClient, request: Record<string, unknown>, context:
   KnowledgeToolContext, projectId: number, signal: AbortSignal | undefined, beforeWrite: (() =>
   Promise<void>) | undefined, checkWriteState: () => void) Promise<KnowledgeToolResult>`
-- Signature144: `createDocument(knowledge: KnowledgeClient, request: Record<string, unknown>,
+- Signature158: `createDocument(knowledge: KnowledgeClient, request: Record<string, unknown>,
   context: KnowledgeToolContext, projectId: number, signal: AbortSignal | undefined, beforeWrite:
   (() => Promise<void>) | undefined, checkWriteState: () => void) Promise<KnowledgeToolResult>`
-- Signature145: `createCodeArtifact(knowledge: KnowledgeClient, request: Record<string, unknown>,
+- Signature159: `createCodeArtifact(knowledge: KnowledgeClient, request: Record<string, unknown>,
   context: KnowledgeToolContext, projectId: number, signal: AbortSignal | undefined, beforeWrite:
   (() => Promise<void>) | undefined, checkWriteState: () => void) Promise<KnowledgeToolResult>`
-- Signature146: `executeKnowledgeWrite(client: ForgetfulClient, rawRequest: KnowledgeWriteRequest,
+- Signature160: `executeKnowledgeWrite(client: ForgetfulClient, rawRequest: KnowledgeWriteRequest,
   context: KnowledgeToolContext, signal: AbortSignal, beforeWrite: () => Promise<void>,
   checkWriteState: () => void) Promise<KnowledgeToolResult>`
-- Signature147: `constructor(client: WriteClient, readMemory: KnowledgeMemoryReader, assertCanWrite:
+- Signature161: `constructor(client: WriteClient, readMemory: KnowledgeMemoryReader, assertCanWrite:
   () => void) unknown`
-- Signature148: `-recordCreateFailure(attempt: string, state: KnowledgeWriteState, save:
+- Signature162: `-recordCreateFailure(attempt: string, state: KnowledgeWriteState, save:
   KnowledgeWriteSave, error: unknown) Promise<void>`
-- Signature149: `-createOnce(operation: { kind: string; key: string; occurrence: number; input:
+- Signature163: `-createOnce(operation: { kind: string; key: string; occurrence: number; input:
   unknown; create: () => Promise<T>; }, plan: KnowledgeWritePlan, state: KnowledgeWriteState, save:
   KnowledgeWriteSave, beforeWrite: KnowledgeWriteGuard | undefined) Promise<T>`
-- Signature150: `-writeEntity(resource: ResourceSlot<KnowledgeEntityPlan>, plan: KnowledgeWritePlan,
+- Signature164: `-writeEntity(resource: ResourceSlot<KnowledgeEntityPlan>, plan: KnowledgeWritePlan,
   state: KnowledgeWriteState, save: KnowledgeWriteSave, signal: AbortSignal | undefined,
   beforeWrite: KnowledgeWriteGuard | undefined) Promise<Entity>`
-- Signature151: `-writeEntities(plan: KnowledgeWritePlan, state: KnowledgeWriteState, save:
+- Signature165: `-writeEntities(plan: KnowledgeWritePlan, state: KnowledgeWriteState, save:
   KnowledgeWriteSave, signal: AbortSignal | undefined, beforeWrite: KnowledgeWriteGuard | undefined)
   Promise<void>`
-- Signature152: `-writeDocument(resource: ResourceSlot<KnowledgeDocumentPlan>, plan:
+- Signature166: `-writeDocument(resource: ResourceSlot<KnowledgeDocumentPlan>, plan:
   KnowledgeWritePlan, state: KnowledgeWriteState, save: KnowledgeWriteSave, signal: AbortSignal |
   undefined, beforeWrite: KnowledgeWriteGuard | undefined) Promise<Document>`
-- Signature153: `-writeDocuments(plan: KnowledgeWritePlan, state: KnowledgeWriteState, save:
+- Signature167: `-writeDocuments(plan: KnowledgeWritePlan, state: KnowledgeWriteState, save:
   KnowledgeWriteSave, signal: AbortSignal | undefined, beforeWrite: KnowledgeWriteGuard | undefined)
   Promise<void>`
-- Signature154: `-writeCodeArtifact(resource: ResourceSlot<KnowledgeCodeArtifactPlan>, plan:
+- Signature168: `-writeCodeArtifact(resource: ResourceSlot<KnowledgeCodeArtifactPlan>, plan:
   KnowledgeWritePlan, state: KnowledgeWriteState, save: KnowledgeWriteSave, signal: AbortSignal |
   undefined, beforeWrite: KnowledgeWriteGuard | undefined) Promise<CodeArtifact>`
-- Signature155: `-writeCodeArtifacts(plan: KnowledgeWritePlan, state: KnowledgeWriteState, save:
+- Signature169: `-writeCodeArtifacts(plan: KnowledgeWritePlan, state: KnowledgeWriteState, save:
   KnowledgeWriteSave, signal: AbortSignal | undefined, beforeWrite: KnowledgeWriteGuard | undefined)
   Promise<void>`
-- Signature156: `-requestedAttachmentIds(plan: KnowledgeWritePlan, state: KnowledgeWriteState)
+- Signature170: `-requestedAttachmentIds(plan: KnowledgeWritePlan, state: KnowledgeWriteState)
   KnowledgeAttachmentIds`
-- Signature157: `-writeConnection(operation: { kind: string; key: string; input: unknown; execute:
+- Signature171: `-writeConnection(operation: { kind: string; key: string; input: unknown; execute:
   () => Promise<unknown> }, plan: KnowledgeWritePlan, state: KnowledgeWriteState, save:
   KnowledgeWriteSave, beforeWrite: KnowledgeWriteGuard | undefined) Promise<void>`
-- Signature158: `-writeAttachments(plan: KnowledgeWritePlan, state: KnowledgeWriteState, save:
+- Signature172: `-writeAttachments(plan: KnowledgeWritePlan, state: KnowledgeWriteState, save:
   KnowledgeWriteSave, signal: AbortSignal | undefined, beforeWrite: KnowledgeWriteGuard | undefined)
   Promise<void>`
-- Signature159: `-writeRelationship(resource: ResourceSlot<KnowledgeRelationshipPlan>, plan:
+- Signature173: `-writeRelationship(resource: ResourceSlot<KnowledgeRelationshipPlan>, plan:
   KnowledgeWritePlan, state: KnowledgeWriteState, save: KnowledgeWriteSave, signal: AbortSignal |
   undefined, beforeWrite: KnowledgeWriteGuard | undefined) Promise<EntityRelationship>`
-- Signature160: `-writeRelationships(plan: KnowledgeWritePlan, state: KnowledgeWriteState, save:
+- Signature174: `-writeRelationships(plan: KnowledgeWritePlan, state: KnowledgeWriteState, save:
   KnowledgeWriteSave, signal: AbortSignal | undefined, beforeWrite: KnowledgeWriteGuard | undefined)
   Promise<void>`
-- Signature161: `-writeEntityMemoryLink(resource: KnowledgeEntityMemoryLinkPlan, plan:
+- Signature175: `-writeEntityMemoryLink(resource: KnowledgeEntityMemoryLinkPlan, plan:
   KnowledgeWritePlan, state: KnowledgeWriteState, save: KnowledgeWriteSave, signal: AbortSignal |
   undefined, beforeWrite: KnowledgeWriteGuard | undefined) Promise<void>`
-- Signature162: `-writeEntityMemoryLinks(plan: KnowledgeWritePlan, state: KnowledgeWriteState, save:
+- Signature176: `-writeEntityMemoryLinks(plan: KnowledgeWritePlan, state: KnowledgeWriteState, save:
   KnowledgeWriteSave, signal: AbortSignal | undefined, beforeWrite: KnowledgeWriteGuard | undefined)
   Promise<void>`
-- Signature163: `-writeLinkedMemory(linkedMemoryId: number, plan: KnowledgeWritePlan, state:
+- Signature177: `-writeLinkedMemory(linkedMemoryId: number, plan: KnowledgeWritePlan, state:
   KnowledgeWriteState, save: KnowledgeWriteSave, signal: AbortSignal | undefined, beforeWrite:
   KnowledgeWriteGuard | undefined) Promise<void>`
-- Signature164: `-writeLinkedMemories(plan: KnowledgeWritePlan, state: KnowledgeWriteState, save:
+- Signature178: `-writeLinkedMemories(plan: KnowledgeWritePlan, state: KnowledgeWriteState, save:
   KnowledgeWriteSave, signal: AbortSignal | undefined, beforeWrite: KnowledgeWriteGuard | undefined)
   Promise<void>`
-- Signature165: `execute(plan: KnowledgeWritePlan, previous: Partial<KnowledgeWriteState>,
+- Signature179: `execute(plan: KnowledgeWritePlan, previous: Partial<KnowledgeWriteState>,
   checkpoint: KnowledgeWriteCheckpoint, signal: AbortSignal, beforeWrite: KnowledgeWriteGuard)
   Promise<KnowledgeWriteState>`
-- Signature166: `stateWithNumber(values: KnowledgeWriteReceipt[], key: string, id: number,
+- Signature180: `stateWithNumber(values: KnowledgeWriteReceipt[], key: string, id: number,
   occurrence: number) void`
-- Signature167: `constructor(model: Model<any>, task: Message, settings: CompactionSettings,
+- Signature181: `constructor(model: Model<any>, task: Message, settings: CompactionSettings,
   contextLimitTokens: unknown, initialHistory: CompactedMemoryHistory & { summaryMessage: Message })
   unknown`
-- Signature168: `prepare(context: Context, signal: AbortSignal, sessionId: string | undefined,
+- Signature182: `prepare(context: Context, signal: AbortSignal, sessionId: string | undefined,
   complete: SummaryCompletion, onCompacted: (history: CompactedMemoryHistory) => Promise<void>)
   Promise<number>`
-- Signature169: `prepareCapture(context: Context, signal: AbortSignal, sessionId: string |
+- Signature183: `prepareCapture(context: Context, signal: AbortSignal, sessionId: string |
   undefined, complete: SummaryCompletion, onCompacted: (history: CompactedMemoryHistory) =>
   Promise<void>) Promise<"ready" | "progress">`
-- Signature170: `-prepareContext(context: Context, signal: AbortSignal, sessionId: string |
+- Signature184: `-prepareContext(context: Context, signal: AbortSignal, sessionId: string |
   undefined, complete: SummaryCompletion, onCompacted: (history: CompactedMemoryHistory) =>
   Promise<void>, maxChunks: unknown) Promise<number | "progress">`
-- Signature171: `-applySummary(context: Context, summary: string, lastRecord: Message, previousSize:
+- Signature185: `-applySummary(context: Context, summary: string, lastRecord: Message, previousSize:
   number) number`
-- Signature172: `evidenceMessage(record: unknown, label: string, timestamp: number, options: {
+- Signature186: `evidenceMessage(record: unknown, label: string, timestamp: number, options: {
   omitThinking?: boolean }) UserMessage`
-- Signature173: `assertFits(context: Context, model: Model<any>, output: number, contextWindow:
+- Signature187: `assertFits(context: Context, model: Model<any>, output: number, contextWindow:
   number) void`
-- Signature174: `outputCeiling(model: Model<any>, settings: typeof DEFAULT_COMPACTION_SETTINGS,
+- Signature188: `outputCeiling(model: Model<any>, settings: typeof DEFAULT_COMPACTION_SETTINGS,
   requestedMaxTokens: unknown) number`
-- Signature175: `summaryReplyAllowance(model: Model<any>, settings: typeof
+- Signature189: `summaryReplyAllowance(model: Model<any>, settings: typeof
   DEFAULT_COMPACTION_SETTINGS) number`
-- Signature176: `shouldCondenseSummary(summary: string, model: Model<any>, settings: typeof
+- Signature190: `shouldCondenseSummary(summary: string, model: Model<any>, settings: typeof
   DEFAULT_COMPACTION_SETTINGS) boolean`
-- Signature177: `resolvedOutputAllowance(context: Context, model: Model<any>, contextWindow: number,
+- Signature191: `resolvedOutputAllowance(context: Context, model: Model<any>, contextWindow: number,
   settings: typeof DEFAULT_COMPACTION_SETTINGS, requestedMaxTokens: unknown) number`
-- Signature178: `condenseMemorySummary(previousSummary: string, options:
+- Signature192: `condenseMemorySummary(previousSummary: string, options:
   MemoryHistorySummaryOptions) Promise<string>`
-- Signature179: `summarizeMemoryHistory(messages: Message[], options: MemoryHistorySummaryOptions,
+- Signature193: `summarizeMemoryHistory(messages: Message[], options: MemoryHistorySummaryOptions,
   previousSummary: string) Promise<{ summary: string; count: number }>`
-- Signature180: `+complete(model: Model<any>, context: Context, options: ModelsSimpleStreamOptions)
+- Signature194: `+complete(model: Model<any>, context: Context, options: ModelsSimpleStreamOptions)
   Promise<AssistantMessage>`
-- Signature181: `constructor(registry: ModelRegistryPort, selection: ModelSelection, options:
+- Signature195: `constructor(registry: ModelRegistryPort, selection: ModelSelection, options:
   PiMemoryModelOptions) unknown`
-- Signature182: `-completeAttempt(model: Model<any>, context: Context, options:
+- Signature196: `-completeAttempt(model: Model<any>, context: Context, options:
   ModelsSimpleStreamOptions, request: ModelRequest, deadline: RequestDeadline, attempt: number,
   kind: "task" | "compaction") Promise<AssistantMessage>`
-- Signature183: `-executeRead(read: ModelReadTool, call: ToolCall, request: ModelRequest, deadline:
+- Signature197: `-executeRead(read: ModelReadTool, call: ToolCall, request: ModelRequest, deadline:
   RequestDeadline) Promise<ToolResultMessage>`
-- Signature184: `-completeWithSubmission(model: Model<any>, context: Context, options:
+- Signature198: `-completeWithSubmission(model: Model<any>, context: Context, options:
   ModelsSimpleStreamOptions, request: ModelRequest, deadline: RequestDeadline, prepare: () =>
   Promise<number>) Promise<unknown>`
-- Signature185: `ensureCompletionFinished(response: AssistantMessage, request: ModelRequest,
+- Signature199: `ensureCompletionFinished(response: AssistantMessage, request: ModelRequest,
   timedOut: boolean, allowToolUse: boolean) void`
-- Signature186: `requestOptions(model: Model<any>, sessionId: string | undefined, transformHeaders:
+- Signature200: `requestOptions(model: Model<any>, sessionId: string | undefined, transformHeaders:
   MemoryModelHeaderTransform | undefined, signal: AbortSignal) ModelsSimpleStreamOptions`
-- Signature187: `appendCallCountCorrection(context: Context, response: AssistantMessage, calls:
+- Signature201: `appendCallCountCorrection(context: Context, response: AssistantMessage, calls:
   ToolCall[], submissionName: string, base: string, readNames: string[]) void`
-- Signature188: `throwRequestFailure(error: unknown, request: ModelRequest, timedOut: boolean,
+- Signature202: `throwRequestFailure(error: unknown, request: ModelRequest, timedOut: boolean,
   timeoutMs: number) never`
-- Signature189: `resolveMemoryModel(registry: ModelRegistryPort, selection: ModelSelection |
+- Signature203: `resolveMemoryModel(registry: ModelRegistryPort, selection: ModelSelection |
   undefined, options: PiMemoryModelOptions) PiMemoryModel | undefined`
-- Signature190: `promptExistingProject(client: ForgetfulClient, ctx: ExtensionContext, repoName:
+- Signature204: `promptExistingProject(client: ForgetfulClient, ctx: ExtensionContext, repoName:
   string) Promise<Project | undefined>`
-- Signature191: `initialiseProject(client: ForgetfulClient, ctx: ExtensionContext, repoName: string,
+- Signature205: `initialiseProject(client: ForgetfulClient, ctx: ExtensionContext, repoName: string,
   ensureCurrent: () => Promise<void>) Promise<Project | undefined>`
-- Signature192: `initialiseProjectForAgent(client: ForgetfulClient, ctx: ExtensionContext, repoName:
+- Signature206: `initialiseProjectForAgent(client: ForgetfulClient, ctx: ExtensionContext, repoName:
   string, input: AgentProjectInitInput, ensureCurrent: () => Promise<void>) Promise<Project>`
-- Signature193: `resolveBranchId(sessionId: string, activeEntryIds: readonly string[],
+- Signature207: `resolveBranchId(sessionId: string, activeEntryIds: readonly string[],
   fallbackBranchId: string) Promise<string>`
-- Signature194: `cancel(jobId: string, interruptedModelCall: unknown, uncertainWrite: string)
+- Signature208: `cancel(jobId: string, interruptedModelCall: unknown, uncertainWrite: string)
   Promise<void>`
-- Signature195: `-compactJobSnapshot(job: StoredQueueJob, conversation: CompactedConversation)
+- Signature209: `-compactJobSnapshot(job: StoredQueueJob, conversation: CompactedConversation)
   Promise<void>`
-- Signature196: `pendingConflicts(identity: QueueIdentity, sessionId: string, branchId: string)
+- Signature210: `pendingConflicts(identity: QueueIdentity, sessionId: string, branchId: string)
   Promise<PendingConflict[]>`
-- Signature197: `listPendingConflicts(identity: QueueIdentity, sessionId: string, branchId: string)
+- Signature211: `listPendingConflicts(identity: QueueIdentity, sessionId: string, branchId: string)
   Promise<PendingConflict[]>`
-- Signature198: `updateConflict(conflictId: string, patch: Partial<PendingConflict>)
+- Signature212: `updateConflict(conflictId: string, patch: Partial<PendingConflict>)
   Promise<PendingConflict>`
-- Signature199: `constructor(client: ForgetfulClient, model: MemoryModelClient, options:
+- Signature213: `constructor(client: ForgetfulClient, model: MemoryModelClient, options:
   RecallServiceOptions) unknown`
-- Signature200: `-recallReadTool(request: RecallRequest, resolution: ScopeResolution, candidates:
+- Signature214: `-recallReadTool(request: RecallRequest, resolution: ScopeResolution, candidates:
   RecallResult) ModelReadTool`
-- Signature201: `-finishFailure(request: RecallRequest, deadline: DeadlineSignal, error: unknown,
+- Signature215: `-finishFailure(request: RecallRequest, deadline: DeadlineSignal, error: unknown,
   trace: { stage: string; debugTrace: string; plannerRejections: string[]; reviewRejections:
   string[]; failedReviewDebug: string | undefined; }) RecallResult`
-- Signature202: `-finishReview(output: unknown, candidates: RecallResult, recallPolicy: string,
+- Signature216: `-finishReview(output: unknown, candidates: RecallResult, recallPolicy: string,
   debugTrace: string, searchFailed: boolean, reviewRejections: string[]) RecallResult`
-- Signature203: `-optionalKnowledge(memories: Memory[], entityNames: string[], scope: Scope,
+- Signature217: `-optionalKnowledge(memories: Memory[], entityNames: string[], scope: Scope,
   projectId: number | undefined, signal: AbortSignal) Promise<KnowledgeExpansionResult | undefined>`
-- Signature204: `-resultWithKnowledge(result: RecallResult, expansion: KnowledgeExpansionResult |
+- Signature218: `-resultWithKnowledge(result: RecallResult, expansion: KnowledgeExpansionResult |
   undefined, knowledgeText: string) RecallResult`
-- Signature205: `-authorizeProjectSelection(request: RecallRequest, deadline: DeadlineSignal, plan:
+- Signature219: `-authorizeProjectSelection(request: RecallRequest, deadline: DeadlineSignal, plan:
   RecallPlan) Promise<string | undefined>`
-- Signature206: `-requestsDifferentProject(request: RecallRequest, plan: RecallPlan, scope: Scope)
+- Signature220: `-requestsDifferentProject(request: RecallRequest, plan: RecallPlan, scope: Scope)
   boolean`
-- Signature207: `-searchMemories(request: RecallRequest, plan: RecallPlan, scope: Scope, resolution:
+- Signature221: `-searchMemories(request: RecallRequest, plan: RecallPlan, scope: Scope, resolution:
   ScopeResolution, deadline: DeadlineSignal) Promise<SearchOutcome>`
-- Signature208: `-searchRequest(query: string, plan: RecallPlan, context: WorkContext, scope: Scope,
+- Signature222: `-searchRequest(query: string, plan: RecallPlan, context: WorkContext, scope: Scope,
   resolution: ScopeResolution) SearchRequest`
-- Signature209: `-resolveScope(context: WorkContext, scope: Scope, selectedId: number | undefined,
+- Signature223: `-resolveScope(context: WorkContext, scope: Scope, selectedId: number | undefined,
   supplied: Project[] | undefined, signal: AbortSignal) Promise<ScopeResolution>`
-- Signature210: `formatRecall(memories: Memory[], entities: string[], recallPolicy: string,
+- Signature224: `formatRecall(memories: Memory[], entities: string[], recallPolicy: string,
   expansion: KnowledgeExpansionResult) { text: string; ids: number[]; knowledgeText: string }`
-- Signature211: `reviewValidationDebug(value: unknown, candidates: RecallResult, mismatchDirection:
+- Signature225: `reviewValidationDebug(value: unknown, candidates: RecallResult, mismatchDirection:
   string | undefined) string`
-- Signature212: `recallReviewSubmission(candidates: RecallResult, rejections: string[], setDebug:
+- Signature226: `recallReviewSubmission(candidates: RecallResult, rejections: string[], setDebug:
   (debug: string) => void) ModelSubmissionTool`
-- Signature213: `deltaStartIndex(branch: SessionEntry[], afterEntryId: string | null | undefined,
+- Signature227: `deltaStartIndex(branch: SessionEntry[], afterEntryId: string | null | undefined,
   baselineEntryId: string | null | undefined) number | undefined`
-- Signature214: `compactCaptureSnapshot(snapshot: CaptureSnapshot, view: CompactedConversation)
+- Signature228: `compactCaptureSnapshot(snapshot: CaptureSnapshot, view: CompactedConversation)
   CaptureSnapshot`
 
 ## Extraction warnings

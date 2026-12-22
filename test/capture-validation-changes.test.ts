@@ -831,3 +831,1066 @@ for (const action of ["add", "reject"] as const) {
       });
   }
 }
+
+test("entity neighborhood searches aka, ranks exact matches over >8 substrings, and honors scope",
+  realOptions, async (t) => {
+    const baseUrl = await startForgetful(t);
+    const client = new ApiForgetfulClient({ baseUrl });
+    const project = await client.createProject({ name: "Dark Business",
+      description: "Target project", repo_name: "test/dark-business" });
+    const foreign = await client.createProject({ name: "Infra",
+      description: "Foreign project", repo_name: "test/infra" });
+
+    // Create the exact match first, then 9 newer substring matches that would push it past limit=8.
+    const exactOrchestrator = await client.knowledge.createEntity({
+      name: "Dark Orchestrator", entity_type: "System",
+      aka: ["dark-orchestrator"], tags: [], project_ids: [project.id],
+    });
+    for (let i = 1; i <= 9; i++) {
+      await client.knowledge.createEntity({
+        name: `Dark Orchestrator Helper ${i}`, entity_type: "Other",
+        custom_type: "Component", aka: [], tags: [], project_ids: [project.id],
+      });
+    }
+    const foreignDevice = await client.knowledge.createEntity({
+      name: "bosgame", entity_type: "Device",
+      aka: ["metroplex", "192.168.1.202"], tags: [], project_ids: [foreign.id],
+    });
+
+    const proposed = {
+      ...fact,
+      entities: [
+        { key: "orch", sourceEntryIds: ["u1"], input: {
+          name: "Dark Orchestrator", entity_type: "System", aka: ["dark-orchestrator"],
+        } },
+        { key: "host", sourceEntryIds: ["u1"], input: {
+          name: "Metroplex", entity_type: "Device", aka: ["bosgame"],
+        } },
+      ],
+    };
+
+    const runWithScope = async (scope: "global" | "project") => {
+      const { queue } = await fixture(t);
+      let seenEntities: Array<{ id: number; name: string }> = [];
+      const capture = new CaptureService({ ...identity, queue, client, model: {
+        async complete(request) {
+          if (request.purpose === "capture") return answer(request, { candidates: [proposed] });
+          if (request.submission!.name === "submit_capture_decision") {
+            seenEntities = (request.input as any).neighborhood.entities;
+            return answer(request, { action: "skip", reason: "Inspection only" });
+          }
+          return answer(request, { reviews: [] });
+        },
+      } });
+      const snap = snapshot(project);
+      snap.id = `snap-${scope}`;
+      snap.scope = scope;
+      const queued = await capture.enqueue(snap);
+      await capture.checkpoint();
+      assert.equal((await queue.getJob(queued.jobId))!.status, "complete");
+      return seenEntities;
+    };
+
+    const globalEntities = await runWithScope("global");
+    assert.ok(globalEntities.some((e) => e.id === exactOrchestrator.id),
+      "exact name match must rank ahead of >8 newer substring matches");
+    assert.ok(globalEntities.some((e) => e.id === foreignDevice.id),
+      "global scope must surface cross-project entity matched via aka");
+
+    const projectEntities = await runWithScope("project");
+    assert.ok(projectEntities.some((e) => e.id === exactOrchestrator.id),
+      "project scope must still surface destination-project exact match");
+    assert.ok(!projectEntities.some((e) => e.id === foreignDevice.id),
+      "project scope must exclude foreign-project entities from neighborhood");
+  });
+
+test("batch sibling resource reuse orders siblings and creates one shared entity",
+  realOptions, async (t) => {
+    const baseUrl = await startForgetful(t);
+    const client = new ApiForgetfulClient({ baseUrl });
+    const project = await client.createProject({ name: "Sibling Entity Reuse",
+      description: "Target project", repo_name: "test/sibling-entity-reuse" });
+    const { queue } = await fixture(t);
+    const sharedEntity = {
+      key: "crm",
+      sourceEntryIds: ["u1"],
+      input: { name: "Surely CRM Leads", entity_type: "System", aka: ["Dark Leads"], tags: [] },
+    };
+    // Put the reusing candidate first to prove topological ordering runs the creator first.
+    const proposed = [
+      { ...fact, id: "second", title: "Second fact", content: "Second fact using CRM.",
+        entities: [sharedEntity] },
+      { ...fact, id: "first", title: "First fact", content: "First fact using CRM.",
+        entities: [sharedEntity] },
+    ];
+    const capture = new CaptureService({ ...identity, queue, client, model: {
+      async complete(request) {
+        if (request.purpose === "capture") return answer(request, { candidates: proposed });
+        if (request.submission!.name === "submit_capture_decisions") {
+          return answer(request, { decisions: [
+            { candidateId: "second", action: "create", entityMemoryKeys: ["crm"],
+              reuse: { entities: [{ key: "crm", candidateId: "first", resourceKey: "crm" }] } },
+            { candidateId: "first", action: "create", entityMemoryKeys: ["crm"] },
+          ] });
+        }
+        return answer(request, { reviews: (request.input as any).candidates.map((item: any) => ({
+          candidateId: item.candidateId,
+          decisions: item.memories.map((memory: Memory) => ({
+            memoryId: memory.id, action: "ignore", reason: "Independent facts",
+          })),
+        })) });
+      },
+    } });
+
+    const queued = await capture.enqueue(snapshot(project));
+    await capture.checkpoint();
+
+    const job = (await queue.getJob(queued.jobId))!;
+    assert.equal(job.status, "complete", job.lastError);
+    const entities = await client.knowledge.searchEntities("Surely CRM Leads", 10);
+    assert.equal(entities.length, 1, "sibling candidates must share one created entity");
+    assert.deepEqual(entities[0]!.aka, ["Dark Leads"]);
+    const firstId = (job.candidateOutcomes.first as any).memoryId;
+    const secondId = (job.candidateOutcomes.second as any).memoryId;
+    assert.deepEqual(await client.getMemoryEntityIds(firstId), [entities[0]!.id]);
+    assert.deepEqual(await client.getMemoryEntityIds(secondId), [entities[0]!.id]);
+  });
+
+test("sibling resource reuse rejects invalid shapes, self-targets, and dependency cycles",
+  async (t) => {
+    const { queue, client } = await fixture(t);
+    const rejections: string[] = [];
+    let batchCalls = 0;
+    let correctionSeen = false;
+    client.knowledge = {
+      async searchEntities() { return []; },
+      async getRelationships() { return []; },
+      async listDocuments() { return []; },
+      async linkMemories() {},
+      async unlinkMemories() {},
+      async createEntity(input: any) { return { ...input, id: 55 }; },
+      async getEntity(id: number) {
+        return { id, name: "CRM", entity_type: "System", aka: [], tags: [], project_ids: [7] };
+      },
+      async linkEntityMemory() {},
+    } as any;
+    const sharedEntity = {
+      key: "crm", sourceEntryIds: ["u1"],
+      input: { name: "CRM", entity_type: "System", aka: [] },
+    };
+    const proposed = [
+      { ...fact, id: "a", title: "Fact A", content: "Fact A.", entities: [sharedEntity] },
+      { ...fact, id: "b", title: "Fact B", content: "Fact B.", entities: [sharedEntity] },
+    ];
+    const capture = new CaptureService({ ...identity, queue, client, model: {
+      async complete(request) {
+        if (request.purpose === "capture") return answer(request, { candidates: proposed });
+        if (request.submission!.name === "submit_capture_decisions") {
+          batchCalls += 1;
+          // Verify invalid reuse shapes fail in-turn validation before submitting a cycle.
+          for (const badReuse of [
+            [{ key: "crm" }],
+            [{ key: "crm", id: 1, candidateId: "b", resourceKey: "crm" }],
+            [{ key: "crm", candidateId: "a", resourceKey: "crm" }],
+          ]) {
+            assert.throws(
+              () => request.submission!.validate({ decisions: [
+                { candidateId: "a", action: "create", reuse: { entities: badReuse } },
+                { candidateId: "b", action: "create" },
+              ] }),
+              (err: unknown) => { rejections.push(String(err)); return true; },
+            );
+          }
+          // Submit a mutual cycle so processCandidates routes it to immediate correction.
+          return answer(request, { decisions: [
+            { candidateId: "a", action: "create", entityMemoryKeys: ["crm"],
+              reuse: { entities: [{ key: "crm", candidateId: "b", resourceKey: "crm" }] } },
+            { candidateId: "b", action: "create", entityMemoryKeys: ["crm"],
+              reuse: { entities: [{ key: "crm", candidateId: "a", resourceKey: "crm" }] } },
+          ] });
+        }
+        if (request.submission!.name === "submit_capture_correction") {
+          correctionSeen = true;
+          await request.readTools!.find((tool) => tool.name === "report_capture_execution_failure")!
+            .execute({}, new AbortController().signal);
+          // Break the cycle by letting this candidate create the entity instead of reusing.
+          return answer(request, {
+            candidate: (request.input as any).candidate,
+            decision: { action: "create", entityMemoryKeys: ["crm"] },
+          });
+        }
+        return answer(request, { reviews: (request.input as any).candidates.map((item: any) => ({
+          candidateId: item.candidateId,
+          decisions: item.memories.map((memory: Memory) => ({
+            memoryId: memory.id, action: "ignore", reason: "Independent",
+          })),
+        })) });
+      },
+    } });
+
+    const queued = await capture.enqueue(snapshot());
+    await capture.checkpoint();
+    await capture.checkpoint();
+    const job = (await queue.getJob(queued.jobId))!;
+    assert.equal(batchCalls, 1);
+    assert.equal(rejections.length, 3);
+    assert.equal(correctionSeen, true, "sibling resource reuse cycle must trigger correction");
+    assert.equal(job.status, "complete", job.lastError);
+  });
+
+test("entity neighborhood ranks alias-only hits, marks >11-term truncation, caps 24 probes, and filters secrets",
+  async (t) => {
+    const { queue, client } = await fixture(t);
+    const queried: string[] = [];
+    const probed: number[] = [];
+    const secretEntity = {
+      id: 1, name: "Gateway", entity_type: "System", aka: [],
+      notes: "token=ghp_123456789012345678901234567890123456", tags: [], project_ids: [7],
+    };
+    const aliasOnlyMatch = {
+      id: 2, name: "Primary Ingress", entity_type: "System", aka: ["gw-alias"],
+      tags: [], project_ids: [7],
+    };
+    const foreignSubstrings = Array.from({ length: 30 }, (_, index) => ({
+      id: 100 + index, name: `Gateway Sub ${index}`, entity_type: "System", aka: [],
+      tags: [], project_ids: [9],
+    }));
+    const allById = new Map<number, any>([
+      [1, secretEntity], [2, aliasOnlyMatch], ...foreignSubstrings.map((e) => [e.id, e] as const),
+    ]);
+    client.knowledge = {
+      async searchEntities(query: string) {
+        queried.push(query);
+        if (query === "Gateway") return [...foreignSubstrings, secretEntity];
+        if (query === "gw-alias") return [aliasOnlyMatch];
+        return [];
+      },
+      async getEntity(id: number) {
+        probed.push(id);
+        return allById.get(id);
+      },
+      async getRelationships() { return []; },
+      async linkMemories() {},
+      async unlinkMemories() {},
+    } as any;
+
+    // Supply 12 aliases (+1 name = 13 unique terms) to trigger the 11-term cap and truncation flag.
+    const aliases = ["gw-alias", ...Array.from({ length: 11 }, (_, i) => `extra-alias-${i}`)];
+    const proposed = {
+      ...fact,
+      entities: [{ key: "gw", sourceEntryIds: ["u1"], input: {
+        name: "Gateway", entity_type: "System", aka: aliases,
+      } }],
+    };
+    let observedNeighborhood: any;
+    const capture = new CaptureService({ ...identity, queue, client, model: {
+      async complete(request) {
+        if (request.purpose === "capture") return answer(request, { candidates: [proposed] });
+        if (request.submission!.name === "submit_capture_decision") {
+          observedNeighborhood = (request.input as any).neighborhood;
+          return answer(request, { action: "skip", reason: "Inspection only" });
+        }
+        return answer(request, { reviews: [] });
+      },
+    } });
+
+    const snap = snapshot();
+    snap.scope = "project";
+    const queued = await capture.enqueue(snap);
+    await capture.checkpoint();
+
+    assert.equal((await queue.getJob(queued.jobId))!.status, "complete");
+    assert.equal(queried.length, 11, "search terms must cap at 11");
+    assert.equal(observedNeighborhood.truncated, true, "term cap and probe cap must set truncated");
+    assert.equal(probed.length, 24, "getEntity probes must stop at the 24-probe ceiling");
+    assert.deepEqual(observedNeighborhood.entities.map((e: any) => e.id), [2],
+      "exact alias match must surface while sensitive exact-name match and foreign substrings are excluded");
+  });
+
+test("project scope blocks cross-project sibling entity reuse before creation",
+  realOptions, async (t) => {
+    const baseUrl = await startForgetful(t);
+    const client = new ApiForgetfulClient({ baseUrl });
+    const project = await client.createProject({ name: "Primary",
+      description: "Primary project", repo_name: "test/primary" });
+    const foreign = await client.createProject({ name: "Secondary",
+      description: "Secondary project", repo_name: "test/secondary" });
+    const { queue } = await fixture(t);
+
+    let creations = 0;
+    const origCreate = client.create.bind(client);
+    client.create = async (input) => { creations += 1; return origCreate(input); };
+
+    let correctionTriggered = false;
+    let creationsAtCorrection = -1;
+    const proposed = [
+      { ...fact, id: "foreign-cand", title: "Foreign fact", content: "Foreign fact.",
+        destinationProjectId: foreign.id,
+        entities: [{ key: "crm", sourceEntryIds: ["u1"], input: {
+          name: "Foreign CRM", entity_type: "System", aka: [], tags: [],
+        } }] },
+      { ...fact, id: "local-cand", title: "Local fact", content: "Local fact.",
+        destinationProjectId: project.id,
+        entities: [{ key: "crm", sourceEntryIds: ["u1"], input: {
+          name: "Local CRM", entity_type: "System", aka: [], tags: [],
+        } }] },
+    ];
+    const capture = new CaptureService({ ...identity, queue, client, model: {
+      async complete(request) {
+        if (request.purpose === "capture") return answer(request, { candidates: proposed });
+        if (request.submission!.name === "submit_capture_decisions") {
+          return answer(request, { decisions: [
+            { candidateId: "foreign-cand", action: "create", entityMemoryKeys: ["crm"] },
+            { candidateId: "local-cand", action: "create", entityMemoryKeys: ["crm"],
+              reuse: { entities: [{ key: "crm", candidateId: "foreign-cand", resourceKey: "crm" }] } },
+          ] });
+        }
+        if (request.submission!.name === "submit_capture_correction") {
+          correctionTriggered = true;
+          creationsAtCorrection = creations;
+          await request.readTools!.find((tool) => tool.name === "report_capture_execution_failure")!
+            .execute({}, new AbortController().signal);
+          return answer(request, {
+            candidate: (request.input as any).candidate,
+            decision: { action: "create", entityMemoryKeys: ["crm"] },
+          });
+        }
+        return answer(request, { reviews: (request.input as any).candidates.map((item: any) => ({
+          candidateId: item.candidateId,
+          decisions: item.memories.map((memory: Memory) => ({
+            memoryId: memory.id, action: "ignore", reason: "Independent",
+          })),
+        })) });
+      },
+    } });
+
+    const snap = snapshot(project);
+    snap.scope = "project";
+    const queued = await capture.enqueue(snap);
+    await capture.checkpoint();
+
+    const job = (await queue.getJob(queued.jobId))!;
+    assert.equal(job.status, "complete", job.lastError);
+    assert.equal(correctionTriggered, true, "cross-project sibling reuse must trigger correction");
+    assert.equal(creationsAtCorrection, 1,
+      "local candidate must fail preflight before creating its memory");
+    const localMemId = (job.candidateOutcomes["local-cand"] as any).memoryId;
+    const localEntityIds = await client.getMemoryEntityIds(localMemId);
+    assert.equal(localEntityIds.length, 1);
+    const localEntity = await client.knowledge.getEntity(localEntityIds[0]!);
+    assert.deepEqual(localEntity.project_ids, [project.id]);
+  });
+
+test("merge preflights missing sibling receipts before replacement creation and preserves duplicate slots",
+  async (t) => {
+    const { queue, client, saved } = await fixture(t);
+    saved.set(1, { ...fact, id: 1, project_ids: [7], linked_memory_ids: [],
+      document_ids: [], code_artifact_ids: [] } as unknown as Memory);
+    const createdDocs: Array<{ id: number; title: string }> = [];
+    let nextDocId = 80;
+    const storedDocs = new Map<number, any>([
+      [70, { id: 70, title: "Existing Guide", description: "d", content: "c", project_id: 7 }],
+    ]);
+    client.getMemoryEntityIds = async () => [];
+    client.knowledge = {
+      async searchEntities() { return []; },
+      async getRelationships() { return []; },
+      async listDocuments() { return []; },
+      async linkMemories() {},
+      async unlinkMemories() {},
+      async linkEntityMemory() {},
+      async getDocument(id: number) { return storedDocs.get(id); },
+      async createDocument(input: any) {
+        const doc = { ...input, id: nextDocId++ };
+        createdDocs.push({ id: doc.id, title: input.title });
+        storedDocs.set(doc.id, doc);
+        return doc;
+      },
+      async updateMemory(id: number, patch: any) {
+        const current = { ...saved.get(id), ...patch };
+        saved.set(id, current as Memory);
+        return current;
+      },
+    } as any;
+    let memoryCreates = 0;
+    const origCreate = client.create.bind(client);
+    client.create = async (input) => { memoryCreates += 1; return origCreate(input); };
+    client.obsolete = async (id: number) => {
+      saved.set(id, { ...saved.get(id)!, is_obsolete: true });
+    };
+
+    const proposed = [
+      { ...fact, id: "skipped-sib", title: "Skipped", content: "Skipped." },
+      { ...fact, id: "merger", title: "Merged", content: "Merged.",
+        documents: [
+          { key: "guide", sourceEntryIds: ["u1"], input: {
+            title: "First Guide", description: "d1", content: "c1", tags: [],
+          } },
+          { key: "guide", sourceEntryIds: ["u1"], input: {
+            title: "Second Guide", description: "d2", content: "c2", tags: [],
+          } },
+        ] },
+    ];
+    let createsBeforeCorrection = -1;
+    let correctedMerge = false;
+    const capture = new CaptureService({ ...identity, queue, client, model: {
+      async complete(request) {
+        if (request.purpose === "capture") return answer(request, { candidates: proposed });
+        if (request.submission!.name === "submit_capture_decisions") {
+          return answer(request, { decisions: [
+            { candidateId: "skipped-sib", action: "skip", reason: "No write" },
+            { candidateId: "merger", action: "merge", conflictingMemoryIds: [1],
+              reason: "Consolidate with guide docs",
+              reuse: { documents: [
+                { key: "guide", candidateId: "skipped-sib", resourceKey: "guide" },
+              ] } },
+          ] });
+        }
+        if (request.submission!.name === "submit_capture_merge") {
+          return answer(request, {
+            title: "Merged fact", content: "Merged content.", context: "Merged context",
+            keywords: ["merge"], tags: [],
+          });
+        }
+        if (request.submission!.name === "submit_capture_correction") {
+          correctedMerge = true;
+          createsBeforeCorrection = memoryCreates;
+          await request.readTools!.find((tool) => tool.name === "report_capture_execution_failure")!
+            .execute({}, new AbortController().signal);
+          // Reuse existing doc #70 for occurrence 0 only; occurrence 1 ("Second Guide") must create.
+          return answer(request, {
+            candidate: (request.input as any).candidate,
+            decision: { action: "merge", conflictingMemoryIds: [1],
+              reason: "Consolidate with guide docs",
+              reuse: { documents: [{ key: "guide", id: 70 }] } },
+          });
+        }
+        return answer(request, { reviews: [] });
+      },
+    } });
+
+    const queued = await capture.enqueue(snapshot());
+    await capture.checkpoint();
+    await capture.checkpoint();
+    const job = (await queue.getJob(queued.jobId))!;
+    assert.equal(job.status, "complete", job.lastError);
+    assert.equal(correctedMerge, true);
+    assert.equal(createsBeforeCorrection, 0,
+      "missing sibling receipt must fail preflight before creating merge replacement");
+    assert.deepEqual(createdDocs.map((d) => d.title), ["Second Guide"],
+      "reusing occurrence 0 of a duplicate key must not collapse occurrence 1");
+    const replacementId = (job.candidateOutcomes.merger as any).replacementId;
+    assert.deepEqual((saved.get(replacementId)?.document_ids ?? []).slice().sort(), [70, 80]);
+  });
+
+test("legacy object-map sibling receipts satisfy dependencies after partial-write restart without false cycles",
+  async (t) => {
+    const { queue, client, saved } = await fixture(t);
+    const linkedEntities: Array<[number, number]> = [];
+    const storedDocs = new Map<number, any>();
+    let nextDocId = 90;
+    client.knowledge = {
+      async searchEntities() { return []; },
+      async getRelationships() { return []; },
+      async listDocuments() { return []; },
+      async linkMemories() {},
+      async unlinkMemories() {},
+      async getEntity(id: number) {
+        return { id, name: "CRM", entity_type: "System", aka: [], tags: [], project_ids: [7] };
+      },
+      async linkEntityMemory(entityId: number, memoryId: number) {
+        linkedEntities.push([entityId, memoryId]);
+      },
+      async createDocument(input: any) {
+        const doc = { ...input, id: nextDocId++ };
+        storedDocs.set(doc.id, doc);
+        return doc;
+      },
+      async getDocument(id: number) { return storedDocs.get(id); },
+      async updateMemory(id: number, patch: any) {
+        const current = { ...saved.get(id), ...patch };
+        saved.set(id, current as Memory);
+        return current;
+      },
+    } as any;
+
+    const candA = { ...fact, id: "cand-a", title: "A", content: "Fact A.",
+      entities: [{ key: "crm", sourceEntryIds: ["u1"], input: { name: "CRM", entity_type: "System" } }],
+      documents: [{ key: "doc", sourceEntryIds: ["u1"], input: {
+        title: "Doc A", description: "d", content: "c", tags: [],
+      } }] };
+    const candB = { ...fact, id: "cand-b", title: "B", content: "Fact B.",
+      entities: [{ key: "crm", sourceEntryIds: ["u1"], input: { name: "CRM", entity_type: "System" } }],
+      documents: [{ key: "doc", sourceEntryIds: ["u1"], input: {
+        title: "Doc B", description: "d", content: "c", tags: [],
+      } }] };
+
+    // Seed a restarted job where cand-a already created memory #1 and legacy entity map { crm: 55 },
+    // then failed on its document and now reuses cand-b's doc while cand-b reuses cand-a's saved crm.
+    const queued = await queue.enqueue(snapshot());
+    saved.set(1, { ...candA, id: 1, project_ids: [7], linked_memory_ids: [],
+      document_ids: [], code_artifact_ids: [] } as unknown as Memory);
+    await queue.checkpoint(queued.jobId, {
+      extractedCandidates: [candA, candB],
+      candidateOutcomes: {
+        "cand-a": {
+          stage: "knowledge-partial", action: "create", memoryId: 1, destinationProjectId: 7,
+          creation: { status: "completed", result: { id: 1 } },
+          knowledgeState: { entities: { crm: 55 }, documents: [], codeArtifacts: [],
+            relationships: [], entityMemoryLinks: [], linkedMemories: [] },
+          decision: { action: "create", entityMemoryKeys: ["crm"],
+            reuse: { documents: [{ key: "doc", candidateId: "cand-b", resourceKey: "doc" }] } },
+        },
+        "cand-b": {
+          stage: "decided", destinationProjectId: 7, overlaps: [],
+          decision: { action: "create", entityMemoryKeys: ["crm"],
+            reuse: { entities: [{ key: "crm", candidateId: "cand-a", resourceKey: "crm" }] } },
+        },
+      },
+    });
+
+    let correctionCalled = false;
+    const capture = new CaptureService({ ...identity, queue, client, model: {
+      async complete(request) {
+        if (request.submission!.name === "submit_capture_correction") {
+          correctionCalled = true;
+          throw new Error("Unexpected false cycle correction");
+        }
+        return answer(request, { reviews: (request.input as any).candidates.map((item: any) => ({
+          candidateId: item.candidateId,
+          decisions: item.memories.map((memory: Memory) => ({
+            memoryId: memory.id, action: "ignore", reason: "Independent",
+          })),
+        })) });
+      },
+    } });
+
+    await capture.checkpoint();
+    const job = (await queue.getJob(queued.jobId))!;
+    assert.equal(job.status, "complete", job.lastError);
+    assert.equal(correctionCalled, false,
+      "already-saved sibling entity receipt must not trigger a false dependency cycle");
+    const memB = (job.candidateOutcomes["cand-b"] as any).memoryId;
+    assert.ok(linkedEntities.some(([eId, mId]) => eId === 55 && mId === memB),
+      "cand-b must resolve cand-a's legacy object-map entity receipt");
+    assert.deepEqual(saved.get(1)?.document_ids, [90],
+      "cand-a must resume and attach cand-b's newly created document");
+  });
+
+test("merge correction after replacement creation can revise resource reuse while keeping merge targets locked",
+  async (t) => {
+    const { queue, client, saved } = await fixture(t);
+    saved.set(1, { ...fact, id: 1, project_ids: [7], linked_memory_ids: [],
+      document_ids: [], code_artifact_ids: [] } as unknown as Memory);
+    saved.set(2, { ...fact, id: 2, title: "Merged replacement", content: "Combined.",
+      project_ids: [7], linked_memory_ids: [], document_ids: [], code_artifact_ids: [] } as unknown as Memory);
+    const createdDocs: string[] = [];
+    const storedDocs = new Map<number, any>();
+    client.getMemoryEntityIds = async () => [];
+    client.obsolete = async (id: number) => {
+      saved.set(id, { ...saved.get(id)!, is_obsolete: true });
+    };
+    client.knowledge = {
+      async searchEntities() { return []; },
+      async getRelationships() { return []; },
+      async listDocuments() { return []; },
+      async linkMemories() {},
+      async unlinkMemories() {},
+      async linkEntityMemory() {},
+      async createDocument(input: any) {
+        const doc = { ...input, id: 91 };
+        createdDocs.push(input.title);
+        storedDocs.set(91, doc);
+        return doc;
+      },
+      async getDocument(id: number) { return storedDocs.get(id); },
+      async updateMemory(id: number, patch: any) {
+        const current = { ...saved.get(id), ...patch };
+        saved.set(id, current as Memory);
+        return current;
+      },
+    } as any;
+
+    const merger = { ...fact, id: "merger", title: "Merged replacement", content: "Combined.",
+      documents: [{ key: "guide", sourceEntryIds: ["u1"], input: {
+        title: "Fresh Guide", description: "d", content: "c", tags: [],
+      } }] };
+    const queued = await queue.enqueue(snapshot());
+    await queue.checkpoint(queued.jobId, {
+      extractedCandidates: [{ ...fact, id: "skipped-sib" }, merger],
+      candidateOutcomes: {
+        "skipped-sib": { stage: "skipped", action: "skip", destinationProjectId: 7 },
+        merger: {
+          stage: "merge-created", action: "merge", replacementId: 2, memoryId: 2,
+          destinationProjectId: 7,
+          creation: { status: "completed", result: { id: 2 } },
+          mergePlan: { candidate: merger, memories: [saved.get(1)!],
+            connections: { linkedMemoryIds: [], documentIds: [], codeArtifactIds: [], entityIds: [] } },
+          decision: { action: "merge", conflictingMemoryIds: [1], reason: "Keep merge locked",
+            reuse: { documents: [{ key: "guide", candidateId: "skipped-sib", resourceKey: "guide" }] } },
+        },
+      },
+    });
+
+    const capture = new CaptureService({ ...identity, queue, client, model: {
+      async complete(request) {
+        if (request.submission!.name === "submit_capture_correction") {
+          await request.readTools!.find((tool) => tool.name === "report_capture_execution_failure")!
+            .execute({}, new AbortController().signal);
+          // Even if the correction attempts a different action, protected merge targets/reason
+          // remain locked while dropping the invalid reuse selection lets the guide be created.
+          return answer(request, {
+            candidate: (request.input as any).candidate,
+            decision: { action: "create" },
+          });
+        }
+        return answer(request, { reviews: [] });
+      },
+    } });
+
+    await capture.checkpoint();
+    const job = (await queue.getJob(queued.jobId))!;
+    assert.equal(job.status, "complete", job.lastError);
+    assert.deepEqual(createdDocs, ["Fresh Guide"]);
+    assert.equal(saved.get(1)?.is_obsolete, true);
+    assert.deepEqual(saved.get(2)?.document_ids, [91]);
+  });
+
+test("entity neighborhood isolates >11-term truncation when search returns zero matches",
+  async (t) => {
+    const { queue, client } = await fixture(t);
+    let probes = 0;
+    client.knowledge = {
+      async searchEntities() { return []; },
+      async getEntity() { probes += 1; return undefined as any; },
+      async getRelationships() { return []; },
+      async linkMemories() {},
+      async unlinkMemories() {},
+    } as any;
+    const aliases = Array.from({ length: 11 }, (_, i) => `alias-${i}`);
+    const proposed = {
+      ...fact,
+      entities: [{ key: "gw", sourceEntryIds: ["u1"], input: {
+        name: "Gateway", entity_type: "System", aka: aliases,
+      } }],
+    };
+    let observed: any;
+    const capture = new CaptureService({ ...identity, queue, client, model: {
+      async complete(request) {
+        if (request.purpose === "capture") return answer(request, { candidates: [proposed] });
+        if (request.submission!.name === "submit_capture_decision") {
+          observed = (request.input as any).neighborhood;
+          return answer(request, { action: "skip", reason: "Inspection only" });
+        }
+        return answer(request, { reviews: [] });
+      },
+    } });
+    const queued = await capture.enqueue(snapshot());
+    await capture.checkpoint();
+    assert.equal((await queue.getJob(queued.jobId))!.status, "complete");
+    assert.equal(probes, 0);
+    assert.deepEqual(observed.entities, []);
+    assert.equal(observed.truncated, true,
+      ">11 unique terms must propagate truncated=true even with zero matches");
+  });
+
+test("project scope blocks skip+enrich onto a foreign memory even when sibling entity is local",
+  async (t) => {
+    const { queue, client, saved } = await fixture(t);
+    saved.set(99, { ...fact, id: 99, project_ids: [9], is_obsolete: false,
+      linked_memory_ids: [] } as unknown as Memory);
+    let entityLinks = 0;
+    client.knowledge = {
+      async searchEntities() { return []; },
+      async getRelationships() { return []; },
+      async linkMemories() {},
+      async unlinkMemories() {},
+      async createEntity(input: any) { return { ...input, id: 50, project_ids: [7] }; },
+      async getEntity(id: number) {
+        return { id, name: "CRM", entity_type: "System", aka: [], tags: [], project_ids: [7] };
+      },
+      async linkEntityMemory() { entityLinks += 1; },
+    } as any;
+    const proposed = [
+      { ...fact, id: "local", title: "Local", content: "Local.",
+        entities: [{ key: "crm", sourceEntryIds: ["u1"], input: { name: "CRM", entity_type: "System" } }] },
+      { ...fact, id: "enricher", title: "Enricher", content: "Enricher.",
+        entities: [{ key: "crm", sourceEntryIds: ["u1"], input: { name: "CRM", entity_type: "System" } }] },
+    ];
+    let correctionTriggered = false;
+    const capture = new CaptureService({ ...identity, queue, client, model: {
+      async complete(request) {
+        if (request.purpose === "capture") return answer(request, { candidates: proposed });
+        if (request.submission!.name === "submit_capture_decisions") {
+          return answer(request, { decisions: [
+            { candidateId: "local", action: "create", entityMemoryKeys: ["crm"] },
+            { candidateId: "enricher", action: "skip", memoryId: 99, enrich: true,
+              entityMemoryKeys: ["crm"],
+              reuse: { entities: [{ key: "crm", candidateId: "local", resourceKey: "crm" }] } },
+          ] });
+        }
+        if (request.submission!.name === "submit_capture_correction") {
+          correctionTriggered = true;
+          await request.readTools!.find((tool) => tool.name === "report_capture_execution_failure")!
+            .execute({}, new AbortController().signal);
+          return answer(request, {
+            candidate: (request.input as any).candidate,
+            decision: { action: "skip", reason: "Abandon foreign enrichment" },
+          });
+        }
+        return answer(request, { reviews: (request.input as any).candidates.map((item: any) => ({
+          candidateId: item.candidateId,
+          decisions: item.memories.map((memory: Memory) => ({
+            memoryId: memory.id, action: "ignore", reason: "Independent",
+          })),
+        })) });
+      },
+    } });
+    const snap = snapshot();
+    snap.scope = "project";
+    const queued = await capture.enqueue(snap);
+    await capture.checkpoint();
+    const job = (await queue.getJob(queued.jobId))!;
+    assert.equal(job.status, "complete", job.lastError);
+    assert.equal(correctionTriggered, true);
+    assert.equal(entityLinks, 1, "only the local memory may receive the entity link");
+  });
+
+test("already-saved equivalent sibling memory does not cause false dependency cycle after partial write",
+  async (t) => {
+    const { queue, client, saved } = await fixture(t);
+    saved.set(1, { ...fact, id: 1, project_ids: [7], linked_memory_ids: [],
+      document_ids: [], code_artifact_ids: [] } as unknown as Memory);
+    const storedDocs = new Map<number, any>();
+    client.knowledge = {
+      async searchEntities() { return []; },
+      async getRelationships() { return []; },
+      async listDocuments() { return []; },
+      async linkMemories() {},
+      async unlinkMemories() {},
+      async createDocument(input: any) {
+        const doc = { ...input, id: 92 };
+        storedDocs.set(92, doc);
+        return doc;
+      },
+      async getDocument(id: number) { return storedDocs.get(id); },
+      async updateMemory(id: number, patch: any) {
+        const current = { ...saved.get(id), ...patch };
+        saved.set(id, current as Memory);
+        return current;
+      },
+    } as any;
+    const candA = { ...fact, id: "cand-a", title: "A", content: "Fact A.",
+      documents: [{ key: "doc", sourceEntryIds: ["u1"], input: {
+        title: "Doc A", description: "d", content: "c", tags: [],
+      } }] };
+    const candB = { ...fact, id: "cand-b", title: "B", content: "Fact B.",
+      documents: [{ key: "doc", sourceEntryIds: ["u1"], input: {
+        title: "Doc B", description: "d", content: "c", tags: [],
+      } }] };
+    const queued = await queue.enqueue(snapshot());
+    await queue.checkpoint(queued.jobId, {
+      extractedCandidates: [candA, candB],
+      candidateOutcomes: {
+        "cand-a": {
+          stage: "knowledge-partial", action: "create", memoryId: 1, destinationProjectId: 7,
+          creation: { status: "completed", result: { id: 1 } },
+          knowledgeState: { entities: [], documents: [], codeArtifacts: [],
+            relationships: [], entityMemoryLinks: [], linkedMemories: [] },
+          decision: { action: "create",
+            reuse: { documents: [{ key: "doc", candidateId: "cand-b", resourceKey: "doc" }] } },
+        },
+        "cand-b": {
+          stage: "decided", destinationProjectId: 7, overlaps: [],
+          decision: { action: "skip", enrich: true, equivalentCandidateId: "cand-a" },
+        },
+      },
+    });
+    let correctionCalled = false;
+    const capture = new CaptureService({ ...identity, queue, client, model: {
+      async complete(request) {
+        if (request.submission!.name === "submit_capture_correction") {
+          correctionCalled = true;
+          throw new Error("Unexpected false cycle correction");
+        }
+        return answer(request, { reviews: [] });
+      },
+    } });
+    await capture.checkpoint();
+    const job = (await queue.getJob(queued.jobId))!;
+    assert.equal(job.status, "complete", job.lastError);
+    assert.equal(correctionCalled, false);
+    assert.deepEqual(saved.get(1)?.document_ids, [92]);
+  });
+
+test("merge correction after attachmentsApplied rejects adding new documents",
+  async (t) => {
+    const { queue, client, saved } = await fixture(t);
+    saved.set(1, { ...fact, id: 1, project_ids: [7], linked_memory_ids: [],
+      document_ids: [], code_artifact_ids: [] } as unknown as Memory);
+    saved.set(2, { ...fact, id: 2, title: "Merged", content: "Combined.", project_ids: [7],
+      linked_memory_ids: [], document_ids: [70], code_artifact_ids: [] } as unknown as Memory);
+    client.getMemoryEntityIds = async () => [];
+    client.obsolete = async (id: number) => {
+      saved.set(id, { ...saved.get(id)!, is_obsolete: true });
+    };
+    client.knowledge = {
+      async searchEntities() { return []; },
+      async getRelationships() { return []; },
+      async listDocuments() { return []; },
+      async linkMemories() {},
+      async unlinkMemories() {},
+      async linkEntityMemory() {},
+      async getDocument(id: number) {
+        return { id, title: "Existing", description: "d", content: "c", project_id: 7 };
+      },
+      async updateMemory(id: number, patch: any) {
+        const current = { ...saved.get(id), ...patch };
+        saved.set(id, current as Memory);
+        return current;
+      },
+    } as any;
+    const merger = { ...fact, id: "merger", title: "Merged", content: "Combined.",
+      documents: [{ key: "guide", sourceEntryIds: ["u1"], input: {
+        title: "Existing", description: "d", content: "c", tags: [],
+      } }] };
+    const queued = await queue.enqueue(snapshot());
+    await queue.checkpoint(queued.jobId, {
+      extractedCandidates: [merger],
+      candidateOutcomes: {
+        merger: {
+          stage: "knowledge-partial", action: "merge", replacementId: 2, memoryId: 2,
+          destinationProjectId: 7,
+          executionFailure: "HTTP 400: relationship rejected",
+          correctionCycle: { cycle: 1, attempts: 0, phase: "needs-review",
+            failureKind: "correctable", failure: { error: "HTTP 400" } },
+          creation: { status: "completed", result: { id: 2 } },
+          knowledgeState: { entities: [], documents: [{ key: "guide", id: 70 }],
+            codeArtifacts: [], relationships: [], entityMemoryLinks: [], linkedMemories: [],
+            attachmentsApplied: true },
+          mergePlan: { candidate: merger, memories: [saved.get(1)!],
+            connections: { linkedMemoryIds: [], documentIds: [], codeArtifactIds: [], entityIds: [] } },
+          decision: { action: "merge", conflictingMemoryIds: [1], reason: "Keep merge locked" },
+        },
+      },
+    });
+    let rejectedNewDoc = false;
+    const capture = new CaptureService({ ...identity, queue, client, model: {
+      async complete(request) {
+        if (request.submission!.name === "submit_capture_correction") {
+          await request.readTools!.find((tool) => tool.name === "report_capture_execution_failure")!
+            .execute({}, new AbortController().signal);
+          assert.throws(
+            () => request.submission!.validate({
+              candidate: merger,
+              decision: { action: "merge", conflictingMemoryIds: [1], reason: "Keep merge locked",
+                reuse: { documents: [{ key: "extra", id: 71 }] } },
+            }),
+            /Cannot add new documents/,
+          );
+          rejectedNewDoc = true;
+          return answer(request, { candidate: merger,
+            decision: { action: "merge", conflictingMemoryIds: [1], reason: "Keep merge locked" } });
+        }
+        return answer(request, { reviews: [] });
+      },
+    } });
+    await capture.checkpoint();
+    const job = (await queue.getJob(queued.jobId))!;
+    assert.equal(rejectedNewDoc, true);
+    assert.equal(job.status, "complete", job.lastError);
+    assert.equal(saved.get(1)?.is_obsolete, true);
+  });
+
+test("merge correction before attachmentsApplied rejects dropping receipted reuse-only document",
+  async (t) => {
+    const { queue, client, saved } = await fixture(t);
+    saved.set(1, { ...fact, id: 1, project_ids: [7], linked_memory_ids: [],
+      document_ids: [], code_artifact_ids: [] } as unknown as Memory);
+    saved.set(2, { ...fact, id: 2, title: "Merged", content: "Combined.", project_ids: [7],
+      linked_memory_ids: [], document_ids: [], code_artifact_ids: [] } as unknown as Memory);
+    client.getMemoryEntityIds = async () => [];
+    client.obsolete = async (id: number) => {
+      saved.set(id, { ...saved.get(id)!, is_obsolete: true });
+    };
+    client.knowledge = {
+      async searchEntities() { return []; },
+      async getRelationships() { return []; },
+      async listDocuments() { return []; },
+      async linkMemories() {},
+      async unlinkMemories() {},
+      async linkEntityMemory() {},
+      async getDocument(id: number) {
+        return { id, title: "Existing", description: "d", content: "c", project_id: 7 };
+      },
+      async updateMemory(id: number, patch: any) {
+        const current = { ...saved.get(id), ...patch };
+        saved.set(id, current as Memory);
+        return current;
+      },
+    } as any;
+    const merger = { ...fact, id: "merger", title: "Merged", content: "Combined." };
+    const queued = await queue.enqueue(snapshot());
+    await queue.checkpoint(queued.jobId, {
+      extractedCandidates: [merger],
+      candidateOutcomes: {
+        merger: {
+          stage: "knowledge-partial", action: "merge", replacementId: 2, memoryId: 2,
+          destinationProjectId: 7,
+          executionFailure: "HTTP 400: entity rejected",
+          correctionCycle: { cycle: 1, attempts: 0, phase: "needs-review",
+            failureKind: "correctable", failure: { error: "HTTP 400" } },
+          creation: { status: "completed", result: { id: 2 } },
+          knowledgeState: { entities: [], documents: [{ key: "extra", id: 70 }],
+            codeArtifacts: [], relationships: [], entityMemoryLinks: [], linkedMemories: [] },
+          mergePlan: { candidate: merger, memories: [saved.get(1)!],
+            connections: { linkedMemoryIds: [], documentIds: [], codeArtifactIds: [], entityIds: [] } },
+          decision: { action: "merge", conflictingMemoryIds: [1], reason: "Keep merge locked",
+            reuse: { documents: [{ key: "extra", id: 70 }] } },
+        },
+      },
+    });
+    let rejectedDrop = false;
+    const capture = new CaptureService({ ...identity, queue, client, model: {
+      async complete(request) {
+        if (request.submission!.name === "submit_capture_correction") {
+          await request.readTools!.find((tool) => tool.name === "report_capture_execution_failure")!
+            .execute({}, new AbortController().signal);
+          assert.throws(
+            () => request.submission!.validate({
+              candidate: merger,
+              decision: { action: "merge", conflictingMemoryIds: [1], reason: "Keep merge locked" },
+            }),
+            /Cannot drop already-receipted documents/,
+          );
+          rejectedDrop = true;
+          return answer(request, {
+            candidate: merger,
+            decision: { action: "merge", conflictingMemoryIds: [1], reason: "Keep merge locked",
+              reuse: { documents: [{ key: "extra", id: 70 }] } },
+          });
+        }
+        return answer(request, { reviews: [] });
+      },
+    } });
+    await capture.checkpoint();
+    const job = (await queue.getJob(queued.jobId))!;
+    assert.equal(rejectedDrop, true);
+    assert.equal(job.status, "complete", job.lastError);
+    assert.deepEqual(saved.get(2)?.document_ids, [70]);
+    assert.equal(saved.get(1)?.is_obsolete, true);
+  });
+
+test("project scope allows skip+enrich onto an active shared memory containing the destination project",
+  async (t) => {
+    const { queue, client, saved } = await fixture(t);
+    saved.set(88, { ...fact, id: 88, project_ids: [7, 9], is_obsolete: false,
+      linked_memory_ids: [] } as unknown as Memory);
+    const linked: Array<[number, number]> = [];
+    client.knowledge = {
+      async searchEntities() { return []; },
+      async getRelationships() { return []; },
+      async linkMemories() {},
+      async unlinkMemories() {},
+      async createEntity(input: any) { return { ...input, id: 60, project_ids: [7] }; },
+      async getEntity(id: number) {
+        return { id, name: "CRM", entity_type: "System", aka: [], tags: [], project_ids: [7] };
+      },
+      async linkEntityMemory(entityId: number, memoryId: number) {
+        linked.push([entityId, memoryId]);
+      },
+    } as any;
+    const proposed = {
+      ...fact, id: "enrich-shared",
+      entities: [{ key: "crm", sourceEntryIds: ["u1"], input: { name: "CRM", entity_type: "System" } }],
+    };
+    const capture = new CaptureService({ ...identity, queue, client, model: {
+      async complete(request) {
+        if (request.purpose === "capture") return answer(request, { candidates: [proposed] });
+        if (request.submission!.name === "submit_capture_decision") {
+          return answer(request, { action: "skip", memoryId: 88, enrich: true,
+            entityMemoryKeys: ["crm"], reason: "Enrich shared project memory" });
+        }
+        return answer(request, { reviews: [] });
+      },
+    } });
+    const snap = snapshot();
+    snap.scope = "project";
+    const queued = await capture.enqueue(snap);
+    await capture.checkpoint();
+    const job = (await queue.getJob(queued.jobId))!;
+    assert.equal(job.status, "complete", job.lastError);
+    assert.deepEqual(linked, [[60, 88]]);
+  });
+
+test("unprotected skip+enrich sibling with checkpointed memoryId stays ordered before dependent sibling",
+  async (t) => {
+    const { queue, client, saved } = await fixture(t);
+    saved.set(1, { ...fact, id: 1, project_ids: [7], linked_memory_ids: [],
+      document_ids: [], code_artifact_ids: [] } as unknown as Memory);
+    saved.set(2, { ...fact, id: 2, project_ids: [7], linked_memory_ids: [],
+      document_ids: [], code_artifact_ids: [] } as unknown as Memory);
+    const linked: Array<[number, number]> = [];
+    let nextEntityId = 61;
+    let firstCandAEntityRejected = false;
+    client.knowledge = {
+      async searchEntities() { return []; },
+      async getRelationships() { return []; },
+      async linkMemories() {},
+      async unlinkMemories() {},
+      async createEntity(input: any) {
+        if (input.name === "CRM A" && !firstCandAEntityRejected) {
+          firstCandAEntityRejected = true;
+          throw new ForgetfulHttpError("HTTP 400: redirect enrichment target", 400, "bad entity");
+        }
+        return { ...input, id: nextEntityId++, project_ids: [7] };
+      },
+      async getEntity(id: number) {
+        return { id, name: "CRM", entity_type: "System", aka: [], tags: [], project_ids: [7] };
+      },
+      async linkEntityMemory(entityId: number, memoryId: number) {
+        linked.push([entityId, memoryId]);
+      },
+    } as any;
+    const candA = { ...fact, id: "cand-a",
+      entities: [{ key: "crm-a", sourceEntryIds: ["u1"], input: { name: "CRM A", entity_type: "System" } }] };
+    const candB = { ...fact, id: "cand-b",
+      entities: [{ key: "crm-b", sourceEntryIds: ["u1"], input: { name: "CRM B", entity_type: "System" } }] };
+    const queued = await queue.enqueue(snapshot());
+    // Put dependent cand-b FIRST in extractedCandidates. cand-a has an unprotected checkpointed
+    // memoryId=1 with NO prior executionFailure; rejection triggers during resumed execution and
+    // redirects cand-a to memoryId=2 before cand-b is allowed to run.
+    await queue.checkpoint(queued.jobId, {
+      extractedCandidates: [candB, candA],
+      candidateOutcomes: {
+        "cand-b": {
+          stage: "decided", destinationProjectId: 7, overlaps: [],
+          decision: { action: "skip", enrich: true, equivalentCandidateId: "cand-a",
+            entityMemoryKeys: ["crm-b"] },
+        },
+        "cand-a": {
+          stage: "memory-created", action: "skip", memoryId: 1, destinationProjectId: 7,
+          decision: { action: "skip", enrich: true, memoryId: 1, entityMemoryKeys: ["crm-a"] },
+        },
+      },
+    });
+    const capture = new CaptureService({ ...identity, queue, client, model: {
+      async complete(request) {
+        if (request.submission!.name === "submit_capture_correction") {
+          await request.readTools!.find((tool) => tool.name === "report_capture_execution_failure")!
+            .execute({}, new AbortController().signal);
+          return answer(request, {
+            candidate: candA,
+            decision: { action: "skip", enrich: true, memoryId: 2, entityMemoryKeys: ["crm-a"] },
+          });
+        }
+        return answer(request, { reviews: [] });
+      },
+    } });
+    await capture.checkpoint();
+    const job = (await queue.getJob(queued.jobId))!;
+    assert.equal(job.status, "complete", job.lastError);
+    // Both cand-a and cand-b must enrich redirected memory #2, never stale memory #1.
+    assert.ok(linked.length === 2 && linked.every(([, memId]) => memId === 2),
+      `expected both links on redirected memory 2, got ${JSON.stringify(linked)}`);
+  });
