@@ -11,7 +11,9 @@ import { CaptureService } from "../src/capture.ts";
 import { ApiForgetfulClient } from "../src/http.ts";
 import { PiMemoryModel } from "../src/model.ts";
 import { DurableQueueStore } from "../src/queue.ts";
-import { buildCaptureSnapshot, compactCaptureSnapshot } from "../src/snapshot.ts";
+import {
+  buildCaptureSnapshot, compactCaptureSnapshot, reuseCaptureHistory,
+} from "../src/snapshot.ts";
 import type { ForgetfulClient, ModelRequest } from "../src/contracts.ts";
 import { decodeProviderContext, providerTools } from "./provider-context.ts";
 
@@ -841,4 +843,74 @@ test("capture delivers only cited image records to downstream link review withou
     const hasNativeImage = historyMessages.some((message) =>
       Array.isArray(message.content) && message.content.some((part) => part.type === "image"));
     assert.ok(hasNativeImage, "Expected native image block for cited image entry");
+  });
+
+test("capture work metadata reports newEvidenceIds strictly after processedThroughEntryId",
+  async (t) => {
+    const directory = await mkdtemp(join(tmpdir(), "pi-capture-new-ids-"));
+    t.after(() => rm(directory, { recursive: true, force: true }));
+    const session = SessionManager.inMemory(directory);
+    const firstUser = session.appendMessage({ role: "user", timestamp: 1, content: "Turn 1." });
+    const firstAssistant = session.appendMessage(answer("Reply 1."));
+
+    const firstSnap = buildCaptureSnapshot({
+      session,
+      context: { cwd: directory, repoName: "org/repo", sessionId: session.getSessionId(),
+        branchId: "main", project: { id: 1, name: "Repo", repo_name: "org/repo" } },
+      instanceId: "new-ids-test", mode: "observe", scope: "project", policy: "",
+      modelVersion: "test",
+    });
+    assert.equal(firstSnap.status, "ready");
+
+    const secondUser = session.appendMessage({ role: "user", timestamp: 2, content: "Turn 2." });
+    session.appendMessage(answer("Reply 2."));
+    const secondSnap = buildCaptureSnapshot({
+      session,
+      context: { cwd: directory, repoName: "org/repo", sessionId: session.getSessionId(),
+        branchId: "main", project: { id: 1, name: "Repo", repo_name: "org/repo" } },
+      instanceId: "new-ids-test", mode: "observe", scope: "project", policy: "",
+      modelVersion: "test", afterEntryId: firstAssistant,
+    });
+    assert.equal(secondSnap.status, "ready");
+    const reused = reuseCaptureHistory(secondSnap.snapshot, {
+      throughEntryId: firstAssistant,
+      text: "Summary of turn 1.",
+    });
+
+    const inputs: Array<Record<string, unknown>> = [];
+    const queue = new DurableQueueStore({ directory, instanceId: "new-ids-test" });
+    const capture = new CaptureService({
+      queue, client: {} as ForgetfulClient, instanceId: "new-ids-test", getMode: () => "observe",
+      model: {
+        async complete(request) {
+          inputs.push(request.input as Record<string, unknown>);
+          return { candidates: [] };
+        },
+      },
+    });
+
+    await capture.enqueue(firstSnap.snapshot);
+    await capture.enqueue(secondSnap.snapshot);
+    await capture.enqueue({
+      ...reused,
+      id: `${reused.id}-reused`,
+      context: { ...reused.context, branchId: "main-reused" },
+    });
+    await capture.checkpoint();
+
+    assert.equal(inputs.length, 3);
+    // First turn has no processedThroughEntryId -> newEvidenceIds is omitted.
+    assert.equal("newEvidenceIds" in inputs[0]!, false);
+    assert.deepEqual(
+      (inputs[0]!.eligibleEvidence as Array<{ id: string }>).map((e) => e.id),
+      [firstUser],
+    );
+    // Multi-turn snapshot keeps earlier eligibleEvidence while isolating newEvidenceIds.
+    assert.deepEqual(
+      (inputs[1]!.eligibleEvidence as Array<{ id: string }>).map((e) => e.id),
+      [firstUser, secondUser],
+    );
+    assert.deepEqual(inputs[1]!.newEvidenceIds, [secondUser]);
+    // History reuse collapsing up to processedThroughEntryId still reports remaining eligible IDs.
+    assert.deepEqual(inputs[2]!.newEvidenceIds, [secondUser]);
   });

@@ -1158,11 +1158,12 @@ classDiagram
         projectId(value: unknown) Type38
         snapshotForPersistence(snapshot: CaptureSnapshot) CaptureSnapshot
         eligibleEvidenceFor(snapshot: CaptureSnapshot, citedIds: ReadonlySet~string~) unknown
+        newEvidenceIdsSinceProcessed(snapshot: CaptureSnapshot) Type155
         captureWorkMetadata(snapshot: CaptureSnapshot) unknown
-        citedEntryIds(candidates: Type155, decisions: Type156) Set~string~
+        citedEntryIds(candidates: Type156, decisions: Type157) Set~string~
         evidenceForIds(citedIds: ReadonlySet~string~, snapshot: CaptureSnapshot) EvidenceEntry[]
         containsImageBlock(value: unknown) boolean
-        citedImageConversation(citedIds: ReadonlySet~string~, snapshot: CaptureSnapshot) Type157
+        citedImageConversation(citedIds: ReadonlySet~string~, snapshot: CaptureSnapshot) Type158
         stripCreationInput(value: Type10) Type10
         slimExecutionResult(entry: unknown) unknown
         plannedMemoryIds(memories: unknown) Set~number~
@@ -1177,7 +1178,7 @@ classDiagram
         missingMemoryFields(value: Type10) string[]
         hasCandidateResources(candidate: CaptureCandidate) boolean
         stripMaintenanceEnvelope(candidate: CaptureCandidate) CaptureCandidate
-        overlapSearchQuery(candidate: CaptureCandidate, destination: number) Type158
+        overlapSearchQuery(candidate: CaptureCandidate, destination: number) Type159
         validateMaintenanceCandidateFields(item: Type10) Type154
         validateMemoryCandidateFields(item: Type10) Type154
         populateCandidateResources(item: Type10, candidate: CaptureCandidate) Type154
@@ -1189,8 +1190,8 @@ classDiagram
         captureCandidateSubmission(Signature96)
         decisionMemoryId(response: Type10) Type38
         decisionTargetMemoryId(response: Type10) Type38
-        decisionMemoryIds(response: Type10) Type162
-        decisionEvidenceIds(response: Type10) Type163
+        decisionMemoryIds(response: Type10) Type163
+        decisionEvidenceIds(response: Type10) Type155
         decisionText(response: Type10, field: Type164) Type154
         decisionPartial(response: Type10) boolean
         applyEnrichmentDecision(response: Type10, decision: CaptureDecision) void
@@ -2305,9 +2306,9 @@ classDiagram
         optionalId(value: unknown, field: string) Type38
         boundedId(value: unknown, field: string, maximum: number) Type38
         requiredIds(value: unknown, field: string) number[]
-        optionalIds(value: unknown, field: string) Type162
+        optionalIds(value: unknown, field: string) Type163
         requiredStrings(value: unknown, field: string, maxItems: unknown) string[]
-        optionalStrings(value: unknown, field: string, maxItems: unknown) Type163
+        optionalStrings(value: unknown, field: string, maxItems: unknown) Type155
         optionalImportance(value: unknown) Type38
         commit(value: unknown) Type154
         checkOperation(value: unknown, choices: Set~string~) string
@@ -2508,7 +2509,7 @@ classDiagram
         stateId(values: KnowledgeWriteReceipt[], key: string, occurrence: unknown) Type38
         selectedIds(values: KnowledgeWriteReceipt[], resources: Type278) number[]
         uniqueIds(values: number[]) number[]
-        sameIds(left: Type162, right: number[]) boolean
+        sameIds(left: Type163, right: number[]) boolean
         receipts(value: unknown) KnowledgeWriteReceipt[]
         normalizedState(previous: Partial~KnowledgeWriteState~) KnowledgeWriteState
         hasValue(values: string[], value: string) boolean
@@ -2547,7 +2548,7 @@ classDiagram
         -encode(level: Type114, row: Type10) Type281
         -fitLine(row: Type10) string
         -write(lines: string[], trace: boolean, generation: number) Promise~void~
-        -traceLines(row: Type10, payload: string) Type163
+        -traceLines(row: Type10, payload: string) Type155
         -traceFileCount(lines: string[], used: unknown) number
         -rotate() Promise~void~
         -warn(error: unknown) void
@@ -2997,7 +2998,7 @@ classDiagram
         shouldRetain(timestamp: string, now: number, retentionMs: number) boolean
         diagnosticError(error: unknown) string
         recordId(value: unknown) Type154
-        orderedSourceEntryIds(snapshot: CaptureSnapshot) Type163
+        orderedSourceEntryIds(snapshot: CaptureSnapshot) Type155
         summaryCursor(snapshot: CaptureSnapshot) Type323
         cursorComparison(candidate: Type324, current: Type325) Type38
         clearHistoryCache(watermark: QueueWatermark) void
@@ -3644,8 +3645,8 @@ classDiagram
     c0089 ..> c0072 : type in reusableMergeComposition
     c0089 ..> c0084 : type in conflictResolutionEvidence
     c0089 ..> c0086 : 11 relationships (see list)
-    c0089 ..> c0089 : 55 relationships (see list)
-    c0089 ..> c0105 : 11 relationships (see list)
+    c0089 ..> c0089 : 59 relationships (see list)
+    c0089 ..> c0105 : 12 relationships (see list)
     c0089 ..> c0118 : 4 relationships (see list)
     c0089 ..> c0125 : type in captureKnowledgePlan
     c0089 ..> c0127 : type in memoryInput
@@ -4308,8 +4309,8 @@ classDiagram
 - c0050: `MergeExecution` — `src/capture-merge.ts`:49
 - c0051: `MergeWriteUncertain` — `src/capture-merge.ts`:18
 - c0052: `src/capture-merge.ts` — `src/capture-merge.ts`:1
-- c0053: `CandidateExtraction` — `src/capture.ts`:999
-- c0054: `CandidateValidation` — `src/capture.ts`:838
+- c0053: `CandidateExtraction` — `src/capture.ts`:1052
+- c0054: `CandidateValidation` — `src/capture.ts`:891
 - c0055: `CaptureAction` — `src/capture.ts`:81
 - c0056: `CaptureActivityPhase` — `src/capture.ts`:179
 - c0057: `CaptureAdvanceInput` — `src/capture.ts`:325
@@ -4336,7 +4337,7 @@ classDiagram
 - c0078: `CaptureRelationshipResource` — `src/capture.ts`:121
 - c0079: `CaptureResolveResult` — `src/capture.ts`:314
 - c0080: `CaptureResourceReuse` — `src/capture.ts`:125
-- c0081: `CaptureService` — `src/capture.ts`:1418
+- c0081: `CaptureService` — `src/capture.ts`:1471
 - c0082: `CaptureServiceOptions` — `src/capture.ts`:181
 - c0083: `CaptureUncertainWrite` — `src/capture.ts`:355
 - c0084: `ConflictResolutionEvidence` — `src/capture.ts`:280
@@ -6303,6 +6304,7 @@ classDiagram
 - c0089 ..> c0089: `captureKnowledgePlan() calls resourceInput()`
 - c0089 ..> c0089: `captureResource() calls record()`
 - c0089 ..> c0089: `captureWorkMetadata() calls eligibleEvidenceFor()`
+- c0089 ..> c0089: `captureWorkMetadata() calls newEvidenceIdsSinceProcessed()`
 - c0089 ..> c0089: `citedImageConversation() calls containsImageBlock()`
 - c0089 ..> c0089: `citedImageConversation() calls record()`
 - c0089 ..> c0089: `correctionOutcomeForModel() calls plannedMemoryIds()`
@@ -6323,6 +6325,9 @@ classDiagram
 - c0089 ..> c0089: `eligibleCandidate() calls validateMemoryCandidateFields()`
 - c0089 ..> c0089: `isFinalOutcome() calls record()`
 - c0089 ..> c0089: `memoryInput() calls captureProvenance()`
+- c0089 ..> c0089: `newEvidenceIdsSinceProcessed() calls eligibleEvidenceFor()`
+- c0089 ..> c0089: `newEvidenceIdsSinceProcessed() calls record()`
+- c0089 ..> c0089: `newEvidenceIdsSinceProcessed() calls stringValue()`
 - c0089 ..> c0089: `parseCandidates() calls allocateCandidateId()`
 - c0089 ..> c0089: `parseCandidates() calls eligibleCandidate()`
 - c0089 ..> c0089: `parseCandidates() calls record()`
@@ -6358,6 +6363,7 @@ classDiagram
 - c0089 ..> c0105: `type in eligibleCandidate`
 - c0089 ..> c0105: `type in eligibleEvidenceFor`
 - c0089 ..> c0105: `type in evidenceForIds`
+- c0089 ..> c0105: `type in newEvidenceIdsSinceProcessed`
 - c0089 ..> c0105: `type in parseCandidates`
 - c0089 ..> c0105: `type in sharedSourceEvidence`
 - c0089 ..> c0105: `type in snapshotForPersistence`
@@ -8729,15 +8735,15 @@ classDiagram
 - Type152: `"supersede" | "skip" | "defer"`
 - Type153: `CaptureDecision | undefined`
 - Type154: `string | undefined`
-- Type155: `readonly (CaptureCandidate | undefined)[]`
-- Type156: `readonly (CaptureDecision | undefined)[]`
-- Type157: `readonly unknown[] | undefined`
-- Type158: `{ query: string; query_context: string }`
-- Type159: `Set<string | undefined>`
-- Type160: `(id: string, raw: unknown, reason?: string) => void`
-- Type161: `(reason: string) => void`
-- Type162: `number[] | undefined`
-- Type163: `string[] | undefined`
+- Type155: `string[] | undefined`
+- Type156: `readonly (CaptureCandidate | undefined)[]`
+- Type157: `readonly (CaptureDecision | undefined)[]`
+- Type158: `readonly unknown[] | undefined`
+- Type159: `{ query: string; query_context: string }`
+- Type160: `Set<string | undefined>`
+- Type161: `(id: string, raw: unknown, reason?: string) => void`
+- Type162: `(reason: string) => void`
+- Type163: `number[] | undefined`
 - Type164: `"reason" | "oldClaim" | "newClaim"`
 - Type165: `KnowledgeWritePlan | undefined`
 - Type166: `(item: T, index: number) => Promise<R>`

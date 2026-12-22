@@ -754,8 +754,11 @@ including the OpenCode session headers. Pi 0.85.1 does not expose the active ses
 hook chain to extensions: background requests do not invoke other extensions'
 `before_provider_headers` hooks. Full reuse of that chain needs a public Pi API.
 
-Append policy text through `classification.md`, `recall.md`, and `capture.md` under
-`~/.pi/agent/forgetful/prompts/`. Trusted repository overlays use `.pi/forgetful/prompts/`.
+Default capture prompts are intentionally conservative: ordinary work, in-progress task state,
+routine command/test output, and code-obvious details are skipped unless they carry a durable
+decision, constraint, root cause, or preference for future sessions. Append policy text through
+`classification.md`, `recall.md`, and `capture.md` under `~/.pi/agent/forgetful/prompts/` to
+broaden or tailor what is captured. Trusted repository overlays use `.pi/forgetful/prompts/`.
 Overlays supplement the protected schemas, evidence requirements, and limits; they cannot replace
 the extension's safety contracts.
 
