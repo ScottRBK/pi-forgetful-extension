@@ -444,8 +444,7 @@ const CAPTURE_CANDIDATE_RESOURCE_PROPERTIES = {
   codeArtifacts: Type.Optional(Type.Array(CAPTURE_CODE_RESOURCE)),
   relationships: Type.Optional(Type.Array(CAPTURE_RELATIONSHIP_RESOURCE)),
 };
-const CAPTURE_MEMORY_CANDIDATE = Type.Object({
-  id: Type.Optional(Type.Any()),
+const CAPTURE_MEMORY_FIELD_PROPERTIES = {
   title: Type.Any({
     description: "Required (string): concise title.",
   }),
@@ -465,6 +464,10 @@ const CAPTURE_MEMORY_CANDIDATE = Type.Object({
   importance: Type.Optional(Type.Any({
     description: "Whole-number score 1-10, not a 0-1 probability; omit for default 7.",
   })),
+};
+const CAPTURE_MEMORY_CANDIDATE = Type.Object({
+  id: Type.Optional(Type.Any()),
+  ...CAPTURE_MEMORY_FIELD_PROPERTIES,
   ...CAPTURE_CANDIDATE_ROUTING_PROPERTIES,
   sourceFiles: Type.Optional(Type.Any()), sourceRepo: Type.Optional(Type.Any()),
   sourceUrl: Type.Optional(Type.Any()), encodingVersion: Type.Optional(Type.Any()),
@@ -497,8 +500,11 @@ const CAPTURE_CANDIDATE_PARAMETERS = Type.Object({
 }, { additionalProperties: false });
 const CAPTURE_MEMORY_KEYS = ["title", "content", "context", "keywords", "tags"] as const;
 const CAPTURE_MERGE_FIELDS = {
-  title: Type.Any(), content: Type.Any(), context: Type.Any(),
-  keywords: Type.Any(), tags: Type.Any(), importance: Type.Optional(Type.Any()),
+  ...CAPTURE_MEMORY_FIELD_PROPERTIES,
+  importance: Type.Optional(Type.Any({
+    description: "Whole-number score 1-10, not a 0-1 probability; " +
+      "omit to keep the candidate's existing importance.",
+  })),
 };
 const SUBMIT_CAPTURE_DECISION = "submit_capture_decision";
 const CAPTURE_DECISION_DESCRIPTION =
@@ -527,16 +533,19 @@ const CAPTURE_DECISION_PARAMETERS = Type.Object({
     description: "Required judgment: create, skip, merge, supersede, retire, or escalate.",
   }),
   reason: Type.Optional(Type.String({
-    description: "Brief evidence-based explanation for the selected action.",
+    description: "Brief evidence-based explanation for the selected action. " +
+      "Required (nonblank) for merge and retire.",
   })),
   conflictingMemoryId: Type.Optional(Type.Integer({
     minimum: 1,
-    description: "One memory selected for the requested action.",
+    description: "One target memory ID selected for merge, supersede, retire, or escalate " +
+      "(required for merge, supersede, and retire unless conflictingMemoryIds is set).",
   })),
   conflictingMemoryIds: Type.Optional(
     Type.Array(Type.Integer({ minimum: 1 }), {
       maxItems: 8,
-      description: "All memory IDs selected for the requested action.",
+      description: "All target memory IDs selected for merge, supersede, retire, or escalate " +
+        "(required for merge, supersede, and retire unless conflictingMemoryId is set).",
     }),
   ),
   memoryId: Type.Optional(Type.Integer({
@@ -914,6 +923,50 @@ function overlapSearchQuery(
   };
 }
 
+function validateMaintenanceCandidateFields(item: Record<string, unknown>): string | undefined {
+  const problems: string[] = [];
+  if (item.kind !== undefined && item.kind !== "maintenance")
+    problems.push("omit kind on maintenance items");
+  const forbidden = [...CAPTURE_MEMORY_KEYS, "importance"].filter(
+    (key) => item[key] !== undefined,
+  );
+  if (forbidden.length > 0)
+    problems.push(`omit memory fields on maintenance items (${forbidden.join(", ")})`);
+  if (!stringValue(item.searchDescription))
+    problems.push("maintenance requires a nonblank searchDescription");
+  return problems.length > 0 ? problems.join("; ") : undefined;
+}
+
+function validateMemoryCandidateFields(item: Record<string, unknown>): string | undefined {
+  const problems: string[] = [];
+  if (item.kind !== undefined)
+    problems.push("omit kind (put maintenance-only items in maintenance instead of candidates)");
+  if (item.searchDescription !== undefined)
+    problems.push("omit searchDescription (only valid on maintenance items)");
+  const missing = missingMemoryFields(item);
+  if (missing.length > 0)
+    problems.push(`missing required fields: ${missing.join(", ")}`);
+  if (problems.length === 0) return undefined;
+  return (
+    `invalid memory candidate: ${problems.join("; ")}. ` +
+    "Memory candidates must provide title, content, context, keywords and tags " +
+    "([] allowed for keywords/tags) without searchDescription."
+  );
+}
+
+function populateCandidateResources(
+  item: Record<string, unknown>,
+  candidate: CaptureCandidate,
+): string | undefined {
+  for (const kind of ["entities", "documents", "codeArtifacts", "relationships"] as const) {
+    if (item[kind] === undefined) continue;
+    if (!Array.isArray(item[kind])) return `${kind} must be an array`;
+    (candidate as any)[kind] = item[kind].map((raw: unknown, index: number) =>
+      captureResource(raw, kind, index));
+  }
+  return undefined;
+}
+
 function eligibleCandidate(
   value: unknown,
   snapshot: CaptureSnapshot,
@@ -922,34 +975,10 @@ function eligibleCandidate(
 ): CandidateValidation<CaptureCandidate> {
   const item = record(value);
   if (!item) return invalidCandidate("candidate must be a JSON object");
-  if (expectedKind === "maintenance") {
-    const problems: string[] = [];
-    if (item.kind !== undefined && item.kind !== "maintenance")
-      problems.push("omit kind on maintenance items");
-    const forbidden = [...CAPTURE_MEMORY_KEYS, "importance"].filter(
-      (key) => item[key] !== undefined,
-    );
-    if (forbidden.length > 0)
-      problems.push(`omit memory fields on maintenance items (${forbidden.join(", ")})`);
-    if (!stringValue(item.searchDescription))
-      problems.push("maintenance requires a nonblank searchDescription");
-    if (problems.length > 0) return invalidCandidate(problems.join("; "));
-  } else {
-    const problems: string[] = [];
-    if (item.kind !== undefined)
-      problems.push("omit kind (put maintenance-only items in maintenance instead of candidates)");
-    if (item.searchDescription !== undefined)
-      problems.push("omit searchDescription (only valid on maintenance items)");
-    const missing = missingMemoryFields(item);
-    if (missing.length > 0)
-      problems.push(`missing required fields: ${missing.join(", ")}`);
-    if (problems.length > 0)
-      return invalidCandidate(
-        `invalid memory candidate: ${problems.join("; ")}. ` +
-          "Memory candidates must provide title, content, context, keywords and tags " +
-          "([] allowed for keywords/tags) without searchDescription.",
-      );
-  }
+  const fieldError = expectedKind === "maintenance"
+    ? validateMaintenanceCandidateFields(item)
+    : validateMemoryCandidateFields(item);
+  if (fieldError) return invalidCandidate(fieldError);
   const ids = item.sourceEntryIds ?? item.source_entry_ids;
   if (!Array.isArray(ids) || ids.length < 1 || ids.length > 8 ||
       ids.some((id) => typeof id !== "string" || !id.trim()))
@@ -962,18 +991,28 @@ function eligibleCandidate(
     id: stringValue(item.id) ?? `candidate-${index + 1}`,
     sourceEntryIds: ids,
   } as unknown as CaptureCandidate;
-  for (const kind of ["entities", "documents", "codeArtifacts", "relationships"] as const) {
-    if (item[kind] === undefined) continue;
-    if (!Array.isArray(item[kind])) return invalidCandidate(`${kind} must be an array`);
-    (candidate as any)[kind] = item[kind].map((raw: unknown, index: number) =>
-      captureResource(raw, kind, index));
-  }
+  const resourceError = populateCandidateResources(item, candidate);
+  if (resourceError) return invalidCandidate(resourceError);
   return validCandidate(candidate);
 }
 
 interface CandidateExtraction {
   candidates: CaptureCandidate[];
   skipped: Array<{ id: string; reason: string }>;
+}
+
+function allocateCandidateId(
+  suppliedId: string | undefined,
+  index: number,
+  seenIds: Set<string>,
+  suppliedIds: Set<string | undefined>,
+): string {
+  if (suppliedId && !seenIds.has(suppliedId)) return suppliedId;
+  const base = `candidate-${index + 1}`;
+  let id = base;
+  let suffix = 1;
+  while (seenIds.has(id) || suppliedIds.has(id)) id = `${base}-${suffix++}`;
+  return id;
 }
 
 function parseCandidates(
@@ -1001,14 +1040,7 @@ function parseCandidates(
   const suppliedIds = new Set(ordered.map((entry) => stringValue(record(entry.raw)?.id)));
   for (const [index, entry] of ordered.entries()) {
     const rawRecord = record(entry.raw);
-    const suppliedId = stringValue(rawRecord?.id);
-    let id = suppliedId;
-    if (!id || seenIds.has(id)) {
-      const base = `candidate-${index + 1}`;
-      id = base;
-      let suffix = 1;
-      while (seenIds.has(id) || suppliedIds.has(id)) id = `${base}-${suffix++}`;
-    }
+    const id = allocateCandidateId(stringValue(rawRecord?.id), index, seenIds, suppliedIds);
     seenIds.add(id);
     const validation = eligibleCandidate(
       rawRecord ? { ...rawRecord, id } : entry.raw,
@@ -1874,24 +1906,54 @@ export class CaptureService {
     return [destination];
   }
 
+  private validateDecisionEnrichment(decision: CaptureDecision, candidateId: string): void {
+    if (!decision.enrich) return;
+    if (decision.action !== "skip")
+      throw new InvalidCaptureOutput("enrich applies only to an explicit skip target");
+    if (decision.memoryId === undefined && !decision.equivalentCandidateId)
+      throw new InvalidCaptureOutput("Enrichment requires an explicit existing memory target");
+    if (decision.equivalentCandidateId === candidateId)
+      throw new InvalidCaptureOutput("Enrichment cannot target the same candidate as its sibling");
+  }
+
+  private validateDecisionTargets(decision: CaptureDecision): void {
+    if (decision.action === "merge" || decision.action === "retire") {
+      const label = decision.action === "merge" ? "Merge" : "Retirement";
+      const missing: string[] = [];
+      if (!decisionConflictIds(decision).length)
+        missing.push("at least one target memory ID (conflictingMemoryId or conflictingMemoryIds)");
+      if (!decision.reason?.trim())
+        missing.push("a nonblank reason string (reason field in the decision object)");
+      if (missing.length > 0)
+        throw new InvalidCaptureOutput(`${label} requires ${missing.join(" and ")}`);
+      return;
+    }
+    if (decision.action === "supersede" && !decisionConflictIds(decision).length)
+      throw new InvalidCaptureOutput(
+        "Supersede requires at least one target memory ID " +
+          "(conflictingMemoryId or conflictingMemoryIds)",
+      );
+  }
+
+  private validateMaintenanceAction(decision: CaptureDecision, candidate: CaptureCandidate): void {
+    if (candidate.kind !== "maintenance") return;
+    if (decision.action !== "create" && decision.action !== "supersede") return;
+    const missing = missingMemoryFields(candidate as unknown as Record<string, unknown>);
+    if (missing.length > 0)
+      throw new InvalidCaptureOutput(
+        `Cannot ${decision.action} from a maintenance-only candidate without required memory ` +
+          `fields (${missing.join(", ")}); use retire, merge, skip or escalate, or submit a ` +
+          "complete memory candidate.",
+      );
+  }
+
   private validateDecision(
     decision: CaptureDecision, candidate: CaptureCandidate, _overlaps: Memory[],
     _batch = false, _neighborhood?: CaptureNeighborhood,
   ): void {
-    if (decision.enrich && decision.action !== "skip")
-      throw new InvalidCaptureOutput("enrich applies only to an explicit skip target");
-    if (decision.enrich && decision.memoryId === undefined && !decision.equivalentCandidateId)
-      throw new InvalidCaptureOutput("Enrichment requires an explicit existing memory target");
-    if (candidate.kind === "maintenance" &&
-        (decision.action === "create" || decision.action === "supersede")) {
-      const missing = missingMemoryFields(candidate as unknown as Record<string, unknown>);
-      if (missing.length > 0)
-        throw new InvalidCaptureOutput(
-          `Cannot ${decision.action} from a maintenance-only candidate without required memory ` +
-            `fields (${missing.join(", ")}); use retire, merge, skip or escalate, or submit a ` +
-            "complete memory candidate.",
-        );
-    }
+    this.validateDecisionEnrichment(decision, candidate.id);
+    this.validateDecisionTargets(decision);
+    this.validateMaintenanceAction(decision, candidate);
   }
 
   private async createMemory(
@@ -3340,6 +3402,119 @@ export class CaptureService {
     return { job: extractedJob, candidates: extraction.candidates };
   }
 
+  private buildCorrectionParameters(
+    candidate: CaptureCandidate,
+    outcome: Record<string, unknown>,
+  ) {
+    const allowMaintenance = candidate.kind === "maintenance";
+    if (!allowMaintenance) {
+      return Type.Object({
+        candidate: CAPTURE_MEMORY_CANDIDATE,
+        decision: Type.Optional(CAPTURE_DECISION_PARAMETERS),
+      }, { additionalProperties: false });
+    }
+    const maintenanceSchema = hasCandidateResources(candidate) || outcome.knowledgeState !== undefined
+      ? CAPTURE_MAINTENANCE_CORRECTION_CANDIDATE
+      : CAPTURE_MAINTENANCE_CANDIDATE;
+    return Type.Object({
+      candidate: Type.Optional(CAPTURE_MEMORY_CANDIDATE),
+      maintenance: Type.Optional(maintenanceSchema),
+      decision: Type.Optional(CAPTURE_DECISION_PARAMETERS),
+    }, { additionalProperties: false });
+  }
+
+  private resolveCorrectionCandidate(
+    submitted: { candidate?: CaptureCandidate; maintenance?: CaptureCandidate },
+    allowMaintenance: boolean,
+  ): { expectedKind: "memory" | "maintenance"; rawCandidate: unknown } {
+    if (!allowMaintenance) {
+      return { expectedKind: "memory", rawCandidate: submitted.candidate };
+    }
+    const hasMemory = submitted.candidate !== undefined;
+    const hasMaintenance = submitted.maintenance !== undefined;
+    if (hasMemory === hasMaintenance) {
+      throw new InvalidCaptureOutput(
+        "Submit either candidate (for a memory write) or maintenance (for maintenance-only " +
+          "work), not both or neither.",
+      );
+    }
+    return hasMemory
+      ? { expectedKind: "memory", rawCandidate: submitted.candidate }
+      : { expectedKind: "maintenance", rawCandidate: submitted.maintenance };
+  }
+
+  private parseCorrectionSubmission(
+    value: unknown,
+    parameters: ReturnType<CaptureService["buildCorrectionParameters"]>,
+    report: ReturnType<typeof captureFailureReport>,
+    snapshot: CaptureSnapshot,
+    candidate: CaptureCandidate,
+    outcome: Record<string, unknown>,
+    rejectedMerge: CaptureMergePlan | undefined,
+  ): { candidate: CaptureCandidate; decision?: CaptureDecision } {
+    report.requireObserved();
+    if (!Value.Check(parameters, value))
+      throw new InvalidCaptureOutput("Invalid capture field correction");
+    const submitted = value as {
+      candidate?: CaptureCandidate;
+      maintenance?: CaptureCandidate;
+      decision?: CaptureDecision;
+    };
+    const { expectedKind, rawCandidate } = this.resolveCorrectionCandidate(
+      submitted,
+      candidate.kind === "maintenance",
+    );
+    const corrected = eligibleCandidate(rawCandidate, snapshot, 0, expectedKind);
+    if (!corrected.valid) throw new InvalidCaptureOutput(corrected.reason);
+    // Candidate identity is extension-owned; restore it before validation so corrections cannot
+    // detach completed receipts or bypass self-enrichment checks.
+    const normalized = { ...corrected.value, id: candidate.id };
+    const decision = submitted.decision ? parseDecision(submitted.decision)
+      : outcome.decision as CaptureDecision | undefined;
+    if (decision) this.validateDecision(decision, normalized, []);
+    const missing = missingMemoryFields(normalized as unknown as Record<string, unknown>);
+    if (reusableMergeComposition(rejectedMerge, decision) &&
+        (normalized.kind === "maintenance" || missing.length > 0)) {
+      const missingSuffix = missing.length > 0 ? ` (missing: ${missing.join(", ")})` : "";
+      throw new InvalidCaptureOutput(
+        `Submit candidate with the complete corrected merge composition${missingSuffix}: ` +
+          "title, content, context, keywords and tags (importance is optional), " +
+          "or revise decision to abandon the merge.",
+      );
+    }
+    return { candidate: normalized, decision };
+  }
+
+  private correctionDraftCandidate(
+    candidate: CaptureCandidate,
+    rejectedMerge: CaptureMergePlan | undefined,
+    allowMaintenance: boolean,
+  ): unknown {
+    if (rejectedMerge) return stripMaintenanceEnvelope(rejectedMerge.candidate);
+    if (allowMaintenance) {
+      const { kind: _kind, ...rest } = candidate;
+      return rest;
+    }
+    return stripMaintenanceEnvelope(candidate);
+  }
+
+  private savedCorrectedCandidate(
+    candidate: CaptureCandidate,
+    corrected: { candidate: CaptureCandidate; decision?: CaptureDecision },
+    rejectedMerge: CaptureMergePlan | undefined,
+  ): CaptureCandidate {
+    // Keep maintenance origin when revising a rejected merge composition so a later rejection
+    // can still abandon the merge via the maintenance branch.
+    const preserveMaintenance = candidate.kind === "maintenance" &&
+      reusableMergeComposition(rejectedMerge, corrected.decision);
+    if (!preserveMaintenance) return corrected.candidate;
+    const preserved: Record<string, unknown> = { ...candidate };
+    for (const key of ["entities", "documents", "codeArtifacts", "relationships"] as const) {
+      if (corrected.candidate[key] !== undefined) preserved[key] = corrected.candidate[key];
+    }
+    return preserved as unknown as CaptureCandidate;
+  }
+
   private async reviewExecutionFailure(
     job: QueueJob, candidate: CaptureCandidate,
   ): Promise<QueueJob> {
@@ -3368,74 +3543,24 @@ export class CaptureService {
       ? outcome.mergePlan as CaptureMergePlan | undefined : undefined;
     const limits = await this.fieldLimits();
     await this.ensureModelCallAllowed(job);
-    let current = await this.queue.checkpoint(job.id, { callCount: job.callCount + 1 });
+    const current = await this.queue.checkpoint(job.id, { callCount: job.callCount + 1 });
     const allowMaintenance = candidate.kind === "maintenance";
-    const maintenanceSchema = hasCandidateResources(candidate) || outcome.knowledgeState !== undefined
-      ? CAPTURE_MAINTENANCE_CORRECTION_CANDIDATE
-      : CAPTURE_MAINTENANCE_CANDIDATE;
-    const parameters = allowMaintenance
-      ? Type.Object({
-        candidate: Type.Optional(CAPTURE_MEMORY_CANDIDATE),
-        maintenance: Type.Optional(maintenanceSchema),
-        decision: Type.Optional(CAPTURE_DECISION_PARAMETERS),
-      }, { additionalProperties: false })
-      : Type.Object({
-        candidate: CAPTURE_MEMORY_CANDIDATE,
-        decision: Type.Optional(CAPTURE_DECISION_PARAMETERS),
-      }, { additionalProperties: false });
-    const parseCorrection = (value: unknown) => {
-      report.requireObserved();
-      if (!Value.Check(parameters, value))
-        throw new InvalidCaptureOutput("Invalid capture field correction");
-      const submitted = value as {
-        candidate?: CaptureCandidate;
-        maintenance?: CaptureCandidate;
-        decision?: CaptureDecision;
-      };
-      let expectedKind: "memory" | "maintenance" = "memory";
-      let rawCandidate: unknown = submitted.candidate;
-      if (allowMaintenance) {
-        const hasMemory = submitted.candidate !== undefined;
-        const hasMaintenance = submitted.maintenance !== undefined;
-        if (hasMemory === hasMaintenance)
-          throw new InvalidCaptureOutput(
-            "Submit either candidate (for a memory write) or maintenance (for maintenance-only " +
-              "work), not both or neither.",
-          );
-        expectedKind = hasMemory ? "memory" : "maintenance";
-        rawCandidate = hasMemory ? submitted.candidate : submitted.maintenance;
-      }
-      const corrected = eligibleCandidate(rawCandidate, current.snapshot, 0, expectedKind);
-      if (!corrected.valid) throw new InvalidCaptureOutput(corrected.reason);
-      // Candidate identity is extension-owned; corrections cannot detach completed receipts.
-      const decision = submitted.decision ? parseDecision(submitted.decision)
-        : outcome.decision as CaptureDecision | undefined;
-      if (decision) this.validateDecision(decision, corrected.value, []);
-      const missing = missingMemoryFields(corrected.value as unknown as Record<string, unknown>);
-      if (reusableMergeComposition(rejectedMerge, decision) &&
-          (corrected.value.kind === "maintenance" || missing.length > 0))
-        throw new InvalidCaptureOutput(
-          "Submit candidate with the complete corrected merge composition" +
-            `${missing.length > 0 ? ` (missing: ${missing.join(", ")})` : ""}: ` +
-            "title, content, context, keywords and tags (importance is optional), " +
-            "or revise decision to abandon the merge.");
-      return { candidate: { ...corrected.value, id: candidate.id }, decision };
-    };
+    const parameters = this.buildCorrectionParameters(candidate, outcome);
     // Keep the submission validator returning the original wire envelope: PiMemoryModel returns
     // validate()'s result, and we normalize it once after complete() finishes.
     const validate = (value: unknown) => {
-      parseCorrection(value);
+      this.parseCorrectionSubmission(
+        value, parameters, report, current.snapshot, candidate, outcome, rejectedMerge,
+      );
       return value;
     };
     const citedIds = citedEntryIds(
       [candidate, rejectedMerge?.candidate],
       [outcome.decision as CaptureDecision | undefined],
     );
-    const draftCandidate = rejectedMerge
-      ? stripMaintenanceEnvelope(rejectedMerge.candidate)
-      : allowMaintenance
-        ? (({ kind: _kind, ...rest }) => rest)(candidate)
-        : stripMaintenanceEnvelope(candidate);
+    const draftCandidate = this.correctionDraftCandidate(
+      candidate, rejectedMerge, allowMaintenance,
+    );
     const envelopeInstruction = allowMaintenance
       ? "Submit maintenance (searchDescription and sourceEntryIds) when staying in " +
         "maintenance-only work (retire, skip, escalate, or re-targeting merge), OR submit " +
@@ -3489,24 +3614,10 @@ export class CaptureService {
           : "Resubmit the complete corrected candidate, retaining unchanged fields " +
             "and resource keys; completed receipts are kept." },
     });
-    const corrected = parseCorrection(response);
-    // Keep maintenance origin when revising a rejected merge composition so a later rejection
-    // can still abandon the merge via the maintenance branch.
-    const preserveMaintenance = candidate.kind === "maintenance" &&
-      reusableMergeComposition(rejectedMerge, corrected.decision);
-    const savedCandidate: CaptureCandidate = preserveMaintenance
-      ? {
-        ...candidate,
-        ...(corrected.candidate.entities !== undefined
-          ? { entities: corrected.candidate.entities } : {}),
-        ...(corrected.candidate.documents !== undefined
-          ? { documents: corrected.candidate.documents } : {}),
-        ...(corrected.candidate.codeArtifacts !== undefined
-          ? { codeArtifacts: corrected.candidate.codeArtifacts } : {}),
-        ...(corrected.candidate.relationships !== undefined
-          ? { relationships: corrected.candidate.relationships } : {}),
-      }
-      : corrected.candidate;
+    const corrected = this.parseCorrectionSubmission(
+      response, parameters, report, current.snapshot, candidate, outcome, rejectedMerge,
+    );
+    const savedCandidate = this.savedCorrectedCandidate(candidate, corrected, rejectedMerge);
     // Candidate, protected receipts, and reserved corrected execution commit together.
     return this.queue.checkpoint(current.id, {
       extractedCandidates: current.extractedCandidates!.map((item) =>

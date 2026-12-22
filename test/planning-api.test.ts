@@ -184,3 +184,55 @@ test("REST supports all-plans filtering and optional external_ref sanitization",
   assert.equal(okDetail.ok, true);
   if (okDetail.ok) assert.equal(okDetail.value.external_ref, "https://github.com/o/r/pull/9");
 });
+
+test("REST paginates projects when total exceeds the first page", async (t) => {
+  const { reader, handler, requests } = await endpoint(t);
+  const all = Array.from({ length: 25 }, (_, i) => ({
+    id: 25 - i, name: `Project ${25 - i}`, repo_name: `owner/p-${25 - i}`,
+  }));
+  handler((res) => {
+    const parsed = new URL(requests.at(-1)!, "http://localhost");
+    const limit = Number(parsed.searchParams.get("limit") ?? 20);
+    const offset = Number(parsed.searchParams.get("offset") ?? 0);
+    res.end(JSON.stringify({ projects: all.slice(offset, offset + limit), total: all.length }));
+  });
+  const result = await reader.projects();
+  assert.equal(result.ok, true);
+  if (result.ok) {
+    assert.equal(result.value.length, 25);
+    assert.ok(result.value.some((p) => p.id === 2));
+  }
+  assert.deepEqual(requests, [
+    "/api/v1/projects",
+    "/api/v1/projects?limit=100&offset=20",
+  ]);
+
+  const invalidCases: Array<[string, (offset: number) => unknown]> = [
+    ["changed total", (offset) => offset === 0
+      ? { projects: [{ id: 1, name: "A", repo_name: null }], total: 2, offset: 0 }
+      : { projects: [{ id: 2, name: "B", repo_name: null }], total: 3, offset: 1 }],
+    ["mismatched offset", (offset) => offset === 0
+      ? { projects: [{ id: 1, name: "A", repo_name: null }], total: 2, offset: 0 }
+      : { projects: [{ id: 2, name: "B", repo_name: null }], total: 2, offset: 0 }],
+    ["duplicate across pages", (offset) => offset === 0
+      ? { projects: [{ id: 1, name: "A", repo_name: null }], total: 2, offset: 0 }
+      : { projects: [{ id: 1, name: "A", repo_name: null }], total: 2, offset: 1 }],
+    ["stalled empty page", (offset) => offset === 0
+      ? { projects: [{ id: 1, name: "A", repo_name: null }], total: 2, offset: 0 }
+      : { projects: [], total: 2, offset: 1 }],
+    ["page cap exhaustion", (offset) => ({
+      projects: [{ id: offset + 1, name: `P${offset + 1}`, repo_name: null }],
+      total: 60,
+      offset,
+    })],
+  ];
+  for (const [label, bodyFor] of invalidCases) {
+    handler((res) => {
+      const offset = Number(new URL(requests.at(-1)!, "http://localhost").searchParams.get("offset") ?? 0);
+      res.end(JSON.stringify(bodyFor(offset)));
+    });
+    const bad = await reader.projects();
+    assert.equal(bad.ok, false, label);
+    if (!bad.ok) assert.equal(bad.error.kind, "invalid", label);
+  }
+});

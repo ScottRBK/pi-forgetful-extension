@@ -139,17 +139,52 @@ export class ApiPlanningReader implements PlanningReader {
     });
   }
 
+  private parseProjectsPage(
+    payload: unknown,
+    expectedOffset: number,
+  ): { items: PlanningProject[]; total: number } {
+    const data = object(payload, "projects");
+    if (!Array.isArray(data.projects)) invalid("projects", "an array");
+    const total = integer(data.total, "total", 0);
+    if (data.offset !== undefined && integer(data.offset, "offset", 0) !== expectedOffset) {
+      invalid("offset", `the requested offset ${expectedOffset}`);
+    }
+    const items = (data.projects as unknown[]).map((value) => {
+      const item = object(value, "project");
+      const repoName = nullableString(item.repo_name, "project.repo_name");
+      // Sanitizing display text must never manufacture an exact repository match.
+      const repo_name = repoName !== null && this.sanitize(repoName) !== repoName ?
+        null : repoName;
+      return { id: integer(item.id, "project.id"), name: string(item.name, "project.name"),
+        repo_name };
+    });
+    return { items, total };
+  }
+
   projects(signal?: AbortSignal): Promise<PlanningResult<PlanningProject[]>> {
-    return this.read(async () => list(await this.transport.getJson("/projects", signal),
-      "projects", (value) => {
-        const data = object(value, "project");
-        const repoName = nullableString(data.repo_name, "project.repo_name");
-        // Sanitizing display text must never manufacture an exact repository match.
-        const repo_name = repoName !== null && this.sanitize(repoName) !== repoName ?
-          null : repoName;
-        return { id: integer(data.id, "project.id"), name: string(data.name, "project.name"),
-          repo_name };
-      }));
+    return this.read(async () => {
+      const first = this.parseProjectsPage(
+        await this.transport.getJson("/projects", signal), 0,
+      );
+      const items = [...first.items];
+      const total = first.total;
+      let offset = items.length;
+      const maxPages = 50;
+      for (let page = 1; page < maxPages && items.length < total && offset > 0; page++) {
+        const next = this.parseProjectsPage(
+          await this.transport.getJson(`/projects?limit=100&offset=${offset}`, signal),
+          offset,
+        );
+        if (next.total !== total) invalid("total", "consistent across pages");
+        if (!next.items.length) break;
+        items.push(...next.items);
+        offset += next.items.length;
+      }
+      if (items.length !== total) invalid("total", "the full list length");
+      if (new Set(items.map((item) => item.id)).size !== items.length)
+        invalid("projects", "unique IDs");
+      return items;
+    });
   }
 
   plans(

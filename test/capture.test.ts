@@ -1862,12 +1862,15 @@ test("supersede executes selected memories without reinterpreting partial instru
       const service = new CaptureService({ queue, client, model, instanceId: "instance-a" });
 
       // Act.
-      await service.enqueue(snapshot());
+      const queued = await service.enqueue(snapshot());
       const result = await service.checkpoint();
 
-      // Assert: every selected target uses one replacement; no target is an explicit error.
+      // Assert: every selected target uses one replacement; no target is rejected before execution.
       if (!ids.length) {
-        assert.match(result.errors.join(" "), /supersession has no selected memory/);
+        const job = (await queue.getJob(queued.jobId))!;
+        const outcome = job.candidateOutcomes.sqlite as { stage: string; reason?: string };
+        assert.equal(outcome.stage, "skipped");
+        assert.match(outcome.reason ?? "", /Supersede requires at least one target memory ID/i);
         assert.equal(client.created.length, 0);
         assert.deepEqual(client.superseded, []);
       } else {

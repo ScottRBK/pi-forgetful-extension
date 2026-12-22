@@ -1054,3 +1054,385 @@ test("maintenance merge retains maintenance origin across repeated HTTP 400 reje
     assert.equal((finalJob.candidateOutcomes.maint as { stage: string }).stage, "skipped");
     assert.equal(f.saved.get(70)?.is_obsolete, false);
   });
+
+test("overlap decision rejects merge/retire without targets or reason and supersede without targets in-turn",
+  async (t) => {
+    const existing = {
+      id: 80,
+      title: "Kitchen SEO",
+      content: "Kitchen page lacks local keywords.",
+      context: "Audit",
+      keywords: ["seo"],
+      tags: ["seo"],
+      project_ids: [7],
+      is_obsolete: false,
+      linked_memory_ids: [],
+    } as unknown as Memory;
+    const candidate = {
+      id: "kitchen-gap",
+      title: "Kitchen SEO and GBP gap",
+      content: "Kitchen page lacks Garstang keywords and GBP needs updates.",
+      context: "Updated SEO audit",
+      keywords: ["seo", "garstang"],
+      tags: ["seo"],
+      sourceEntryIds: ["user"],
+    };
+    const rejectedPayloads = [
+      { action: "merge", conflictingMemoryId: 80 },
+      { action: "merge", reason: "Combine SEO findings." },
+      { action: "retire", conflictingMemoryId: 80 },
+      { action: "supersede", reason: "Replaced by newer audit." },
+    ];
+    for (const badDecision of rejectedPayloads) {
+      let decisionCalls = 0;
+      const f = await setup(t, (context) => {
+        const name = taskName(context);
+        if (name === "submit_capture_candidates") {
+          return { name, arguments: { candidates: [candidate] } };
+        }
+        if (name === "submit_capture_decision") {
+          decisionCalls++;
+          if (decisionCalls === 1) return { name, arguments: badDecision };
+          return {
+            name,
+            arguments: {
+              action: "merge",
+              conflictingMemoryId: 80,
+              reason: "Combine keyword audit with GBP guidance.",
+            },
+          };
+        }
+        assert.equal(name, "submit_capture_merge");
+        return {
+          name,
+          arguments: {
+            title: "Kitchen SEO and GBP gap",
+            content: "Combined kitchen page keyword audit and GBP guidance.",
+            context: "Consolidated SEO audit",
+            keywords: ["seo", "garstang"],
+            tags: ["seo"],
+          },
+        };
+      });
+      f.saved.set(80, existing);
+      const service = new CaptureService({
+        queue: f.queue, client: f.client, model: f.model, instanceId,
+      });
+
+      const queued = await service.enqueue(makeSnapshot(f.directory));
+      const result = await service.checkpoint();
+
+      assert.deepEqual(result.errors, [], `Failed for ${JSON.stringify(badDecision)}`);
+      assert.equal(decisionCalls, 2, `Expected immediate retry for ${JSON.stringify(badDecision)}`);
+      const job = (await f.queue.getJob(queued.jobId))!;
+      assert.equal(job.status, "complete", job.lastError);
+      assert.equal(job.attempts, 1);
+      assert.equal(f.saved.get(80)?.is_obsolete, true);
+    }
+  });
+
+test("persisted legacy merge missing reason cannot pass submit_capture_correction without adding reason",
+  async (t) => {
+    const existing = {
+      id: 81,
+      title: "Kitchen SEO",
+      content: "Kitchen page lacks local keywords.",
+      context: "Audit",
+      keywords: ["seo"],
+      tags: ["seo"],
+      project_ids: [7],
+      is_obsolete: false,
+      linked_memory_ids: [],
+    } as unknown as Memory;
+    const candidate = {
+      id: "kitchen-gap",
+      title: "Kitchen SEO and GBP gap",
+      content: "Kitchen page lacks Garstang keywords and GBP needs updates.",
+      context: "Updated SEO audit",
+      keywords: ["seo", "garstang"],
+      tags: ["seo"],
+      sourceEntryIds: ["user"],
+    };
+    let correctionSubmissions = 0;
+    const f = await setup(t, (context) => {
+      const name = taskName(context);
+      if (name === "submit_capture_merge") {
+        return {
+          name,
+          arguments: {
+            title: "Kitchen SEO and GBP gap",
+            content: "Combined kitchen page keyword audit and GBP guidance.",
+            context: "Consolidated SEO audit",
+            keywords: ["seo", "garstang"],
+            tags: ["seo"],
+          },
+        };
+      }
+      assert.equal(name, "submit_capture_correction");
+      if (!context.messages.some((message) =>
+        message.role === "toolResult" && message.toolName === "report_capture_execution_failure")) {
+        return { name: "report_capture_execution_failure", arguments: {} };
+      }
+      correctionSubmissions++;
+      if (correctionSubmissions === 1) {
+        // Resubmit merge still missing reason — must be rejected immediately in-turn.
+        return {
+          name,
+          arguments: {
+            candidate,
+            decision: { action: "merge", conflictingMemoryId: 81 },
+          },
+        };
+      }
+      return {
+        name,
+        arguments: {
+          candidate,
+          decision: {
+            action: "merge",
+            conflictingMemoryId: 81,
+            reason: "Merge adds GBP actions to existing keyword audit.",
+          },
+        },
+      };
+    });
+    f.saved.set(81, existing);
+    const service = new CaptureService({
+      queue: f.queue, client: f.client, model: f.model, instanceId,
+    });
+    const queued = await service.enqueue(makeSnapshot(f.directory));
+    await f.queue.checkpoint(queued.jobId, {
+      extractedCandidates: [candidate as any],
+      candidateOutcomes: {
+        "kitchen-gap": {
+          stage: "decided",
+          candidate,
+          destinationProjectId: 7,
+          decision: { action: "merge", conflictingMemoryId: 81 },
+        },
+      },
+    });
+
+    const result = await service.checkpoint();
+
+    assert.deepEqual(result.errors, []);
+    assert.equal(correctionSubmissions, 2);
+    const job = (await f.queue.getJob(queued.jobId))!;
+    assert.equal(job.status, "complete", job.lastError);
+    assert.equal(job.attempts, 1);
+    assert.equal(f.saved.get(81)?.is_obsolete, true);
+    const correctionFeedback = f.contexts.flatMap((ctx) => ctx.messages).filter((m) =>
+      m.role === "toolResult" && m.isError && m.toolName === "submit_capture_correction");
+    assert.equal(correctionFeedback.length, 1);
+    assert.match(JSON.stringify(correctionFeedback[0].content), /Merge requires a nonblank reason/);
+  });
+
+test("batch overlap rejects whitespace-only merge reason and missing targets in-turn",
+  async (t) => {
+    const existing = {
+      id: 82,
+      title: "Kitchen SEO",
+      content: "Kitchen page lacks local keywords.",
+      context: "Audit",
+      keywords: ["seo"],
+      tags: ["seo"],
+      project_ids: [7],
+      is_obsolete: false,
+      linked_memory_ids: [],
+    } as unknown as Memory;
+    const c1 = {
+      id: "cand-merge",
+      title: "Kitchen SEO and GBP gap",
+      content: "Kitchen page lacks Garstang keywords and GBP needs updates.",
+      context: "Updated SEO audit",
+      keywords: ["seo", "garstang"],
+      tags: ["seo"],
+      sourceEntryIds: ["user"],
+    };
+    const c2 = {
+      id: "cand-create",
+      title: "Separate durable fact",
+      content: "Store analytics separately from search console verification.",
+      context: "SEO infrastructure",
+      keywords: ["analytics"],
+      tags: ["seo"],
+      sourceEntryIds: ["user"],
+    };
+    let batchCalls = 0;
+    const f = await setup(t, (context) => {
+      const name = taskName(context);
+      if (name === "submit_capture_candidates") {
+        return { name, arguments: { candidates: [c1, c2] } };
+      }
+      if (name === "submit_capture_decisions") {
+        batchCalls++;
+        if (batchCalls === 1) {
+          return {
+            name,
+            arguments: {
+              decisions: [
+                { candidateId: "cand-merge", action: "merge", conflictingMemoryId: 82, reason: "   " },
+                { candidateId: "cand-create", action: "create", reason: "Distinct fact." },
+              ],
+            },
+          };
+        }
+        return {
+          name,
+          arguments: {
+            decisions: [
+              {
+                candidateId: "cand-merge",
+                action: "merge",
+                conflictingMemoryId: 82,
+                reason: "Combine keyword audit with GBP actions.",
+              },
+              { candidateId: "cand-create", action: "create", reason: "Distinct fact." },
+            ],
+          },
+        };
+      }
+      if (name === "submit_capture_links") {
+        const { input } = decodeProviderContext(context);
+        const items = (input as {
+          candidates: Array<{ candidateId: string; memories: Array<{ id: number }> }>;
+        }).candidates;
+        return {
+          name,
+          arguments: {
+            reviews: items.map((c) => ({
+              candidateId: c.candidateId,
+              decisions: c.memories.map((m) => ({
+                memoryId: m.id,
+                action: "ignore",
+                reason: "Distinct topics.",
+              })),
+            })),
+          },
+        };
+      }
+      assert.equal(name, "submit_capture_merge");
+      return {
+        name,
+        arguments: {
+          title: "Kitchen SEO and GBP gap",
+          content: "Combined kitchen keyword audit and GBP actions.",
+          context: "Consolidated SEO audit",
+          keywords: ["seo", "garstang"],
+          tags: ["seo"],
+        },
+      };
+    });
+    f.client.knowledge = {
+      ...f.client.knowledge,
+      unlinkMemories: async () => undefined,
+      linkMemories: async () => undefined,
+    } as any;
+    f.saved.set(82, existing);
+    const service = new CaptureService({
+      queue: f.queue, client: f.client, model: f.model, instanceId,
+    });
+
+    const queued = await service.enqueue(makeSnapshot(f.directory));
+    const result = await service.checkpoint();
+
+    assert.deepEqual(result.errors, []);
+    assert.equal(batchCalls, 2);
+    const job = (await f.queue.getJob(queued.jobId))!;
+    assert.equal(job.status, "complete", job.lastError);
+    assert.equal(f.saved.get(82)?.is_obsolete, true);
+    const batchCtx = f.contexts.findLast((ctx) =>
+      ctx.tools?.some((tool) => tool.name === "submit_capture_decisions"))!;
+    const batchErrors = batchCtx.messages.filter((m) =>
+      m.role === "toolResult" && m.isError && m.toolName === "submit_capture_decisions");
+    assert.equal(batchErrors.length, 1);
+    assert.match(JSON.stringify(batchErrors[0].content), /Merge requires a nonblank reason/);
+  });
+
+test("correction rejects omitted invalid legacy decision and self-enrichment even with altered ID",
+  async (t) => {
+    const existing = {
+      id: 83,
+      title: "Kitchen SEO",
+      content: "Kitchen page lacks local keywords.",
+      context: "Audit",
+      keywords: ["seo"],
+      tags: ["seo"],
+      project_ids: [7],
+      is_obsolete: false,
+      linked_memory_ids: [],
+    } as unknown as Memory;
+    const candidate = {
+      id: "kitchen-gap",
+      title: "Kitchen SEO and GBP gap",
+      content: "Kitchen page lacks Garstang keywords and GBP needs updates.",
+      context: "Updated SEO audit",
+      keywords: ["seo", "garstang"],
+      tags: ["seo"],
+      sourceEntryIds: ["user"],
+    };
+    const { id: _omitted, ...candidateWithoutId } = candidate;
+    let correctionSubmissions = 0;
+    const f = await setup(t, (context) => {
+      const name = taskName(context);
+      assert.equal(name, "submit_capture_correction");
+      if (!context.messages.some((message) =>
+        message.role === "toolResult" && message.toolName === "report_capture_execution_failure")) {
+        return { name: "report_capture_execution_failure", arguments: {} };
+      }
+      correctionSubmissions++;
+      if (correctionSubmissions === 1) {
+        // Omit decision: must still validate and reject the persisted invalid merge decision.
+        return { name, arguments: { candidate: candidateWithoutId } };
+      }
+      if (correctionSubmissions === 2) {
+        // Attempt self-enrichment while changing candidate.id: must be rejected against persisted ID.
+        return {
+          name,
+          arguments: {
+            candidate: { ...candidateWithoutId, id: "renamed-id" },
+            decision: {
+              action: "skip",
+              enrich: true,
+              equivalentCandidateId: "kitchen-gap",
+            },
+          },
+        };
+      }
+      return {
+        name,
+        arguments: {
+          candidate,
+          decision: { action: "skip", memoryId: 83, reason: "Already covered." },
+        },
+      };
+    });
+    f.saved.set(83, existing);
+    const service = new CaptureService({
+      queue: f.queue, client: f.client, model: f.model, instanceId,
+    });
+    const queued = await service.enqueue(makeSnapshot(f.directory));
+    await f.queue.checkpoint(queued.jobId, {
+      extractedCandidates: [candidate as any],
+      candidateOutcomes: {
+        "kitchen-gap": {
+          stage: "decided",
+          candidate,
+          destinationProjectId: 7,
+          decision: { action: "merge", conflictingMemoryId: 83 },
+        },
+      },
+    });
+
+    const result = await service.checkpoint();
+
+    assert.deepEqual(result.errors, []);
+    assert.equal(correctionSubmissions, 3);
+    const job = (await f.queue.getJob(queued.jobId))!;
+    assert.equal(job.status, "complete", job.lastError);
+    const feedback = f.contexts.at(-1)!.messages.filter((m) =>
+      m.role === "toolResult" && m.isError && m.toolName === "submit_capture_correction");
+    assert.equal(feedback.length, 2);
+    assert.match(JSON.stringify(feedback[0].content), /Merge requires a nonblank reason/);
+    assert.match(JSON.stringify(feedback[1].content), /cannot target the same candidate/i);
+  });

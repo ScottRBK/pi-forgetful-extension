@@ -1510,7 +1510,7 @@ export class DurableQueueStore {
     // shorter than every matching same-path cache (a completed condensation of a bloated prior).
     const equalMatches = caches.filter((cache, index) =>
       comparisons[index] === 0 && samePath(cache));
-    if (equalMatches.length > 0 && equalMatches.some((cache) =>
+    if (equalMatches.some((cache) =>
         cache.summaryText === undefined || history.text.length >= cache.summaryText.length)) {
       return;
     }

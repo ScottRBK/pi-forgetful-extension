@@ -644,21 +644,96 @@ export class ApiForgetfulClient extends ForgetfulHttpTransport implements Forget
     return parseSearchPayload(payload, request.query, true);
   }
 
-  async listProjects(
-    repoName?: string,
-    signal?: AbortSignal,
-  ): Promise<Project[]> {
-    const path = new URL(this.endpoint("/projects"));
-    if (repoName !== undefined) path.searchParams.set("repo_name", repoName);
-    const payload = await this.request(path, "GET", undefined, signal, [200]);
+  private parseProjectsPage(
+    payload: unknown,
+    expectedOffset: number,
+  ): { projects: Project[]; total?: number } {
     if (!isObject(payload) || !Array.isArray(payload.projects)) {
       throw new ForgetfulSchemaError(
         "Forgetful projects response.projects must be an array",
       );
     }
-    return payload.projects.map((item, index) =>
+    const projects = payload.projects.map((item, index) =>
       parseProject(item, `projects[${index}]`),
     );
+    let total: number | undefined;
+    if (payload.total !== undefined) {
+      if (typeof payload.total !== "number" || !Number.isSafeInteger(payload.total) ||
+          payload.total < 0) {
+        throw new ForgetfulSchemaError(
+          "Forgetful projects response.total must be a non-negative integer",
+        );
+      }
+      total = payload.total;
+    }
+    if (payload.offset !== undefined && payload.offset !== expectedOffset) {
+      throw new ForgetfulSchemaError(
+        `Forgetful projects response.offset must match requested offset ${expectedOffset}`,
+      );
+    }
+    return { projects, total };
+  }
+
+  private appendUniqueProjects(
+    collected: Project[],
+    seen: Set<number>,
+    page: Project[],
+  ): void {
+    for (const project of page) {
+      if (seen.has(project.id)) {
+        throw new ForgetfulSchemaError(
+          `Forgetful projects response contained duplicate project ID ${project.id}`,
+        );
+      }
+      seen.add(project.id);
+      collected.push(project);
+    }
+  }
+
+  async listProjects(
+    repoName?: string,
+    signal?: AbortSignal,
+  ): Promise<Project[]> {
+    const fetchPage = async (offset: number): Promise<{ projects: Project[]; total?: number }> => {
+      const path = new URL(this.endpoint("/projects"));
+      if (repoName !== undefined) path.searchParams.set("repo_name", repoName);
+      if (offset > 0) {
+        path.searchParams.set("limit", "100");
+        path.searchParams.set("offset", String(offset));
+      }
+      const payload = await this.request(path, "GET", undefined, signal, [200]);
+      return this.parseProjectsPage(payload, offset);
+    };
+    const first = await fetchPage(0);
+    const collected: Project[] = [];
+    const seen = new Set<number>();
+    this.appendUniqueProjects(collected, seen, first.projects);
+    if (first.total === undefined) return collected;
+    const total = first.total;
+    let offset = first.projects.length;
+    const maxPages = 50;
+    for (let page = 1; page < maxPages && collected.length < total; page++) {
+      if (!first.projects.length) break;
+      const next = await fetchPage(offset);
+      if (next.total !== undefined && next.total !== total) {
+        throw new ForgetfulSchemaError(
+          `Forgetful projects response.total changed across pages (${total} -> ${next.total})`,
+        );
+      }
+      if (!next.projects.length) {
+        throw new ForgetfulSchemaError(
+          `Forgetful projects pagination stalled at ${collected.length} of ${total}`,
+        );
+      }
+      this.appendUniqueProjects(collected, seen, next.projects);
+      offset += next.projects.length;
+    }
+    if (collected.length !== total) {
+      throw new ForgetfulSchemaError(
+        `Forgetful projects list was incomplete (${collected.length} of ${total})`,
+      );
+    }
+    return collected;
   }
 
   async createProject(

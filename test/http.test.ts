@@ -518,4 +518,98 @@ describe("readback of server-sized fields", () => {
     assert.deepEqual({ source_repo: created.source_repo, source_url: created.source_url,
       encoding_version: created.encoding_version }, empty);
   });
+
+  it("paginates listProjects beyond the default 20-project page", async () => {
+    const requested: string[] = [];
+    const all = Array.from({ length: 25 }, (_, i) => ({
+      id: 25 - i,
+      name: `project-${25 - i}`,
+      repo_name: `owner/project-${25 - i}`,
+    }));
+    const client = new ApiForgetfulClient({
+      baseUrl: "http://localhost/api/v1",
+      fetchImpl: async (url) => {
+        const parsed = new URL(String(url));
+        requested.push(`${parsed.pathname}${parsed.search}`);
+        const limit = Number(parsed.searchParams.get("limit") ?? 20);
+        const offset = Number(parsed.searchParams.get("offset") ?? 0);
+        return Response.json({
+          projects: all.slice(offset, offset + limit),
+          total: all.length,
+          limit,
+          offset,
+        });
+      },
+    });
+
+    const projects = await client.listProjects();
+
+    assert.equal(projects.length, 25);
+    assert.ok(projects.some((p) => p.id === 2 && p.name === "project-2"));
+    assert.deepEqual(requested, [
+      "/api/v1/projects",
+      "/api/v1/projects?limit=100&offset=20",
+    ]);
+  });
+
+  it("paginates filtered listProjects and rejects incomplete or inconsistent pages", async () => {
+    const requested: string[] = [];
+    const filtered = Array.from({ length: 22 }, (_, i) => ({
+      id: 22 - i,
+      name: `repo-${22 - i}`,
+      repo_name: "owner/repo",
+    }));
+    const okClient = new ApiForgetfulClient({
+      baseUrl: "http://localhost/api/v1",
+      fetchImpl: async (url) => {
+        const parsed = new URL(String(url));
+        requested.push(`${parsed.pathname}${parsed.search}`);
+        const limit = Number(parsed.searchParams.get("limit") ?? 20);
+        const offset = Number(parsed.searchParams.get("offset") ?? 0);
+        return Response.json({
+          projects: filtered.slice(offset, offset + limit),
+          total: filtered.length,
+          limit,
+          offset,
+        });
+      },
+    });
+    const matched = await okClient.listProjects("owner/repo");
+    assert.equal(matched.length, 22);
+    assert.deepEqual(requested, [
+      "/api/v1/projects?repo_name=owner%2Frepo",
+      "/api/v1/projects?repo_name=owner%2Frepo&limit=100&offset=20",
+    ]);
+
+    const badCases: Array<[string, (offset: number) => unknown]> = [
+      ["duplicate on page 1", () => ({ projects: [{ id: 1, name: "a" }, { id: 1, name: "b" }], total: 2 })],
+      ["duplicate across pages", (offset) => offset === 0
+        ? { projects: [{ id: 1, name: "a" }], total: 2, offset: 0 }
+        : { projects: [{ id: 1, name: "a" }], total: 2, offset: 1 }],
+      ["stalled empty page", (offset) => offset === 0
+        ? { projects: [{ id: 1, name: "a" }], total: 2, offset: 0 }
+        : { projects: [], total: 2, offset: 1 }],
+      ["changed total on page 2", (offset) => offset === 0
+        ? { projects: [{ id: 1, name: "a" }], total: 2, offset: 0 }
+        : { projects: [{ id: 2, name: "b" }], total: 3, offset: 1 }],
+      ["mismatched offset on page 2", (offset) => offset === 0
+        ? { projects: [{ id: 1, name: "a" }], total: 2, offset: 0 }
+        : { projects: [{ id: 2, name: "b" }], total: 2, offset: 0 }],
+      ["page cap exhaustion", (offset) => ({
+        projects: [{ id: offset + 1, name: `p-${offset + 1}` }],
+        total: 60,
+        offset,
+      })],
+    ];
+    for (const [label, reply] of badCases) {
+      const client = new ApiForgetfulClient({
+        baseUrl: "http://localhost/api/v1",
+        fetchImpl: async (url) => {
+          const offset = Number(new URL(String(url)).searchParams.get("offset") ?? 0);
+          return Response.json(reply(offset));
+        },
+      });
+      await assert.rejects(() => client.listProjects(), ForgetfulSchemaError, label);
+    }
+  });
 });
